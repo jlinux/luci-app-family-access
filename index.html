@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭上网管理 · LuCI 设计</title>
+<link rel="stylesheet" href="demo.css">
+<style>
+.design{max-width:62rem;margin:auto;padding:clamp(18px,5vw,50px)}
+.design nav,.design section,.design header{margin-bottom:25px}
+.design h1{margin-bottom:14px}
+.design h2,.design h3,.design li{margin-bottom:8px}
+.design p+p{margin-top:9px}
+.design ul,.design ol{padding-left:1.4rem}
+.design .card{padding:15px 18px}
+.design .card h2{padding-bottom:4px;border-bottom:1px solid var(--line)}
+.design .route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+</style>
+</head>
+<body>
+<main class="design">
+<nav class="inline" aria-label="页面导航"><a class="btn primary" href="demo.html">打开功能 Demo</a> <a class="btn" href="docs/development.html">原生 LuCI 开发与部署</a> <a class="btn" href="docs/validation/index.html">查看验证记录</a></nav>
+<header><h1>家庭上网管理</h1><p class="muted">在 LuCI 选择要纳管的设备，记录访问目标与上下行流量。原生首版提供仅记录及满足条件时的时段规则，交互 Demo 用模拟数据展示计划中的域名与 App 功能。</p></header>
+<section class="card">
+<h2>功能设计</h2><p>以下为完整设计。域名归属与 App 分组策略目前在 Demo 中演示。</p>
+<ol>
+<li><strong>发现设备。</strong> 合并 DHCP 租约、IPv4 ARP、IPv6 NDP 和网桥转发表。连接或可达证据较新时显示在线，仅有旧租约或历史邻居时显示近期出现。列表提供设备名、MAC、IPv4/IPv6、最后活动和纳管状态。</li>
+<li><strong>选中设备纳管。</strong> 默认按 LAN 可见的稳定 MAC 识别，同一台设备的 IPv4 和 IPv6 由 MAC 关联。也可用固定 IP，保存前验证租约和冲突。未纳管设备只显示发现信息。</li>
+<li><strong>从访问记录归组。</strong> 对纳管设备显示 DNS 查询域名、可归属的连接目标、最近出现、访问次数、上行与下行字节数。家长可把登录、API、匹配、下载、CDN 和语音等域名归到同一个 App。</li>
+<li><strong>为设备保存规则。</strong> 配置每周上网时段、暂停、加时和 App 白名单或封锁。每台设备可为同一 App 分组保存不同规则。执行规则时，始终禁止优先于白名单，暂停和时段边界控制互联网访问。</li>
+</ol>
+<p>完整 HTTPS 路径、网页内容和本机应用进程名需要终端提供。</p>
+</section>
+<section class="card">
+<h2>纳管的两个模式</h2>
+<ul>
+<li><strong>仅记录。</strong> 新纳管默认进入此模式。记录访问和上下行流量，时段、应用限制和暂停状态保存待用。设备继续按照网关和 OpenClash 的现有策略上网。</li>
+<li><strong>执行规则。</strong> 记录访问与上下行流量，同时执行已保存的时段、应用分组和暂停。设备可随时切回仅记录，历史访问和流量连续保存。</li>
+</ul>
+<p>建议默认保留 7 天，按设备和时间汇总。解除纳管立即停止采集，已有历史按保留期限清理，管理员可按设备删除。</p>
+</section>
+<section class="card">
+<h2>上行和下行怎样统计</h2>
+<ul>
+<li><strong>按设备方向保存。</strong> 上行是设备发出的互联网流量，下行是交付给设备的互联网流量。以 LAN 客户端侧为计量口径，统计网络层字节数。已拦截的尝试另计事件，OpenClash 向外发起的代理连接只用于协助归属。</li>
+<li><strong>设备总量与域名明细。</strong> 每个时间桶分别保存 64 位上行、下行字节数。能可靠归属的连接计入域名；共享 IP、加密 DNS 等带来的未归属流量仍计入设备总量，并显示为「未归属」。查询和聚合读取时间桶，避免逐包写盘。</li>
+<li><strong>覆盖加速路径。</strong> 优先读取能按设备归属的内核或卸载计数。计量覆盖不完整时标明范围。详细计量需要额外检查时，只在实机验证能独立处理所选设备后启用。验收分别核对直连和 TUN、IPv4 和 IPv6 的双向字节。</li>
+</ul>
+</section>
+<section class="card">
+<h2>一个应用访问多个域名时怎么拦</h2>
+<p>分组成员优先使用完整域名。由管理员确认归属后加入，精确匹配优先。识别来源标成客户端 DNS、已核实的连接关联或未经确认的候选。组内任何已确认的域名都会采用相同的应用策略，其他 App 的已确认域名继续用各自规则。</p>
+<p>执行规则时，受管设备的 DNS 入口带上设备身份，拦截命中的域名，允许的请求继续走当前 DNS 上游。能独占归属的目标整理成带 TTL 的 IPv4/IPv6 连接集合，用于约束缓存地址和连接。两个服务共享 IP 时保留各自域名策略，界面标注「共享 IP，连接层归属待核对」。设备使用加密 DNS、硬编码地址，或使用同域名下的不同 HTTPS 路径时，界面标注归属限制，按设备当时的默认策略处理未知连接。</p>
+<p>Demo 内置「像素探险」的 6 个域名，也可勾选 3 个短视频域名创建自定义 App。「访问记录」显示所选设备的流量合计和每个域名的上下行。切换模式时，当前策略随之更新，示例访问与流量保留。</p>
+</section>
+<section class="card">
+<h2>OpenClash 与流量卸载</h2>
+<p>检测到流量卸载、启用的 OpenClash 或运行中的 TUN 时，首版提供仅记录模式。仅记录使用可归属的现有计数，能看到的范围取决于固件和转发路径。</p>
+<div class="route" aria-label="数据路径">
+<span class="status" data-tone="info">匹配纳管设备</span> → <span class="status" data-tone="info">按模式记录或记录并执行</span> → <span class="status" data-tone="good">获准连接进入现有 OpenClash</span>
+</div>
+<ul>
+<li>MAC/IP 集合在内核查找，设备未命中时尽早结束插件分支。跳过这些设备的流量采集和 App 匹配。专用连接标记先核对与 OpenClash、PBR 的占用范围，保留原有标记位。</li>
+<li>仅对受管连接限制软件或硬件卸载。若固件的 fw4 或硬件无法按设备排除，当前路径保留观察模式。上线前验证某设备首次纳管时原有卸载连接的局部回收，以及 TUN 已建立连接在到点后的双向传输。</li>
+<li>时段切换使用 nftables 原子更新或集合超时，避免为定时开关重载整套防火墙。DNS 策略查询和域名聚合只处理受管流量。计数留在内核，日志限流批量聚合，记录上限固定。</li>
+</ul>
+</section>
+<section class="card">
+<h2>试点与交付边界</h2>
+<ol>
+<li>本机 Demo 用模拟设备、访问记录和流量，可以试两种纳管模式、调整时段、归组和整组限制。浏览器本地保存设置。</li>
+<li>实机先验证设备清单与只观察模式。准备仅属于插件的策略撤回操作，通过本地管理检查和定时撤回保护单设备试点，涵盖 OpenClash 重载、路由器重启、回程、加速和设备 IPv6。</li>
+<li>在相同 OpenClash 配置下，对照普通设备启用前后的吞吐、延迟与路由器 CPU，分别测试直连和经代理路径。核对同一 App 的多个服务已拦截、共享 CDN 的其他站点可访问、普通设备访问成功。</li>
+</ol>
+<p>已验证的 OpenWrt 版本、环境和项目范围见公开测试记录。<a href="docs/validation/index.html">公开验证记录</a></p>
+</section>
+</main>
+</body>
+</html>

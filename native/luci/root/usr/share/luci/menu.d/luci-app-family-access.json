@@ -1,0 +1,8 @@
+{
+  "admin/services/family-access": {
+    "title": "家庭上网管理",
+    "order": 80,
+    "action": { "type": "view", "path": "family-access/overview" },
+    "depends": { "acl": ["luci-app-family-access"] }
+  }
+}

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭上网管理 · 功能演示</title>
+<link rel="stylesheet" href="demo.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+    <a class="brand" href="demo.html"><span aria-hidden="true" class="brand-mark">家</span><span>家庭上网管理<small>LuCI 功能演示</small></span></a>
+    <nav class="navigation" aria-label="功能">
+        <button type="button" data-page="devices" aria-current="page"><span aria-hidden="true">◫</span> 在线设备</button>
+        <button type="button" data-page="activity"><span aria-hidden="true">≡</span> 访问记录</button>
+        <button type="button" data-page="apps"><span aria-hidden="true">▦</span> 应用分组</button>
+    </nav>
+    <a class="design-link" href="index.html">设计与实机验收 ↗</a>
+</aside>
+<main class="main">
+    <header class="topbar">
+        <div class="topbar-name">家庭网络 <span id="breadcrumb">/ 在线设备</span></div>
+        <span class="simulation"><span aria-hidden="true"></span> 模拟数据</span>
+    </header>
+    <div id="view"></div>
+</main>
+</div>
+<div id="notice" class="notice" role="status" hidden></div>
+</body>
+</html>

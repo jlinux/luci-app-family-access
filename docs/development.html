@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭上网管理 · 原生 LuCI 开发与部署</title>
+<style>
+:root{color:#202940;background:#f3f6fa;font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+body{margin:0}.wrap{max-width:65rem;margin:auto;padding:clamp(14px,4vw,48px)}
+article,header{margin:0 0 16px}.box{background:#fff;border:1px solid #dce3ed;border-radius:12px;padding:clamp(14px,2vw,24px)}
+h1,h2,h3{margin:0 0 10px;line-height:1.25}h1{font-size:clamp(2rem,5vw,3.1rem)}h2{font-size:1.4rem}h3{font-size:1.08rem;margin-top:17px}
+p,li{margin:0 0 9px}p:last-child{margin-bottom:0}ul,ol{margin:.5rem 0;padding-left:1.43rem}
+nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}a{color:#284fa9;text-underline-offset:.18em}
+table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #e4e9f1;padding:8px 10px;text-align:left;vertical-align:top}
+thead{background:#edf2fa}code{font: .9em/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{overflow-wrap:normal}
+.steps{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 15px}.steps span{padding:3px 8px;border-radius:6px;background:#edf2fa;font-weight:600}
+.note{border-left:3px solid #4565b7;padding-left:10px}.table-wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main class="wrap">
+<nav aria-label="项目导航"><a href="../index.html">功能设计</a><a href="../demo.html">交互 Demo</a><a href="validation/index.html">验证记录</a></nav>
+<header class="box">
+<h1>原生 LuCI 开发与部署</h1>
+<p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
+<p class="note">原生首版 0.1.0 已实现并生成两个 IPK。首版提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。首版在检测到流量卸载、启用的 OpenClash 或运行中的 TUN 时提供仅记录模式。</p>
+</header>
+
+<article class="box">
+<h2>已测试环境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">环境</th><th scope="col">已验证范围</th></tr></thead>
+<tbody>
+<tr><th scope="row">官方 OpenWrt 24.10.5 x86/64 rootfs</th><td>运行在 Linux 宿主机的 Docker 容器中。验证 <code>opkg</code> 安装与卸载、<code>procd</code> 启动、LuCI 文件、<code>rpcd</code> 注册与配置 RPC。</td></tr>
+<tr><th scope="row">独立 Linux 网络命名空间</th><td>用实际生成的 nftables 规则验证 IPv4/IPv6、已建立连接、撤回及 15 秒内核超时。</td></tr>
+</tbody>
+</table></div>
+<p>测试覆盖的是上述容器与网络环境。其他 OpenWrt 版本、物理路由器吞吐和硬件卸载计量尚待验证。<a href="validation/index.html">公开验证记录</a></p>
+</article>
+
+<article class="box">
+<h2>软件包与职责</h2>
+<div class="steps" aria-label="组件调用关系"><span>LuCI 页面</span> → <span>rpcd 权限</span> → <span>family-accessd</span> → <span>UCI、计数与规则</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">软件包</th><th scope="col">实现</th><th scope="col">安装位置</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>luci-app-family-access</code><br><small>架构 all</small></th><td>LuCI 的 <code>view</code>、<code>form</code> 和 <code>rpc</code>。实现在线设备、访问流量、应用分组，以及设备纳管模式。沿用 LuCI 会话。</td><td><code>/www/luci-static/resources/view/family-access/</code><br><code>/usr/share/luci/menu.d/luci-app-family-access.json</code><br><code>/usr/share/rpcd/acl.d/luci-app-family-access.json</code></td></tr>
+<tr><th scope="row"><code>family-accessd</code><br><small>架构 x86_64</small></th><td>由 <code>procd</code> 管理的静态 Go 后端。以原生 rpcd exec 插件暴露 ubus RPC，通过 OpenWrt 的邻居表、DHCP 租约和 conntrack 读取设备与流量，使用 nftables 更新自有表。首版用有界、原子替换的 JSON 文件保存配置和按天汇总。</td><td><code>/usr/sbin/family-accessd</code><br><code>/etc/init.d/family-accessd</code><br><code>/etc/family-access/settings.json</code><br><code>/overlay/family-access/usage.json</code> 为此机的持久化路径</td></tr>
+</tbody>
+</table></div>
+<p>LuCI 菜单以 <code>admin/services/family-access</code> 注册页面。rpcd ACL 分配设备列表、流量和状态查询，以及修改设备模式、保存分组和提交策略的权限。后端校验 MAC、IP、域名、时段和配置版本。配置和历史写入私有目录，前端通过 ubus RPC 查询。首版的目标详情使用 IP，域名归属和 App 分组策略仍处于设计范围。</p>
+<p>LuCI 前端包声明后端依赖。首版使用 <code>native/build.sh</code> 生成兼容 opkg 的 IPK。后端是无动态库依赖的 Linux x86_64 二进制，通过固件已有的 rpcd、ubus、uci、ip-full 和 nftables 工作。<a href="https://github.com/openwrt/luci">LuCI 上游</a></p>
+</article>
+
+<article class="box">
+<h2>开发顺序</h2>
+<ol>
+<li><strong>设备清单。</strong> 读取 LuCI 的 DHCP 租约和 netlink 邻居、网桥转发表，按 LAN 接口与稳定 MAC 合并 IPv4 和 IPv6。最近可达设备显示在线，只有租约或旧邻居证据的设备显示最近出现时间。新选设备进入「仅记录」。</li>
+<li><strong>仅记录和双向流量。</strong> 用设备侧连接方向定义上行和下行，通过连接统计采集可见字节，先验证短连接结束、长连接变化、重启以及计数断点。TUN 以 LAN 客户端侧连接为准，代理外连可辅助识别域名。内核既有统计覆盖不足时在界面标明覆盖情况。批量持久化每台设备的上传、下载和可归属域名的 64 位字节数，未归属字节仍纳入设备总量。HTTPS 事件以可识别域名为粒度。</li>
+<li><strong>App 分组。</strong> 从可归属的客户端 DNS 查询与连接目标中选择域名，手工确认后归入一个 App。规则按设备、应用和时段保存。在仅记录模式，保存草稿和查看预览，设备继续按照现有网关策略上网。</li>
+<li><strong>执行规则。</strong> 对选中的受管设备启用规则。以实机观测的 LAN 入站和回程为依据，给需管控的连接分类，在 OpenClash 接管之前执行该设备的策略，允许的连接继续进入 OpenClash。对共用 IP 的域名保留域名层判断，避免封锁无关服务。已有直连和 TUN 连接的双向行为单独验收。</li>
+</ol>
+<p>普通设备命中规则前只经过受管集合的查找。加速连接可能绕过常规转发处理，fw4 的原生卸载规则也排在 <code>chain-prepend</code> 前。按连接排除卸载需要验证固件的实际实现。软硬件无法选择性排除时，该路径保持仅记录。<a href="https://github.com/openwrt/firewall4/blob/b6e5157527d361f99ad52eaa6da273cb0f2dfd59/root/usr/share/firewall4/templates/ruleset.uc">对应 fw4 规则模板</a></p>
+</article>
+
+<article class="box">
+<h2>构建与安装</h2>
+<ol>
+<li><strong>构建本地 IPK。</strong>在项目根目录执行 <code>./native/build.sh dist</code>，生成两个 IPK 和校验清单。构建需要 Go 1.24 或更新版本及 GNU tar。使用 OpenWrt 24.10.5 x86/64 文件系统验证了 opkg 安装、rpcd 调用和卸载。测试覆盖容器内的 OpenWrt 用户空间。</li>
+<li><strong>先验收安装和卸载。</strong> 在同版本测试镜像或备机验证包安装、LuCI 认证、菜单和 RPC、卸载以及服务重启。默认启用 LuCI 和只读设备清单，各设备由管理员选择是否开始仅记录；规则执行由每台设备单独开启。</li>
+<li><strong>上传、预演、安装。</strong> 实机用已有 LuCI 的「系统 → 软件包」上传两份 IPK，先后端、再前端。用 SSH 可以先运行 <code>opkg --noaction</code>，核对将发生的包变更。下方示例的文件名对应拟交付版，使用构建输出的实际文件名。</li>
+<li><strong>打开菜单。</strong> 安装完成后重新登录 LuCI，进入「服务 → 家庭上网管理」。首轮用一台测试设备核对在线状态、访问记录及上下行汇总，随后验证新的规则模式。</li>
+</ol>
+<h3>使用 SSH 安装已构建的包</h3>
+<pre><code># 将 router.example 替换为路由器的实际地址
+# 在开发机通过 SSH 上传已验收的产物
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.0-r1_x86_64.ipk' \
+    &lt; family-accessd_0.1.0-r1_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.0-r1_all.ipk' \
+    &lt; luci-app-family-access_0.1.0-r1_all.ipk
+ssh root@router.example
+
+# 在路由器上对照发布清单核验哈希，再预演
+sha256sum /tmp/family-accessd_0.1.0-r1_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.0-r1_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.0-r1_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.0-r1_all.ipk
+
+# 确认预演仅安装本插件及已核准的依赖后安装
+opkg install /tmp/family-accessd_0.1.0-r1_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.0-r1_all.ipk
+ubus list family-access
+opkg list-installed luci-app-family-access</code></pre>
+<p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>
+</article>
+
+<article class="box">
+<h2>单设备试点与撤回</h2>
+<ul>
+<li>试点前保存路由器配置备份和现网基线，备份留在本机私有目录。基线包含 LuCI 登录、OpenClash 状态、DNS、国内与境外 HTTPS、普通设备的吞吐与延迟。验证同一测试设备的直连、代理、IPv4、IPv6 和上下行字节。</li>
+<li>规则先用 <code>nft -c -f</code> 校验，再原子应用。插件的限制写入自有 nftables 表。下发的阻断元素带 15 秒超时，由健康的后台服务持续续期。服务停止时主动删除该表，异常退出时由内核计时器解除阻断。</li>
+<li>需要立即停止执行时，在 LuCI 将测试设备切回「仅记录」。如果 LuCI 页面不可用，从 LAN 通过 SSH 停止插件服务。停止脚本负责清理自有规则并保留历史。需要移除插件时先卸载界面包，再卸载后端。</li>
+</ul>
+<pre><code>/etc/init.d/family-accessd stop
+opkg remove luci-app-family-access
+opkg remove family-accessd</code></pre>
+<p>安装和卸载脚本的验收条件包括 OpenClash 进程、配置和普通设备的转发路径保持稳定。上一轮实验验证了模拟网络的选择性软件卸载。实际 TUN 双向连接、硬件卸载、真实流量记录和吞吐属于实机验收。<a href="validation/index.html">现有验证记录</a></p>
+</article>
+</main>
+</body>
+</html>

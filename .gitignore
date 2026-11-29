@@ -1,0 +1,12 @@
+__pycache__/
+.env
+.env.*
+
+/dist/
+*.ipk
+*.apk
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+/docs/validation/private/

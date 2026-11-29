@@ -1,0 +1,4 @@
+#!/bin/sh
+set -e
+[ -z "${IPKG_INSTROOT:-}" ] || exit 0
+/etc/init.d/rpcd reload

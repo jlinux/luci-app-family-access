@@ -1,0 +1,76 @@
+# Synthetic interfaces, device addresses and conntrack mark bits for the lab.
+table inet family_lab {
+    set open_devices {
+        type mark
+        flags timeout
+    }
+
+    set permitted4 {
+        type ipv4_addr . inet_service
+        elements = { 198.18.0.2 . 8080 }
+    }
+
+    set permitted6 {
+        type ipv6_addr . inet_service
+        elements = { 2001:db8:10::2 . 8080 }
+    }
+
+    counter permitted {}
+    counter blocked {}
+    counter proxy_redirected {}
+    counter normal_slow_path {}
+
+    flowtable fast_path {
+        hook ingress priority 0
+        devices = { lab_mac, lab_ip, lab_normal, lab_wan }
+    }
+
+    chain mac_policy {
+        ct mark set (ct mark & 0x00ffffff) | 0x01000000
+        return
+    }
+
+    chain ip_policy {
+        ct mark set (ct mark & 0x00ffffff) | 0x02000000
+        return
+    }
+
+    chain check_outbound {
+        ct mark & 0xff000000 @open_devices ip daddr . tcp dport @permitted4 counter name permitted accept
+        ct mark & 0xff000000 @open_devices ip6 daddr . tcp dport @permitted6 counter name permitted accept
+        counter name blocked drop
+    }
+
+    chain check_return {
+        ct mark & 0xff000000 @open_devices ip saddr . tcp sport @permitted4 accept
+        ct mark & 0xff000000 @open_devices ip6 saddr . tcp sport @permitted6 accept
+        counter name blocked drop
+    }
+
+    chain identify {
+        type filter hook prerouting priority -175; policy accept;
+        iifname { "lab_mac", "lab_ip", "lab_normal" } ether saddr vmap { 02:00:00:00:00:11 : jump mac_policy }
+        iifname { "lab_mac", "lab_ip", "lab_normal" } ip saddr vmap { 192.0.2.6 : jump ip_policy }
+        iifname { "lab_mac", "lab_ip", "lab_normal" } ip6 saddr vmap { 2001:db8:2::2 : jump ip_policy }
+    }
+
+    # Simulate an IPv4 transparent proxy on one test endpoint.
+    chain example_proxy {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname { "lab_mac", "lab_ip", "lab_normal" } ct mark & 0xff000000 == 0 ip daddr 198.18.0.2 tcp dport 8082 counter name proxy_redirected redirect to :8081
+    }
+
+    chain family_forward {
+        type filter hook forward priority -5; policy accept;
+        iifname { "lab_mac", "lab_ip", "lab_normal" } oifname "lab_wan" ct mark & 0xff000000 != 0 jump check_outbound
+        iifname "lab_wan" oifname { "lab_mac", "lab_ip", "lab_normal" } ct mark & 0xff000000 != 0 jump check_return
+    }
+
+    chain firewall {
+        type filter hook forward priority filter; policy drop;
+        iifname { "lab_mac", "lab_ip", "lab_normal" } oifname "lab_wan" ct mark & 0xff000000 == 0 counter name normal_slow_path
+        ct mark & 0xff000000 == 0 meta l4proto { tcp, udp } flow offload @fast_path
+        ct state established,related accept
+        iifname { "lab_mac", "lab_ip", "lab_normal" } oifname "lab_wan" accept
+    }
+}
