@@ -1,0 +1,8 @@
+=== RUN   TestOvernightAndRecordMode
+--- PASS: TestOvernightAndRecordMode (0.00s)
+=== RUN   TestBidirectionalDeltas
+--- PASS: TestBidirectionalDeltas (0.00s)
+=== RUN   TestGeneratedRules
+--- PASS: TestGeneratedRules (0.00s)
+PASS
+ok  	family-access/cmd/family-accessd	1.013s

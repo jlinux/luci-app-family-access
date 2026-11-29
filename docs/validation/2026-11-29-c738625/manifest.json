@@ -1,0 +1,60 @@
+{
+  "algorithm": "SHA-256",
+  "files": [
+    {
+      "path": "browser.json",
+      "bytes": 814,
+      "sha256": "0021cf9778d5fe1b0d4e4b4e2863b7bbd6f363f7614f9af3c01ea6009c65b347"
+    },
+    {
+      "path": "browser.stderr.log",
+      "bytes": 124,
+      "sha256": "7ba0124b86f9e401da87ca4db2bf55d11a24be1b23f92d5aad7e7473601bc9fa"
+    },
+    {
+      "path": "build.log",
+      "bytes": 83,
+      "sha256": "78eecd92196f03b7cc1a7ade71a05defb75d74725664083c2054450ace64eb17"
+    },
+    {
+      "path": "environment.log",
+      "bytes": 750,
+      "sha256": "4d63704af58264022d14368911934ec03cf4749a205497dbfbf6e9bb28054d79"
+    },
+    {
+      "path": "go.log",
+      "bytes": 274,
+      "sha256": "4b6518690511a6d22cfcd23cc9388de91a4b8f5b301625d158abb4c2d2d45cb1"
+    },
+    {
+      "path": "network.log",
+      "bytes": 188,
+      "sha256": "dc3acd79bde55d50668675f4b949ff324dea1fbf03403e4e38d133d84124fff7"
+    },
+    {
+      "path": "opkg.log",
+      "bytes": 1041,
+      "sha256": "478118c8435e13a40862ce57c9207fbb2c358521b1471b14b5bf8e4f4868fd3c"
+    },
+    {
+      "path": "package.sha256.log",
+      "bytes": 207,
+      "sha256": "08c829e071aa0981daa92e58785707cb04cf0880612a1423cee98a9b6b6e517d"
+    },
+    {
+      "path": "production.nft",
+      "bytes": 1061,
+      "sha256": "874214cf29d61fd37dc769b5ab6a50bca6eedf983268e3361dc7555c51f71ab7"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2203,
+      "sha256": "12e2313757cd3671df60a5c3dd06f8a9a89be86961b1846e682c3a95b5789310"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3492,
+      "sha256": "d3eae4dd41dafc6fd15f6ac955ae2f1e6157561de890e412640a7ea6b4b4b8e0"
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-29",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c7386254703b63ee3969da8f49acad1c25f51a53"
+    }
+  ],
+  "environment": {
+    "package_test": "official OpenWrt 24.10.5 x86/64 rootfs in Docker on Linux host kernel",
+    "network_test": "isolated Linux network namespaces with synthetic devices and static IPv6 neighbors",
+    "linux": "7.0.0-34-generic",
+    "docker": "29.5.3",
+    "nftables": "1.1.6",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "browser": "HeadlessChrome/156.0.8078.4",
+    "inputs": "environment.log",
+    "fixture_source": "https://downloads.openwrt.org/releases/24.10.5/targets/x86/64/"
+  },
+  "commands": [
+    "./native/build.sh <output directory>; sha256sum -c SHA256SUMS",
+    "./lab/test_openwrt_packages.sh <official fixture directory> <package directory>",
+    "FAMILY_ACCESS_TEST_RULES=<rules file> go test -race -count=1 -v ./...",
+    "go vet ./...",
+    "./lab/run_native_rules.sh <generated rules directory>",
+    "FAMILY_ACCESS_PREVIEW_HOST=<LAN IP> node lab/check_demo.mjs <Chromium> <screenshot directory>",
+    "node --check <LuCI view and preview server>; sh -n <build and package hooks>"
+  ],
+  "run_mode": "从公开 Git 提交提取源码并原样运行。容器与网络拓扑使用仓库脚本指定的合成环境。",
+  "passed": {
+    "build": [
+      "two IPKs",
+      "SHA-256"
+    ],
+    "openwrt_rootfs": [
+      "opkg dry-run",
+      "install",
+      "procd startup",
+      "LuCI assets and ACL files",
+      "rpcd status and policy save",
+      "record-only creates no policy table",
+      "uninstall preserves settings"
+    ],
+    "network": [
+      "actual_rules_nft_check",
+      "managed_ipv4_ipv6",
+      "ongoing_tcp",
+      "ordinary_untouched",
+      "router_services",
+      "scoped_rollback",
+      "kernel_expiry_after_process_loss"
+    ],
+    "browser_demo": [
+      "http_and_design",
+      "static_routes",
+      "device_discovery_and_online_filter",
+      "enroll_and_unenroll",
+      "new_device_records_by_default",
+      "device_scoped_activity",
+      "bidirectional_device_totals_match_domain_rows",
+      "save_rules_without_enforcing",
+      "enable_preconfigured_rules",
+      "group_block_six_domains",
+      "per_device_policy",
+      "create_custom_group",
+      "append_domains",
+      "keep_other_domains",
+      "time_boundary",
+      "whitelist",
+      "pause_resume",
+      "return_to_record_ignores_pause",
+      "traffic_values_persist_across_modes",
+      "browser_persistence",
+      "mobile_layout",
+      "legacy_browser_settings_migrate_to_record_and_keep_rules"
+    ]
+  },
+  "failed": [],
+  "not_run": [
+    "Native LuCI browser login",
+    "Router hardware deployment or sustained performance",
+    "Hardware flow offload accounting and OpenClash TUN enforcement",
+    "Other releases or architectures"
+  ],
+  "redaction": {
+    "replacements": 2,
+    "auth_fields_collected": 0,
+    "method": "浏览器 JSON 替换一处预览端点，浏览器 stderr 删除一处时间与进程前缀。网络和包管理测试使用独立环境及合成数据。"
+  },
+  "evidence": {
+    "browser": "browser.json",
+    "browser.stderr": "browser.stderr.log",
+    "build": "build.log",
+    "environment": "environment.log",
+    "go": "go.log",
+    "network": "network.log",
+    "opkg": "opkg.log",
+    "package.sha256": "package.sha256.log",
+    "production": "production.nft",
+    "report": "report.html",
+    "manifest": "manifest.json"
+  }
+}

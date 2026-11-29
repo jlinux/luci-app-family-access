@@ -1,0 +1,29 @@
+{
+  "status": "pass",
+  "url": "http://preview.example/demo.html",
+  "browser": "HeadlessChrome/156.0.8078.4",
+  "cases": [
+    "http_and_design",
+    "static_routes",
+    "device_discovery_and_online_filter",
+    "enroll_and_unenroll",
+    "new_device_records_by_default",
+    "device_scoped_activity",
+    "bidirectional_device_totals_match_domain_rows",
+    "save_rules_without_enforcing",
+    "enable_preconfigured_rules",
+    "group_block_six_domains",
+    "per_device_policy",
+    "create_custom_group",
+    "append_domains",
+    "keep_other_domains",
+    "time_boundary",
+    "whitelist",
+    "pause_resume",
+    "return_to_record_ignores_pause",
+    "traffic_values_persist_across_modes",
+    "browser_persistence",
+    "mobile_layout",
+    "legacy_browser_settings_migrate_to_record_and_keep_rules"
+  ]
+}

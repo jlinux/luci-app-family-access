@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家庭上网管理 · 0.1.0 公开验证</title>
+<style>body{max-width:62rem;margin:28px auto;padding:0 18px;color:#202940;font:16px/1.65 system-ui,sans-serif}a{color:#3153be}h1,h2{line-height:1.25}li{margin-bottom:10px}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证入口</a> · <a href="../../development.html">开发与部署</a></nav>
+<main>
+<h1>0.1.0 公开验证</h1>
+<p>2026-11-29，被测源码提交 <code>c7386254703b63ee3969da8f49acad1c25f51a53</code>。<a href="summary.json">摘要</a> · <a href="manifest.json">证据清单</a> · <a href="environment.log">测试版本和输入校验值</a></p>
+<h2>通过范围</h2>
+<ul>
+<li>两份 IPK 从被测提交构建并通过 SHA-256 校验。Go 测试涵盖跨午夜时段、仅记录模式、双向字节增量和 nftables 规则生成。<a href="build.log">构建日志</a> · <a href="package.sha256.log">包校验值</a> · <a href="go.log">Go 测试日志</a></li>
+<li>官方 OpenWrt <strong>24.10.5 x86/64 rootfs</strong> 在隔离容器中使用 Linux 宿主内核。使用 opkg 预演并安装两个包，验证 procd 启动、LuCI 菜单和 ACL 文件落位、rpcd 调用、仅记录模式与卸载。<a href="opkg.log">包管理结果</a></li>
+<li>在独立 Linux 网络命名空间加载生成规则，验证 IPv4 与 IPv6、受管设备已建立的 TCP 连接、普通设备连接、本地路由器服务、删除规则恢复和 15 秒超时。<a href="network.log">隔离规则结果</a> · <a href="production.nft">被测规则</a></li>
+<li>Chromium 运行合成数据 Demo，通过 22 项检查。浏览器结果中的预览端点以示例地址表示。<a href="browser.json">浏览器结果</a> · <a href="browser.stderr.log">浏览器提示</a></li>
+</ul>
+<h2>待验收范围</h2>
+<p>实机 LuCI 登录、生产部署、完整流量采集、硬件卸载和吞吐、OpenClash TUN 下的规则执行，以及其他版本和架构。App 域名归属与拦截仍属计划功能，浏览器用例覆盖模拟交互。</p>
+</main>
+</body>
+</html>
