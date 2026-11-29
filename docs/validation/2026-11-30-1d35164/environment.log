@@ -1,0 +1,10 @@
+Linux 7.0.0-34-generic x86_64 GNU/Linux
+go version go1.26.8 linux/amd64
+v24.21.0
+nftables v1.1.6 (Commodore Bullmoose #7)
+29.5.3
+b07c45215a6e75523df8e5c0ab3e3d8f94ad01356b93a7bc33609e7882f2faec  ip-full_6.11.0-r1_x86_64.ipk
+179eabc6d5471f201b44ee8b3543ecf88027745124ccd63b85688023d94a87bc  libbpf1_1.5.0-r1_x86_64.ipk
+b76a3e73444b6adbcbf73c8559420cbb69641023bf511f69a6d7b61033097eb1  libelf1_0.192-r1_x86_64.ipk
+e37b84681c6b7ab4521a88efa21aa97d832aaa9a4d7aa5d954bffc81d1a542ce  zlib_1.3.1-r1_x86_64.ipk
+fb3245bce37575f1fc9cc467909c37c5b12e49bf7993a34cd19893511bccf40e  openwrt-24.10.5-x86-64-rootfs.tar.gz

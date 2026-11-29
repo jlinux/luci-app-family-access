@@ -1,0 +1,24 @@
+=== RUN   TestOvernightAndRecordMode
+--- PASS: TestOvernightAndRecordMode (0.00s)
+=== RUN   TestBidirectionalDeltas
+--- PASS: TestBidirectionalDeltas (0.00s)
+=== RUN   TestGeneratedRules
+--- PASS: TestGeneratedRules (0.00s)
+=== RUN   TestRouterTimezoneAndLocalDate
+--- PASS: TestRouterTimezoneAndLocalDate (0.00s)
+=== RUN   TestSaveKeepsExistingEnforceAndAllowsConfigRepair
+--- PASS: TestSaveKeepsExistingEnforceAndAllowsConfigRepair (0.00s)
+=== RUN   TestCorruptHistoryAndLegacyMigration
+--- PASS: TestCorruptHistoryAndLegacyMigration (0.00s)
+=== RUN   TestOwnershipChangeEstablishesNewBaseline
+--- PASS: TestOwnershipChangeEstablishesNewBaseline (0.00s)
+=== RUN   TestCommandOutputKeepsJSONSeparate
+--- PASS: TestCommandOutputKeepsJSONSeparate (0.00s)
+=== RUN   TestAttributedTargetRequiresExactConnection
+--- PASS: TestAttributedTargetRequiresExactConnection (0.00s)
+=== RUN   TestTargetRecordingAndPaginationBeyondLegacyLimit
+--- PASS: TestTargetRecordingAndPaginationBeyondLegacyLimit (0.00s)
+=== RUN   TestControllerConfigLimitsToLocalListener
+--- PASS: TestControllerConfigLimitsToLocalListener (0.00s)
+PASS
+ok  	family-access/cmd/family-accessd	1.022s

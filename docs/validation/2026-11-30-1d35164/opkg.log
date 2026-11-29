@@ -1,0 +1,38 @@
+Installing ip-full (6.11.0-r1) to root...
+Installing zlib (1.3.1-r1) to root...
+Installing libelf1 (0.192-r1) to root...
+Installing libbpf1 (1.5.0-r1) to root...
+Package libbpf1 (1.5.0-r1) installed in root is up to date.
+Package libelf1 (0.192-r1) installed in root is up to date.
+Package zlib (1.3.1-r1) installed in root is up to date.
+Configuring zlib.
+Configuring libelf1.
+Configuring libbpf1.
+Configuring ip-full.
+Installing family-accessd (0.1.4-r2) to root...
+Installing luci-app-family-access (0.1.4-r2) to root...
+Installing family-accessd (0.1.4-r2) to root...
+Installing family-accessd (0.1.4-r2) to root...
+Installing luci-app-family-access (0.1.4-r2) to root...
+Configuring family-accessd.
+Configuring luci-app-family-access.
+'family-access' @0de24e0c
+	"status":{}
+	"targets":{"id":"String","day":"String","page":"Integer","query":"String"}
+	"group":{"domain":"String","group":"String"}
+	"change":{"rule":"String","remove":"Boolean"}
+	"repair":{"revision":"String","index":"Integer"}
+true
+true
+2026-11-30T00:03:48+08:00
+/etc/family-access/settings.json
+/etc/family-access/usage.json
+true
+record
+true
+true
+/etc/family-access/settings.json
+/etc/family-access/usage.json
+Removing package luci-app-family-access from root...
+Removing package family-accessd from root...
+Package install, RPC, record mode and removal passed

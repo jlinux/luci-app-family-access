@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LuCI 家庭上网管理 0.1.4-r2 公开验收</title>
+<style>body{max-width:58rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style></head>
+<body><nav><a href="../index.html">验证入口</a></nav><main><h1>0.1.4-r2 公开验收</h1>
+<p>2026-11-30。源码提交 <code>1d35164868408cb631d591e585fab75d53f0431a</code>。<a href="summary.json">摘要</a> · <a href="manifest.json">校验清单</a> · <a href="environment.log">测试环境</a></p>
+<ul>
+<li>两个 IPK 构建成功，SHA-256 与已部署的同版本包一致。OpenWrt 24.10.5 x86/64 文件系统容器通过安装、RPC 和卸载检查。<a href="build.log">构建日志</a> · <a href="opkg.log">安装日志</a> · <a href="package.sha256.log">安装包校验值</a></li>
+<li>Go 竞态测试、静态检查及 LuCI 表单测试通过。<a href="go.log">Go 输出</a> · <a href="luci.log">LuCI 输出</a></li>
+<li>隔离网络通过 IPv4、IPv6、已有连接、软件卸载、模拟代理重定向、规则过期和撤回测试。<a href="network.log">网络测试</a> · <a href="production.nft">常规规则</a> · <a href="accelerated.nft">加速路径规则</a></li>
+</ul>
+<p>本轮公开复测范围为容器、隔离网络与表单夹具。Argon 实机浏览器验收来自 2026-11-29 安装的同哈希 IPK，当时的被测提交为 <code>dd62c8b041380a7bd98952c1644a1a60f2ed784b</code>，原始实机记录留在本机。</p>
+</main></body></html>
