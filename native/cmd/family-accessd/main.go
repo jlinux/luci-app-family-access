@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/netip"
 	"os"
 	"os/signal"
@@ -18,31 +19,48 @@ const pollInterval = 4 * time.Second
 const metricsInterval = 12 * time.Second
 
 type sampler struct {
-	previous  map[string]counterSample
-	days      []day
-	flush     time.Time
-	sampled   time.Time
-	dirty     bool
-	published bool
+	controller        clashController
+	controllerChecked time.Time
+	domainSource      bool
+	previousOwners    map[string]string
+	location          *time.Location
+	zoneChecked       time.Time
+	zoneKnown         bool
+	historyIssue      string
+	legacySource      string
+	storageBlocked    bool
+	previous          map[string]counterSample
+	days              []day
+	flush             time.Time
+	sampled           time.Time
+	dirty             bool
+	published         bool
 }
 
 func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Prefix, now time.Time) error {
 	if len(owners) == 0 {
-		s.previous = nil
+		s.previous, s.previousOwners = nil, nil
+		s.domainSource = false
 		return nil
 	}
 	file, err := os.Open(p.conntrack)
 	if err != nil {
-		s.previous = nil
+		s.previous, s.previousOwners = nil, nil
 		return err
 	}
 	defer file.Close()
-	current, increments, err := collect(file, owners, prefixes, s.previous, 24000)
+	if now.Sub(s.controllerChecked) >= time.Minute {
+		s.controller = discoverOpenClash()
+		s.controllerChecked = now
+	}
+	domains, available := s.controller.currentDomains(owners)
+	s.domainSource = available
+	current, increments, err := collect(file, owners, prefixes, s.previous, s.previousOwners, 24000, domains)
 	if err != nil {
-		s.previous = nil
+		s.previous, s.previousOwners = nil, nil
 		return err
 	}
-	s.previous = current
+	s.previous, s.previousOwners = current, owners
 	s.sampled = now
 	today := now.Format(time.DateOnly)
 	if len(s.days) == 0 || s.days[len(s.days)-1].Date != today {
@@ -68,11 +86,7 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 			targets = make(map[string]usage)
 			currentDay.Targets[increment.device] = targets
 		}
-		target := increment.target
-		if _, known := targets[target]; !known && len(targets) >= 64 {
-			target = "other"
-		}
-		addUsage(targets, target, increment.bytes)
+		addUsage(targets, increment.target, increment.bytes)
 		s.dirty = true
 	}
 	if s.dirty {
@@ -88,18 +102,6 @@ func addUsage(values map[string]usage, key string, increment usage) {
 	values[key] = record
 }
 
-func (s *sampler) checkpoint(p paths, now time.Time) error {
-	if !s.dirty || now.Sub(s.flush) < time.Minute {
-		return nil
-	}
-	if err := writeJSON(p.usage, s.days, true); err != nil {
-		return err
-	}
-	s.flush = now
-	s.dirty = false
-	return nil
-}
-
 func (p paths) publish(topic string, value any) error {
 	return writeJSON(filepath.Join(p.runtime, topic+".json"), value, false)
 }
@@ -111,21 +113,30 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	}
 	defer release()
 	now := time.Now()
-	status := health{Updated: now.Format(time.RFC3339), Devices: []device{}, Active: []string{}, Accounting: "partial"}
+	if now.Sub(s.zoneChecked) >= time.Minute {
+		s.location, s.zoneKnown = openWrtLocation()
+		s.zoneChecked = now
+	}
+	now = now.In(s.location)
+	status := health{Updated: now.Format(time.RFC3339), Timezone: s.location.String(), Devices: []device{}, Active: []string{}, Accounting: "partial", HistoryIssue: s.historyIssue}
 	cfg, cfgErr := p.configData()
 	iface, prefixes, lanErr := lanInterface()
 	status.LAN = iface
 	if lanErr == nil {
 		status.Devices, lanErr = inventory(iface, prefixes, p.leases, now)
 	}
-	status.CanEnforce, status.Reason = eligible()
+	hooks, allowed, reason := eligible(iface)
+	status.CanEnforce, status.Reason = allowed, reason
 	if lanErr != nil || cfgErr != nil {
 		status.CanEnforce = false
 		status.Reason = "无法验证 LAN 或设备设置"
+	} else if !s.zoneKnown {
+		status.CanEnforce = false
+		status.Reason = "无法确认路由器时区，当前使用 UTC 记录"
 	}
 	if status.CanEnforce && slices.ContainsFunc(cfg.Devices, func(rule policy) bool { return rule.Mode == "enforce" }) {
-		owners := ownerMap(status.Devices, cfg, prefixes)
-		batch, active := renderRules(iface, prefixes, owners, cfg, now)
+		owners := ownerMap(status.Devices, cfg.config, prefixes)
+		batch, active := renderRules(iface, prefixes, owners, cfg.config, now, hooks)
 		if len(active) > 0 || *hasRules {
 			if err := applyRules(batch); err != nil {
 				status.Issue = "规则更新失败，正在撤回"
@@ -154,129 +165,169 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	}
 
 	if lanErr == nil && cfgErr == nil && now.Sub(s.sampled) >= metricsInterval {
-		if err := s.sample(p, ownerMap(status.Devices, cfg, prefixes), prefixes, now); err != nil {
+		if err := s.sample(p, ownerMap(status.Devices, cfg.config, prefixes), prefixes, now); err != nil {
 			status.Issue = "当前无法读取连接计数"
 		}
-		if err := s.checkpoint(p, now); err != nil {
-			status.Issue = "流量历史暂时无法保存"
-		}
 	} else if lanErr != nil || cfgErr != nil {
-		s.previous = nil
+		s.previous, s.previousOwners = nil, nil
+	}
+	if err := s.checkpoint(p, now); err != nil {
+		status.Issue = "流量历史暂时无法保存"
 	}
 	if !s.published {
 		if err := p.publish("usage", s.days); err != nil {
 			return err
 		}
+		overview := append([]day(nil), s.days...)
+		for i := range overview {
+			overview[i].Targets = nil
+		}
+		if err := p.publish("usage-summary", overview); err != nil {
+			return err
+		}
 		s.published = true
 	}
+	status.DomainSource = s.domainSource
 	return p.publish("status", status)
 }
 
 func (p paths) run() error {
-	s := sampler{days: []day{}}
-	if err := readJSON(p.usage, &s.days); err != nil {
-		return fmt.Errorf("读取流量历史: %w", err)
-	}
+	s := sampler{}
+	s.loadHistory(p, legacyUsagePath)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	hasRules := true
 	ticker := time.NewTicker(pollInterval)
 	defer ticker.Stop()
-	for {
+	for ctx.Err() == nil {
 		if err := p.tick(&s, &hasRules); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
 		select {
 		case <-ctx.Done():
-			s.flush = time.Time{}
-			return errors.Join(clearRules(), s.checkpoint(p, time.Now()))
 		case <-ticker.C:
 		}
 	}
+	s.flush = time.Time{}
+	return errors.Join(p.clear(), s.checkpoint(p, time.Now()))
 }
 
-func (p paths) applyCall(method string) (any, error) {
+func (p paths) clear() error {
 	release, err := p.lock()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer release()
-	cfg, err := p.configData()
-	if err != nil {
-		return nil, err
-	}
-	status := health{Devices: []device{}, Active: []string{}}
-	if err := readJSON(filepath.Join(p.runtime, "status.json"), &status); err != nil {
-		return nil, err
-	}
+	return clearRules()
+}
+
+func (p paths) applyCall(method string, input io.Reader) (any, error) {
 	switch method {
 	case "status":
-		days := []day{}
-		err := readJSON(filepath.Join(p.runtime, "usage.json"), &days)
-		if err != nil {
-			return nil, err
-		}
-		for i := range days {
-			days[i].Targets = nil
-		}
+		cfg, cfgErr := p.configData()
+		status := health{Devices: []device{}, Active: []string{}}
+		healthErr := readJSON(filepath.Join(p.runtime, "status.json"), &status)
 		updated, _ := time.Parse(time.RFC3339, status.Updated)
-		if time.Since(updated) > 3*pollInterval {
+		if healthErr != nil || time.Since(updated) > 3*pollInterval {
 			status.CanEnforce = false
 			status.Reason = "采集服务尚未启动或暂时不可用"
 			status.Active = []string{}
 		}
-		return map[string]any{"ok": true, "state": status, "policies": cfg.Devices, "usage": days}, nil
+		days := []day{}
+		if err := readJSON(filepath.Join(p.runtime, "usage-summary.json"), &days); err != nil {
+			status.Issue = "当前流量快照无法读取"
+			days = []day{}
+		}
+		for i := range days {
+			days[i].Targets = nil
+		}
+		var configIssue string
+		if cfgErr != nil {
+			configIssue = "设备设置无法读取。可恢复备份，或将损坏文件备份后重置。"
+			status.CanEnforce = false
+			status.Active = []string{}
+		}
+		return map[string]any{
+			"ok": true, "state": status, "policies": cfg.Devices, "usage": days,
+			"config_issue": configIssue, "invalid": cfg.Invalid, "revision": cfg.Revision,
+		}, nil
 	case "targets":
-		var request struct {
-			ID  string `json:"id"`
-			Day string `json:"day"`
-		}
-		if err := decodeInput(os.Stdin, &request); err != nil {
+		return p.targetDetails(input)
+	case "group":
+		if err := p.groupDomain(input); err != nil {
 			return nil, err
 		}
-		id, err := deviceID(request.ID)
-		if err != nil {
-			return nil, err
-		}
-		if _, err := time.Parse(time.DateOnly, request.Day); err != nil {
-			return nil, fmt.Errorf("日期格式无效")
-		}
-		var days []day
-		if err := readJSON(filepath.Join(p.runtime, "usage.json"), &days); err != nil {
-			return nil, err
-		}
-		for _, day := range days {
-			if day.Date == request.Day && day.Targets[id] != nil {
-				return map[string]any{"ok": true, "targets": day.Targets[id]}, nil
-			}
-		}
-		return map[string]any{"ok": true, "targets": map[string]usage{}}, nil
+		return map[string]bool{"ok": true}, nil
 	case "change":
 		var request struct {
 			Rule   string `json:"rule"`
 			Remove bool   `json:"remove"`
 		}
-		if err := decodeInput(os.Stdin, &request); err != nil {
+		if err := decodeInput(input, &request); err != nil {
 			return nil, err
 		}
 		var rule policy
 		if err := json.Unmarshal([]byte(request.Rule), &rule); err != nil {
 			return nil, err
 		}
-		if err := rule.validate(); err != nil {
-			return nil, err
-		}
-		if !request.Remove && rule.Mode == "enforce" {
-			updated, _ := time.Parse(time.RFC3339, status.Updated)
-			if !status.CanEnforce || time.Since(updated) > 3*pollInterval || (len(rule.Windows) == 0 && !rule.Paused) {
-				return nil, fmt.Errorf("请检查当前执行条件并配置时段")
-			}
-		}
-		cfg, err := updatedConfig(cfg, rule, request.Remove)
+		release, err := p.lock()
 		if err != nil {
 			return nil, err
 		}
-		if err := writeJSON(p.config, cfg, true); err != nil {
+		defer release()
+		cfg, err := p.configData()
+		if err != nil {
+			return nil, err
+		}
+		if request.Remove {
+			rule.ID, err = deviceID(rule.ID)
+			if err != nil {
+				return nil, err
+			}
+		} else {
+			if err := rule.validate(); err != nil {
+				return nil, err
+			}
+			if rule.Mode == "enforce" && len(rule.Windows) == 0 && !rule.Paused {
+				return nil, fmt.Errorf("按时段上网至少需要一个允许时段")
+			}
+			if rule.Mode == "enforce" && !slices.ContainsFunc(cfg.Devices, func(old policy) bool {
+				return old.ID == rule.ID && old.Mode == "enforce"
+			}) {
+				var status health
+				err := readJSON(filepath.Join(p.runtime, "status.json"), &status)
+				updated, _ := time.Parse(time.RFC3339, status.Updated)
+				if err != nil || !status.CanEnforce || time.Since(updated) > 3*pollInterval {
+					return nil, fmt.Errorf("暂时无法启用执行规则")
+				}
+			}
+		}
+		cfg.config, err = updatedConfig(cfg.config, rule, request.Remove)
+		if err != nil {
+			return nil, err
+		}
+		if err := p.writeConfig(cfg); err != nil {
+			return nil, err
+		}
+		return map[string]bool{"ok": true}, nil
+	case "repair":
+		var request struct {
+			Revision string `json:"revision"`
+			Index    *int   `json:"index"`
+		}
+		if err := decodeInput(input, &request); err != nil {
+			return nil, err
+		}
+		if request.Index == nil {
+			return nil, fmt.Errorf("缺少修复条目")
+		}
+		release, err := p.lock()
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		cfg, _ := p.configData()
+		if err := p.repairConfig(cfg, request.Revision, *request.Index); err != nil {
 			return nil, err
 		}
 		return map[string]bool{"ok": true}, nil
@@ -292,11 +343,11 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "run":
 		err = p.run()
 	case len(os.Args) == 2 && os.Args[1] == "clear":
-		err = clearRules()
+		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String"},"change":{"rule":"String","remove":true}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
-		result, rpcErr := p.applyCall(os.Args[2])
+		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {
 			result = map[string]any{"ok": false, "error": rpcErr.Error()}
 		}

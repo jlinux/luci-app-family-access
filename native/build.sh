@@ -3,7 +3,7 @@ set -eu
 
 source_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 output=${1:?Usage: native/build.sh OUTPUT_DIRECTORY}
-version=0.1.0-r1
+version=0.1.4-r2
 mkdir -p "$output"
 output=$(CDPATH='' cd -- "$output" && pwd)
 work=$(mktemp -d)
@@ -56,7 +56,7 @@ CONTROL
     CGO_ENABLED=0 GOOS=linux GOARCH=amd64 GOAMD64=v1 go build -trimpath -buildvcs=false -ldflags='-s -w -buildid=' -o "$work/family-accessd.bin" ./cmd/family-accessd
 )
 package family-accessd x86_64 'rpcd, ubus, uci, ip-full, nftables-json' 'Family device observation and time policies' "$source_dir/backend"
-package luci-app-family-access all 'luci-base, family-accessd (= 0.1.0-r1)' 'LuCI family access management' "$source_dir/luci"
+package luci-app-family-access all "luci-base, family-accessd (= $version)" 'LuCI family access management' "$source_dir/luci"
 (
     cd "$output"
     sha256sum "family-accessd_${version}_x86_64.ipk" "luci-app-family-access_${version}_all.ipk" > SHA256SUMS

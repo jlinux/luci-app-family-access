@@ -15,6 +15,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode/utf8"
 )
 
 const maxDevices = 64
@@ -57,14 +58,17 @@ type day struct {
 }
 
 type health struct {
-	LAN        string   `json:"lan"`
-	Devices    []device `json:"devices"`
-	Updated    string   `json:"updated"`
-	CanEnforce bool     `json:"can_enforce"`
-	Reason     string   `json:"reason"`
-	Accounting string   `json:"accounting"`
-	Active     []string `json:"active"`
-	Issue      string   `json:"issue,omitempty"`
+	LAN          string   `json:"lan"`
+	Devices      []device `json:"devices"`
+	Updated      string   `json:"updated"`
+	CanEnforce   bool     `json:"can_enforce"`
+	Reason       string   `json:"reason"`
+	DomainSource bool     `json:"domain_source"`
+	Accounting   string   `json:"accounting"`
+	Active       []string `json:"active"`
+	Timezone     string   `json:"timezone,omitempty"`
+	HistoryIssue string   `json:"history_issue,omitempty"`
+	Issue        string   `json:"issue,omitempty"`
 }
 
 type paths struct {
@@ -73,7 +77,7 @@ type paths struct {
 
 func systemPaths() paths {
 	return paths{
-		"/etc/family-access/settings.json", "/overlay/family-access/usage.json",
+		"/etc/family-access/settings.json", "/etc/family-access/usage.json",
 		"/var/run/family-access", "/tmp/dhcp.leases", "/proc/net/nf_conntrack",
 	}
 }
@@ -87,7 +91,15 @@ func readJSON(path string, value any) error {
 		return err
 	}
 	defer file.Close()
-	return json.NewDecoder(file).Decode(value)
+	decoder := json.NewDecoder(file)
+	if err := decoder.Decode(value); err != nil {
+		return err
+	}
+	var extra json.RawMessage
+	if err := decoder.Decode(&extra); err != io.EOF {
+		return fmt.Errorf("JSON 文件包含多余数据")
+	}
+	return nil
 }
 
 func writeJSON(path string, value any, durable bool) error {
@@ -133,9 +145,17 @@ func (p paths) lock() (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		f.Close()
-		return nil, err
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+		if err == nil {
+			break
+		}
+		if !errors.Is(err, syscall.EWOULDBLOCK) || time.Now().After(deadline) {
+			f.Close()
+			return nil, fmt.Errorf("设置暂时忙，请重试")
+		}
+		time.Sleep(25 * time.Millisecond)
 	}
 	return func() { f.Close() }, nil
 }
@@ -164,8 +184,11 @@ func (rule *policy) validate() error {
 	}
 	rule.ID = id
 	rule.Name = strings.TrimSpace(rule.Name)
-	if rule.Name == "" || len(rule.Name) > 120 {
+	if rule.Name == "" {
 		return fmt.Errorf("请输入设备名称")
+	}
+	if utf8.RuneCountInString(rule.Name) > 120 {
+		return fmt.Errorf("设备名称最多 120 个字符")
 	}
 	if rule.Mode != "record" && rule.Mode != "enforce" {
 		return fmt.Errorf("纳管模式无效")
@@ -209,28 +232,6 @@ func (rule policy) denied(now time.Time) bool {
 		}
 	}
 	return true
-}
-
-func (p paths) configData() (config, error) {
-	cfg := config{Devices: []policy{}}
-	if err := readJSON(p.config, &cfg); err != nil {
-		return cfg, err
-	}
-	if len(cfg.Devices) > maxDevices {
-		return cfg, fmt.Errorf("纳管设备过多")
-	}
-	seen := map[string]bool{}
-	for i := range cfg.Devices {
-		if err := cfg.Devices[i].validate(); err != nil {
-			return cfg, err
-		}
-		id := cfg.Devices[i].ID
-		if seen[id] {
-			return cfg, fmt.Errorf("设备地址重复")
-		}
-		seen[id] = true
-	}
-	return cfg, nil
 }
 
 func updatedConfig(cfg config, rule policy, remove bool) (config, error) {

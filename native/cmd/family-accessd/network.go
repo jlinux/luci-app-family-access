@@ -29,8 +29,18 @@ func command(input, name string, args ...string) ([]byte, error) {
 	return cmd.CombinedOutput()
 }
 
+func commandOutput(name string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	output, err := exec.CommandContext(ctx, name, args...).Output()
+	if failure, ok := err.(*exec.ExitError); ok && len(failure.Stderr) > 0 {
+		return nil, fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(string(failure.Stderr)))
+	}
+	return output, err
+}
+
 func lanInterface() (string, []netip.Prefix, error) {
-	data, err := command("", "ubus", "call", "network.interface.lan", "status")
+	data, err := commandOutput("ubus", "call", "network.interface.lan", "status")
 	if err != nil {
 		return "", nil, err
 	}
@@ -73,7 +83,7 @@ func localAddress(host netip.Addr, prefixes []netip.Prefix) bool {
 }
 
 func inventory(iface string, prefixes []netip.Prefix, leaseFile string, now time.Time) ([]device, error) {
-	data, err := command("", "ip", "-j", "neigh", "show", "dev", iface)
+	data, err := commandOutput("ip", "-j", "neigh", "show", "dev", iface)
 	if err != nil {
 		return nil, fmt.Errorf("无法读取 LAN 邻居")
 	}
@@ -154,13 +164,14 @@ func inventory(iface string, prefixes []netip.Prefix, leaseFile string, now time
 type flow struct {
 	key, source, target string
 	bytes               usage
+	tuple               flowTuple
 }
 
 func parseFlow(line string) (flow, bool) {
 	fields := strings.Fields(line)
 	var tuples [2][]string
 	var counters [2]uint64
-	var src, dst string
+	var src, dst, sport, dport string
 	direction := -1
 	var counted [2]bool
 	for _, field := range fields {
@@ -180,8 +191,15 @@ func parseFlow(line string) (flow, bool) {
 			if direction == 0 && name == "src" {
 				src = value
 			}
-			if direction == 0 && name == "dst" {
-				dst = value
+			if direction == 0 {
+				switch name {
+				case "dst":
+					dst = value
+				case "sport":
+					sport = value
+				case "dport":
+					dport = value
+				}
 			}
 		case "bytes":
 			number, err := strconv.ParseUint(value, 10, 64)
@@ -195,12 +213,13 @@ func parseFlow(line string) (flow, bool) {
 		return flow{}, false
 	}
 	key := strings.Join(fields[:4], " ") + " " + strings.Join(tuples[0], " ") + " " + strings.Join(tuples[1], " ")
-	return flow{key, src, dst, usage{counters[0], counters[1]}}, true
+	return flow{key, src, dst, usage{counters[0], counters[1]}, flowTuple{fields[2], src, dst, sport, dport}}, true
 }
 
 type counterSample struct {
 	device string
 	bytes  usage
+	host   string
 }
 
 type observedTraffic struct {
@@ -208,7 +227,7 @@ type observedTraffic struct {
 	bytes          usage
 }
 
-func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, limit int) (map[string]counterSample, []observedTraffic, error) {
+func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, previousOwners map[string]string, limit int, domains ...map[flowTuple]string) (map[string]counterSample, []observedTraffic, error) {
 	current := map[string]counterSample{}
 	increments := []observedTraffic{}
 	scanner := bufio.NewScanner(reader)
@@ -217,10 +236,12 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 		if !ok {
 			continue
 		}
-		id := managed[f.source]
+		local := f.source
+		id := managed[local]
 		peer := f.target
 		if id == "" {
-			id, peer = managed[f.target], f.source
+			local, peer = f.target, f.source
+			id = managed[local]
 			f.bytes.Upload, f.bytes.Download = f.bytes.Download, f.bytes.Upload
 		}
 		if id == "" {
@@ -233,9 +254,17 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 		if len(current) >= limit {
 			return nil, nil, fmt.Errorf("可见连接超出采样限制")
 		}
-		current[f.key] = counterSample{id, f.bytes}
 		old, seen := previous[f.key]
-		if previous == nil || (seen && old.device != id) {
+		host := ""
+		if len(domains) != 0 && local == f.source {
+			if label, present := domains[0][f.tuple]; present {
+				host = label
+			} else if seen && old.device == id && f.bytes.Upload >= old.bytes.Upload && f.bytes.Download >= old.bytes.Download {
+				host = old.host
+			}
+		}
+		current[f.key] = counterSample{id, f.bytes, host}
+		if previousOwners[local] != id || (seen && old.device != id) {
 			continue
 		}
 		delta := f.bytes
@@ -248,7 +277,11 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 			}
 		}
 		if delta != (usage{}) {
-			increments = append(increments, observedTraffic{id, remote.String(), delta})
+			target := remote.String()
+			if host != "" {
+				target = host + "|" + target
+			}
+			increments = append(increments, observedTraffic{id, target, delta})
 		}
 	}
 	if err := scanner.Err(); err != nil {

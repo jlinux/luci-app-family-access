@@ -34,12 +34,12 @@ func TestBidirectionalDeltas(t *testing.T) {
 		"ipv6 10 udp 17 80 src=2001:db8:10::2 dst=2001:db8:1::2 sport=46001 dport=5000 packets=1 bytes=300 src=2001:db8:1::2 dst=2001:db8:10::2 sport=5000 dport=46001 packets=1 bytes=70 mark=0 use=1\n"
 	owners := map[string]string{"192.0.2.2": "child", "2001:db8:1::2": "child"}
 	prefixes := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/30"), netip.MustParsePrefix("2001:db8:1::/64")}
-	baseline, increment, err := collect(strings.NewReader(input), owners, prefixes, nil, 50)
+	baseline, increment, err := collect(strings.NewReader(input), owners, prefixes, nil, nil, 50)
 	if err != nil || len(baseline) != 2 || len(increment) != 0 {
 		t.Fatalf("baseline: %v %v %v", baseline, increment, err)
 	}
 	later := strings.NewReplacer("bytes=500", "bytes=650", "bytes=1900", "bytes=2100", "bytes=300", "bytes=390", "bytes=70", "bytes=100").Replace(input)
-	_, increment, err = collect(strings.NewReader(later), owners, prefixes, baseline, 50)
+	_, increment, err = collect(strings.NewReader(later), owners, prefixes, baseline, owners, 50)
 	if err != nil || len(increment) != 2 ||
 		increment[0] != (observedTraffic{"child", "198.18.0.2", usage{150, 200}}) ||
 		increment[1] != (observedTraffic{"child", "2001:db8:10::2", usage{30, 90}}) {
@@ -52,6 +52,7 @@ func TestGeneratedRules(t *testing.T) {
 	cfg := config{Devices: []policy{
 		{ID: "02:00:00:00:00:11", Name: "managed", Mode: "enforce", Paused: true},
 		{ID: "192.0.2.6", Name: "record", Mode: "record", Paused: true},
+		{ID: "198.51.100.19", Name: "outside", Mode: "enforce", Paused: true},
 	}}
 	owners := map[string]string{"192.0.2.2": cfg.Devices[0].ID, "2001:db8:1::2": cfg.Devices[0].ID, "192.0.2.6": cfg.Devices[1].ID}
 	rules, active := renderRules("lab_mac", prefixes, owners, cfg, time.Now())
@@ -60,6 +61,11 @@ func TestGeneratedRules(t *testing.T) {
 	}
 	if path := os.Getenv("FAMILY_ACCESS_TEST_RULES"); path != "" {
 		if err := os.WriteFile(path, []byte(rules), 0600); err != nil {
+			t.Fatal(err)
+		}
+		accelerated, _ := renderRules("br-lan", prefixes, owners, cfg, time.Now(),
+			lanHooks{ports: []string{"lab_mac", "lab_normal"}, mac: "02:00:00:00:ff:01"})
+		if err := os.WriteFile(path+".netdev", []byte(accelerated), 0600); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -15,35 +15,52 @@ import (
 const table = "family_access"
 const leaseSeconds = 15
 
-func eligible() (bool, string) {
-	data, err := command("", "nft", "-j", "list", "flowtables")
+func eligible(iface string) (lanHooks, bool, string) {
+	data, err := commandOutput("nft", "-j", "list", "flowtables")
 	if err != nil {
-		return false, "无法确认流量卸载状态"
+		return lanHooks{}, false, "无法确认流量卸载状态"
 	}
 	var flowtables struct {
-		Entries []map[string]json.RawMessage `json:"nftables"`
+		Entries []struct {
+			Flowtable *struct {
+				Priority *int   `json:"prio"`
+				Hook     string `json:"hook"`
+			} `json:"flowtable"`
+		} `json:"nftables"`
 	}
 	if json.Unmarshal(data, &flowtables) != nil || flowtables.Entries == nil {
-		return false, "无法解析流量卸载状态"
+		return lanHooks{}, false, "无法解析流量卸载状态"
 	}
+	accelerated := false
 	for _, entry := range flowtables.Entries {
-		if _, present := entry["flowtable"]; present {
-			return false, "当前有流量卸载规则，等待验证按设备排除"
+		if entry.Flowtable == nil {
+			continue
+		}
+		accelerated = true
+		if entry.Flowtable.Hook != "ingress" || entry.Flowtable.Priority == nil || *entry.Flowtable.Priority <= lanHookPriority {
+			return lanHooks{}, false, "当前流量加速优先级无法安全应用规则"
 		}
 	}
-	if enabled, err := command("", "uci", "-q", "get", "openclash.config.enable"); err == nil && strings.TrimSpace(string(enabled)) == "1" {
-		return false, "当前启用了 OpenClash，等待验证代理接管和回程"
+	if enabled, err := commandOutput("uci", "-q", "get", "openclash.config.enable"); err == nil && strings.TrimSpace(string(enabled)) == "1" {
+		accelerated = true
 	}
 	networks, err := net.Interfaces()
 	if err != nil {
-		return false, "无法确认代理接口"
+		return lanHooks{}, false, "无法确认代理接口"
 	}
 	for _, iface := range networks {
 		if _, err := os.Stat(filepath.Join("/sys/class/net", iface.Name, "tun_flags")); err == nil && iface.Flags&net.FlagUp != 0 {
-			return false, "当前有运行中的 TUN 接口"
+			accelerated = true
 		}
 	}
-	return true, ""
+	if !accelerated {
+		return lanHooks{}, true, ""
+	}
+	hooks, err := softwareLANHooks(iface)
+	if err != nil {
+		return lanHooks{}, false, err.Error()
+	}
+	return hooks, true, ""
 }
 
 func ownerMap(devices []device, cfg config, prefixes []netip.Prefix) map[string]string {
@@ -71,7 +88,7 @@ func ownerMap(devices []device, cfg config, prefixes []netip.Prefix) map[string]
 const clearTable = "destroy table inet " + table + "\n"
 
 func clearRules() error {
-	out, err := command(clearTable, "nft", "-f", "-")
+	out, err := command(clearTable+clearLANRules, "nft", "-f", "-")
 	if err != nil {
 		return fmt.Errorf("无法撤回规则: %s", strings.TrimSpace(string(out)))
 	}
@@ -92,18 +109,19 @@ func setLine(name, kind, flags string, values []string, expires bool) string {
 	return line + " }\n"
 }
 
-func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]string, cfg config, now time.Time) (string, []string) {
+func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]string, cfg config, now time.Time, hooks ...lanHooks) (string, []string) {
 	active := []string{}
 	denied := map[string]bool{}
+	matched := map[string]bool{}
 	var macs, deny4, deny6, local4, local6 []string
 	for _, rule := range cfg.Devices {
 		if !rule.denied(now) {
 			continue
 		}
 		denied[rule.ID] = true
-		active = append(active, rule.ID)
 		if _, err := net.ParseMAC(rule.ID); err == nil {
 			macs = append(macs, rule.ID)
+			matched[rule.ID] = true
 		}
 	}
 	for ip, owner := range ipOwners {
@@ -114,12 +132,22 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 		case err != nil:
 		case addr.Is4():
 			deny4 = append(deny4, addr.String())
+			matched[owner] = true
 		default:
 			deny6 = append(deny6, addr.String())
+			matched[owner] = true
 		}
 	}
 	if len(macs)+len(deny4)+len(deny6) == 0 {
-		return clearTable, []string{}
+		return clearTable + clearLANRules, []string{}
+	}
+	for _, rule := range cfg.Devices {
+		if matched[rule.ID] {
+			active = append(active, rule.ID)
+		}
+	}
+	if len(hooks) != 0 && len(hooks[0].ports) != 0 {
+		return hooks[0].render(prefixes, macs, deny4, deny6), active
 	}
 	for _, prefix := range prefixes {
 		if prefix.Addr().Is4() {
@@ -129,7 +157,7 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 		}
 	}
 	var body strings.Builder
-	fmt.Fprintf(&body, "%stable inet %s {\n", clearTable, table)
+	fmt.Fprintf(&body, "%s%stable inet %s {\n", clearTable, clearLANRules, table)
 	body.WriteString(setLine("local4", "ipv4_addr", "flags interval; auto-merge;", local4, false))
 	body.WriteString(setLine("local6", "ipv6_addr", "flags interval; auto-merge;", local6, false))
 	body.WriteString(setLine("macs", "ether_addr", "flags timeout;", macs, true))
@@ -159,9 +187,7 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 }
 
 func applyRules(batch string) error {
-	if output, err := command(batch, "nft", "-c", "-f", "-"); err != nil {
-		return fmt.Errorf("规则检查失败: %s", strings.TrimSpace(string(output)))
-	}
+	// nft applies the complete batch atomically.
 	if output, err := command(batch, "nft", "-f", "-"); err != nil {
 		return fmt.Errorf("规则提交失败: %s", strings.TrimSpace(string(output)))
 	}
