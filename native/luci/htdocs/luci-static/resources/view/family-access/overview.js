@@ -4,6 +4,7 @@
 'require ui';
 
 const status = rpc.declare({ object: 'family-access', method: 'status' });
+const stylesheetVersion = '';
 const observedSources = rpc.declare({ object: 'family-access', method: 'observed_sources', params: ['id', 'day', 'filter', 'page', 'query'] });
 const observeChange = rpc.declare({ object: 'family-access', method: 'observe_change', params: ['id', 'enabled'] });
 const categoryEditParams = ['device', 'day', 'category', 'name', 'domain', 'action', 'address', 'remove', 'suffix', 'manual', 'from_category', 'from_domain', 'from_suffix', 'revision'];
@@ -121,7 +122,7 @@ return view.extend({
         window.addEventListener('hashchange', () => this.renderPage());
         this.renderPage();
         return E('div', { class: 'family-access' }, [
-            E('link', { rel: 'stylesheet', href: L.resource('family-access/overview.css') }),
+            E('link', { rel: 'stylesheet', href: L.resource('family-access/overview.css') + stylesheetVersion }),
             E('h2', '家庭上网管理'), this.panel
         ]);
     },

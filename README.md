@@ -2,7 +2,7 @@
 
 OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上网管理** 进入，沿用现有 LuCI 登录。
 
-## 0.1.19-r10 功能
+## 0.1.19-r11 功能
 
 - 结合 LAN 邻居表和 DHCP 租约发现设备。通过 MAC 或固定 IP 纳管。
 - 默认仅记录。按设备、日期浏览最近 7 天的目标 IP、可识别域名与上下行流量，每页 50 条，可搜索及归入应用分组。
@@ -53,10 +53,10 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 在路由器执行以下命令。
 
 ```sh
-opkg --noaction install /tmp/family-accessd_0.1.19-r10_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.19-r10_all.ipk
-opkg install /tmp/family-accessd_0.1.19-r10_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.19-r10_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.19-r11_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.19-r11_all.ipk
+opkg install /tmp/family-accessd_0.1.19-r11_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.19-r11_all.ipk
 ```
 
 ## 使用与撤回

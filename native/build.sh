@@ -3,7 +3,7 @@ set -eu
 
 source_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 output=${1:?Usage: native/build.sh OUTPUT_DIRECTORY}
-version=0.1.19-r10
+version=0.1.19-r11
 mkdir -p "$output"
 output=$(CDPATH='' cd -- "$output" && pwd)
 work=$(mktemp -d)
@@ -31,7 +31,7 @@ package() {
         resources="$staged/root/www/luci-static/resources"
         style_digest=$(sha256sum "$resources/family-access/overview.css")
         style_digest=${style_digest%% *}
-        sed -i "s|family-access/overview\.css'|family-access/overview.css?v=$style_digest'|" \
+        sed -i "s|^const stylesheetVersion = ''|const stylesheetVersion = '?v=$style_digest'|" \
             "$resources/view/family-access/overview.js"
     fi
     tar --format=gnu --sort=name --owner=0 --group=0 --mtime=@0 -C "$staged/root" -cf "$staged/data.tar" .

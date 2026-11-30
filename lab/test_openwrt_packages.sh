@@ -41,7 +41,7 @@ OLDMAP
 opkg install /tmp/family-*.ipk /tmp/luci-app-family-*.ipk
 test -s /www/luci-static/resources/view/family-access/overview.js
 style_digest=$(sha256sum /www/luci-static/resources/family-access/overview.css | awk "{ print \$1 }")
-grep -F "family-access/overview.css?v=$style_digest" /www/luci-static/resources/view/family-access/overview.js
+grep -F "?v=$style_digest" /www/luci-static/resources/view/family-access/overview.js
 test -s /usr/share/luci/menu.d/luci-app-family-access.json
 test -s /usr/share/rpcd/acl.d/luci-app-family-access.json
 sleep 1
