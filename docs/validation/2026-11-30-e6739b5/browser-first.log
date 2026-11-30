@@ -1,0 +1,5 @@
+Error: locator.selectOption: Error: strict mode violation: locator('.fa-slot').getByRole('combobox', { name: '时段上网方式' }) resolved to 2 elements:
+    1) <select aria-label="时段上网方式" class="cbi-input-select">…</select> aka getByLabel('时段上网方式').first()
+    2) <select aria-label="时段上网方式" class="cbi-input-select">…</select> aka getByLabel('时段上网方式').nth(1)
+
+Call log:

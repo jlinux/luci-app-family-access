@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r8 设备时段规则验证</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r8 设备时段规则验证</h1>
+<p>2026-11-30 从 Git 快照 <code>363ad9a7aea18f624f4bcd06b15386cab27486cc</code> 导出并构建。测试使用 Go、Node、Mihomo、OpenWrt 24.10.5 用户空间及独立网络命名空间。</p>
+<ul>
+<li>每台设备按时段选择禁止上网、仅白名单、按黑名单限制或正常上网。跨午夜和相邻时段边界通过。旧配置和继承的共享黑名单可逐设备预览并保存到时段。<a href="luci.log">LuCI 夹具</a> · <a href="go.log">Go 与 Mihomo 测试</a></li>
+<li>当一台设备的名单缺失时，后端只暂停该设备，确认名单后恢复。Mihomo 实测同一设备在两段时间对应不同规则，相邻设备按原规则访问。<a href="go.log">名单切换记录</a></li>
+<li>隔离网络验证 nftables 阻断分类设备的直连 IPv4 和 IPv6，保留相邻设备及局域网服务。用命名为 <code>utun</code> 的隔离出口检验了隧道出口分支。实际启用流量卸载且名单覆盖无法确认时，该设备暂时禁网。<a href="network.log">隔离网络结果</a> · <a href="window-guard.nft">合成规则</a></li>
+<li>两个软件包完成构建和校验，隔离 OpenWrt 安装、RPC 及卸载通过。<a href="packages.log">软件包验证</a> · <a href="packages.sha256">包摘要</a></li>
+</ul>
+<p>本轮未部署到现网。现网 LuCI、手机及实际 OpenClash 接管路径待验收。<a href="summary.json">验证摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main>
+</body>
+</html>

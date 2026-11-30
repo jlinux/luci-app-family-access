@@ -1,0 +1,95 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 228,
+      "sha256": "45ffa44a2230c5b3d0bc73524db6a37dbb485730ba33ffee158a8e0de2183c37"
+    },
+    {
+      "path": "browser.json",
+      "bytes": 758,
+      "sha256": "34b22edf06139837e206bb5241efdb7ca18cd4950e65ffa79802ca09a47564fe"
+    },
+    {
+      "path": "browser.log",
+      "bytes": 89,
+      "sha256": "7ae1c7b69ef1bddaade4a710465c2ca8c44e11582ada576209b4f6b0001d1943"
+    },
+    {
+      "path": "build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checksums.log",
+      "bytes": 87,
+      "sha256": "e51d28459808642bb6b1589f795b71653dfeceee9795245d82649d0efa41dd5c"
+    },
+    {
+      "path": "go.log",
+      "bytes": 45,
+      "sha256": "6671a2038f9c780086dd58b7928ca106869571efe67bb92ae5e0c4887d8c517d"
+    },
+    {
+      "path": "install.log",
+      "bytes": 204,
+      "sha256": "2680a772b77328a93980883ced71545b4b30994e673b4600da6a83b95a1f342c"
+    },
+    {
+      "path": "live.json",
+      "bytes": 485,
+      "sha256": "047da94f38aa64722dbc294cc460c11f0badcffb25c28e15ca67513f27ec4c57"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 1083,
+      "sha256": "da9f4c54ba5303983f6b068452295e18c730726b352bd2d49f63b7f6f8388bb8"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 2909,
+      "sha256": "0c9c345a2158771c8b7efef37120d7d7dd79e3dc65bef1074a45d9fa496dd68d"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 211,
+      "sha256": "2d19fc857b842626051cb4bb8954d3b4e88950e7af4f71318f5c22c72852d363"
+    },
+    {
+      "path": "preview.log",
+      "bytes": 206,
+      "sha256": "743f8ab2b4ae18d2d4644959b528ff663de0f75fa37ae9579c444d5b09f08646"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1799,
+      "sha256": "44eb8985af421fbad987642eb127e9a807fc89fc199e55eeba79471b4912a71d"
+    },
+    {
+      "path": "schedule-1280.png",
+      "bytes": 23498,
+      "sha256": "b3659d3bd73c84467ea4c96443593d839a307a5bc7cbd6af42a6ab1d4e981ea1"
+    },
+    {
+      "path": "schedule-320.png",
+      "bytes": 23091,
+      "sha256": "9fd7b383e0f4abff15f6e65a3ce8c30d7d017120afdf93f28f5fed82af74b7ed"
+    },
+    {
+      "path": "schedule-390.png",
+      "bytes": 23190,
+      "sha256": "d487ef8265616c883d4745fcdc3a9decf5905a80a4fe690da3101c171049cb6f"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3366,
+      "sha256": "06437a374bda08fe96f3a770a3ec2b58be9774cf10280f7d28cdfe9ed75a91a8"
+    },
+    {
+      "path": "tabs-390.png",
+      "bytes": 4719,
+      "sha256": "d2afb57eada355bc64b82bc211505245465b8053464375421e8ffab21f4e35ac"
+    }
+  ]
+}

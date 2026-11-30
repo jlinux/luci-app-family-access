@@ -1,0 +1,122 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r11",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "1081fd88050f851c6dc2cef72bdf35dd2c15994e",
+      "scope": "被测源码树、安装包和实机"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "8ca0bde4d9c8a33c68cdf04a2a3299c53821cb67",
+      "scope": "初次修复的实机故障记录",
+      "source": "../2026-11-30-8ca0bde/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "fixture": "OpenWrt 24.10.5 x86/64",
+    "viewports_css_px": [
+      320,
+      390,
+      1280
+    ]
+  },
+  "commands": [
+    {
+      "command": "go -C native test -race -count=1 ./...",
+      "evidence": "go.log",
+      "exit_code": 0
+    },
+    {
+      "command": "node --check <LuCI JS> && node lab/check_luci_settings.mjs",
+      "evidence": "luci.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "evidence": "build.log",
+      "exit_code": 0
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "evidence": "checksums.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 用户空间夹具> <输出目录>",
+      "evidence": "packages.log",
+      "exit_code": 0
+    },
+    {
+      "command": "备份实机并校验升级包和 r9 回退包",
+      "evidence": "backup.json",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg --noaction install <新版 IPK>",
+      "evidence": "preview.log",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg install <新版 IPK>",
+      "evidence": "install.log",
+      "exit_code": 0
+    },
+    {
+      "command": "读取 UBUS、OpenClash 规则计数、配置和样式摘要",
+      "evidence": "live.json",
+      "exit_code": 0
+    },
+    {
+      "command": "Playwright 实机 LuCI 页面加载与排版验证",
+      "evidence": "browser.log",
+      "exit_code": 0
+    }
+  ],
+  "passed": [
+    "配置与规则通过升级前后对照，两个包通过安装与隔离装卸",
+    "实机样式请求带内容哈希，三个标签可切换并突出当前项",
+    "320、390、1280 px 时段卡片星期一行、黑名单两列且和文字对齐",
+    "切换时段模式、键盘操作及取消草稿"
+  ],
+  "failed": [],
+  "not_run": [
+    "手机原有浏览器会话复测",
+    "修改现网策略"
+  ],
+  "overrides": [
+    "实机浏览器用哨兵样式模拟无版本请求命中旧缓存，带版本的地址请求实机资源。"
+  ],
+  "redaction": {
+    "method": "截图只裁切时段卡片及标签导航，日志只含类别、通过项与规则计数。配置及会话留在本机私有目录。",
+    "cropped_screenshots": 4
+  },
+  "development_attempt": [
+    "出包验证夹具的 shell 引号错误已修复，重建的 IPK 与已上传的两个包 SHA-256 一致。"
+  ],
+  "evidence": [
+    "backup.json",
+    "browser.json",
+    "browser.log",
+    "build.log",
+    "checksums.log",
+    "go.log",
+    "install.log",
+    "live.json",
+    "luci.log",
+    "manifest.json",
+    "packages.log",
+    "packages.sha256",
+    "preview.log",
+    "report.html",
+    "schedule-1280.png",
+    "schedule-320.png",
+    "schedule-390.png",
+    "summary.json",
+    "tabs-390.png"
+  ]
+}

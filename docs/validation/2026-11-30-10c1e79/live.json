@@ -1,0 +1,47 @@
+{
+  "versions": [
+    "family-accessd - 0.1.19-r9",
+    "luci-app-family-access - 0.1.19-r9",
+    "luci-app-openclash - 0.47.156"
+  ],
+  "verified_comparisons": {
+    "openclash_pid": true,
+    "config_sha256": true,
+    "overwrite_sha256": true,
+    "settings_sha256": true
+  },
+  "device_policies_preserved": true,
+  "service_running": true,
+  "macbook_blacklist_active": true,
+  "macbook_firewall_block": false,
+  "provider_rule_count": 1,
+  "software_flow_offload_present": true,
+  "bidirectional_guards_loaded": true,
+  "observed_connections": {
+    "assets.yungu.org": {
+      "rule": "DomainSuffix",
+      "downloaded": 2030882
+    },
+    "cdn-assets.yungu.org": {
+      "rule": "DomainSuffix",
+      "downloaded": 22633
+    },
+    "node.api.yungu.org": {
+      "rule": "DomainSuffix",
+      "downloaded": 5726
+    },
+    "lws-desktop.dingtalk.com": {
+      "rule": "DomainSuffix",
+      "downloaded": 7939
+    },
+    "task.yungu.org": {
+      "rule": "DomainSuffix",
+      "downloaded": 21318
+    },
+    "h-adashx.dingtalkapps.com": {
+      "rule": "DomainSuffix",
+      "downloaded": 6627
+    }
+  },
+  "installed_luci_assets_match": true
+}

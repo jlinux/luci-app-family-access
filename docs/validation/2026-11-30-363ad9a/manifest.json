@@ -1,0 +1,70 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checksums.log",
+      "bytes": 85,
+      "sha256": "dcf739f7b6734606ac6320a38c7ab349a26a2edb4a4ce2340f93c53fbceca8dc"
+    },
+    {
+      "path": "go.log",
+      "bytes": 5717,
+      "sha256": "2242d8c79430b04a5292892acf660d74ebe496f015f4cd04902d546cec623b42"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 1083,
+      "sha256": "da9f4c54ba5303983f6b068452295e18c730726b352bd2d49f63b7f6f8388bb8"
+    },
+    {
+      "path": "network.log",
+      "bytes": 396,
+      "sha256": "6f6130f1ca9cd7b98c92bdda37be246e50a19c7cd77d1926ad5286f8eaf9faa7"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 2807,
+      "sha256": "34920841f78194fa348021c000f35f33a721776ff17a6c243db918983b73c349"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "6d126d2afa26bdb0da85647cc021bb93dd8ae5a5e150c8a7ea896ef18cad3fc3"
+    },
+    {
+      "path": "production.nft",
+      "bytes": 1096,
+      "sha256": "bb25f29b3f12505b1765990f8d35f77c7ecf9cb0e6e304a8d324157c688e5288"
+    },
+    {
+      "path": "production.nft.netdev",
+      "bytes": 2289,
+      "sha256": "953c6b19bec8ca479403dcda0723e52b0229600c8f9ae5a24a55179010a5f82e"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1963,
+      "sha256": "6125e335b7332cbce93bf0c4072ce43ac44fbc3a2ed1a6b046dc36877a9b4561"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2870,
+      "sha256": "f2e0dd811857d121b2e4f297d1d458e8195178a6bad00dfca1afce661a72b505"
+    },
+    {
+      "path": "vet.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "window-guard.nft",
+      "bytes": 1493,
+      "sha256": "157e64009c84f6e1aa7f1812c8fd23ec7fce933287df9d68876e42cd7d4cd611"
+    }
+  ]
+}

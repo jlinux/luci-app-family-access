@@ -1,0 +1,1 @@
+fw4 的 ingress 流表已启用，forward 链对 TCP 和 UDP 执行流量卸载。实机可见 utun。现网没有启用时段管理的设备。

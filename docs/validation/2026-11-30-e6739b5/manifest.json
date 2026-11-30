@@ -1,0 +1,60 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "browser-alignment-first.log",
+      "bytes": 86,
+      "sha256": "3a2610d98b000dae6274589b1c052468fafd853afb125b95d9374e8ecf763a6e"
+    },
+    {
+      "path": "browser-assets.sha256",
+      "bytes": 272,
+      "sha256": "89b23b1f3288348a3ab24c941b429b86142e518fb243fe0251640b8e65dfd434"
+    },
+    {
+      "path": "browser-first.log",
+      "bytes": 427,
+      "sha256": "4eb11252a55eb1186799a92d3c7a22a10a41ed47dab8643f498124c94dcadba4"
+    },
+    {
+      "path": "browser.json",
+      "bytes": 676,
+      "sha256": "f2db9aaf08b89be8ca79d93b8c224fbdd89cf72fbafc5ecd7b948d1a345bb4e2"
+    },
+    {
+      "path": "browser.log",
+      "bytes": 89,
+      "sha256": "7ae1c7b69ef1bddaade4a710465c2ca8c44e11582ada576209b4f6b0001d1943"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 1083,
+      "sha256": "da9f4c54ba5303983f6b068452295e18c730726b352bd2d49f63b7f6f8388bb8"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1550,
+      "sha256": "d3a3b20b877552fc6b87f80b109b09e113f91199e48a91124a40269e5e439aff"
+    },
+    {
+      "path": "schedule-1280.png",
+      "bytes": 23510,
+      "sha256": "b170f161caeaed0e1b2bb3bc1a54a1febf999134bd732b7ca005cfbbdaf9f07d"
+    },
+    {
+      "path": "schedule-320.png",
+      "bytes": 22984,
+      "sha256": "6090bd71e39ddc52a4238167d024903bef3838ffd7eab187165fdc8cd312f81e"
+    },
+    {
+      "path": "schedule-390.png",
+      "bytes": 23118,
+      "sha256": "85a55868c6ababa59158879db478f703b6fb2abe5ed0bb7d41176e29f78210c8"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2310,
+      "sha256": "4e6845bf30f14380911ba5763958b90b151bdecef746ec7ee8d8e42f5a60e25f"
+    }
+  ]
+}

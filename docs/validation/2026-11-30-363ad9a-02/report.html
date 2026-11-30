@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r8 单设备时段实机部署</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r8 单设备时段实机部署</h1>
+<p>2026-11-30 在 OpenWrt 25.12-SNAPSHOT x86/64 部署 <code>363ad9a7aea18f624f4bcd06b15386cab27486cc</code>。备份设备设置、历史及 OpenClash 配置，校验两个新包和两个 r7 回退包。<a href="backup.json">备份</a> · <a href="preview.log">预演</a> · <a href="install.log">安装</a></p>
+<p>配置、设备策略、OpenClash 运行配置及进程通过升级前后对照。设备管理程序运行正常。现网仅有一台「仅记录」设备。<a href="live.json">实机核对</a> · <a href="checks-first.log">首次核查</a> · <a href="lan.log">局域网检查</a></p>
+<p>实机 LuCI 已验证设备时段编辑器的四种上网方式，以及白名单、禁网两种方式下名单控件的切换。测试时取消草稿。旧时段迁移功能已在上一轮隔离验证，本轮没有可迁移的设备。<a href="browser.json">实机浏览器结果</a> · <a href="../2026-11-30-363ad9a/report.html">隔离测试结果</a></p>
+<p>实机启用了 fw4 流量卸载。r8 在无法确认名单覆盖时会暂时限制该设备，因此新设备进入白名单或黑名单时段会触发禁网保护。现网分类拦截与手机访问待验收。<a href="flowtable.log">流量卸载核查</a> · <a href="summary.json">摘要</a> · <a href="manifest.json">清单</a></p>
+</main>
+</body>
+</html>

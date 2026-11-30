@@ -1,0 +1,71 @@
+Installing ip-full (6.11.0-r1) to root...
+Installing zlib (1.3.1-r1) to root...
+Installing libelf1 (0.192-r1) to root...
+Installing libbpf1 (1.5.0-r1) to root...
+Package libbpf1 (1.5.0-r1) installed in root is up to date.
+Package libelf1 (0.192-r1) installed in root is up to date.
+Package zlib (1.3.1-r1) installed in root is up to date.
+Configuring zlib.
+Configuring libelf1.
+Configuring libbpf1.
+Configuring ip-full.
+Installing family-accessd (0.1.19-r8) to root...
+Installing luci-app-family-access (0.1.19-r8) to root...
+Installing family-accessd (0.1.19-r8) to root...
+Installing family-accessd (0.1.19-r8) to root...
+Installing luci-app-family-access (0.1.19-r8) to root...
+Configuring family-accessd.
+Configuring luci-app-family-access.
+'family-access' @d9619514
+	"status":{}
+	"targets":{"id":"String","day":"String","page":"Integer","query":"String","grouped":"Boolean","target_group":"String"}
+	"observe_change":{"id":"String","enabled":"Boolean"}
+	"observed_sources":{"id":"String","day":"String","filter":"String","page":"Integer","query":"String"}
+	"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":"Boolean","suffix":"Boolean","manual":"Boolean","from_category":"String","from_domain":"String","from_suffix":"Boolean","revision":"String"}
+	"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":"Boolean","suffix":"Boolean","manual":"Boolean","from_category":"String","from_domain":"String","from_suffix":"Boolean","revision":"String"}
+	"shared_category_deny_change":{"categories":"String","revision":"String"}
+	"mappings":{"page":"Integer","query":"String"}
+	"mapping_export":{"after":"String"}
+	"mapping_clear":{}
+	"subscriptions":{"page":"Integer","query":"String"}
+	"subscription_change":{"id":"String","action":"String"}
+	"group":{"domain":"String","group":"String"}
+	"change":{"rule":"String","remove":"Boolean","revision":"String"}
+	"repair":{"revision":"String","index":"Integer"}
+true
+true
+false
+true
+true
+true
+false
+2026-11-30T20:21:32+08:00
+/etc/family-access/settings.json
+/etc/family-access/usage.json
+true
+record
+true
+games
+true
+video
+false
+true
+true
+true
+2026-10-01
+historical.example
+site:historical.example
+198.51.100.80
+historical.example
+/etc/family-access/domain-map.db
+/etc/family-access/usage-summary.json
+/etc/family-access/usage-days/2026-10-01.json
+/etc/family-access/settings.json
+/etc/family-access/usage.json
+true
+0
+historical.example
+Global mapping migration, export, clear, restart and sysupgrade retention passed
+Removing package luci-app-family-access from root...
+Removing package family-accessd from root...
+Package install, RPC, record mode and removal passed

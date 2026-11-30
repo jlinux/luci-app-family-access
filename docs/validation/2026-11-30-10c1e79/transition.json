@@ -1,0 +1,7 @@
+{
+  "first_status": "正在等待该设备的旧卸载连接结束",
+  "first_firewall_block": true,
+  "later_old_offloaded_connections": 0,
+  "later_firewall_block": false,
+  "later_blacklist_active": true
+}

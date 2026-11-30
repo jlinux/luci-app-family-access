@@ -1,0 +1,25 @@
+{
+  "versions": [
+    "family-accessd - 0.1.19-r8",
+    "luci-app-family-access - 0.1.19-r8",
+    "luci-app-openclash - 0.47.156"
+  ],
+  "verified_comparisons": {
+    "openclash_pid": true,
+    "config_sha256": true,
+    "overwrite_sha256": true,
+    "settings_sha256": true
+  },
+  "all_device_lists_preserved": true,
+  "service_running": true,
+  "category_issue_present": false,
+  "payload_equals_pre_upgrade": true,
+  "provider_rule_count": 0,
+  "migration_candidate_count": 0,
+  "record_policies": 1,
+  "timed_policies": 0,
+  "can_enforce": true,
+  "installed_luci_assets_match": true,
+  "kernel_flowtable_count": 1,
+  "utun_exists": true
+}

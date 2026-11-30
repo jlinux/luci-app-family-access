@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r8",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "363ad9a7aea18f624f4bcd06b15386cab27486cc",
+      "scope": "从暂存树创建的被测源码快照"
+    }
+  ],
+  "environment": {
+    "host": "Linux x86_64",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "mihomo": "alpha-ge183c58",
+    "openwrt_fixture": "24.10.5 x86/64",
+    "network": "Docker 独立网络命名空间"
+  },
+  "commands": [
+    {
+      "command": "git archive 363ad9a7aea18f624f4bcd06b15386cab27486cc",
+      "exit_code": 0
+    },
+    {
+      "command": "FAMILY_ACCESS_TEST_RULES=<规则目录>/production.nft FAMILY_ACCESS_TEST_WINDOW_GUARD=<规则目录>/window-guard.nft go -C native test -race -count=1 -v ./...，使用现有 Mihomo 及 GeoSite 夹具",
+      "exit_code": 0,
+      "evidence": "go.log"
+    },
+    {
+      "command": "go -C native vet ./...",
+      "exit_code": 0,
+      "evidence": "vet.log"
+    },
+    {
+      "command": "node --check <LuCI JS> && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "exit_code": 0,
+      "evidence": "build.log"
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "exit_code": 0,
+      "evidence": "checksums.log"
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 用户空间夹具> <输出目录>",
+      "exit_code": 0,
+      "evidence": "packages.log"
+    },
+    {
+      "command": "./lab/run_native_rules.sh <规则目录>",
+      "exit_code": 0,
+      "evidence": "network.log"
+    }
+  ],
+  "passed": [
+    "设备时段切换、跨午夜、重叠校验和时段外默认禁网",
+    "一台设备名单生成失败保持该设备禁网，第二台设备保持自己的规则，名单确认后恢复",
+    "Mihomo 分别加载单设备白名单和黑名单时段，另一设备连接正常",
+    "真实 nftables 在隔离网络阻断分类设备直连 IPv4 和 IPv6，允许相邻设备及局域网服务，验证 utun 出口分支",
+    "旧配置预览及设备级保存、LuCI 回归、隔离 OpenWrt 安装与 RPC、校验双软件包"
+  ],
+  "failed": [],
+  "not_run": [
+    "现网部署、浏览器实机 LuCI、手机端访问及现网 OpenClash 接管路径",
+    "依赖网桥的 DNS 采集测试、依赖上游网络的规则源测试"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "只归档隔离环境日志、合成设备的 nftables 规则和包摘要",
+    "redacted_lines": 0
+  },
+  "evidence": [
+    "build.log",
+    "checksums.log",
+    "go.log",
+    "luci.log",
+    "manifest.json",
+    "network.log",
+    "packages.log",
+    "packages.sha256",
+    "production.nft",
+    "production.nft.netdev",
+    "report.html",
+    "summary.json",
+    "vet.log",
+    "window-guard.nft"
+  ]
+}

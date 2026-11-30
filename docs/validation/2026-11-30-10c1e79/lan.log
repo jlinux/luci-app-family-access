@@ -1,0 +1,9 @@
+task.yungu.org udp NOERROR answer=true
+task.yungu.org tcp NOERROR answer=true
+login.yungu.org udp NOERROR answer=true
+login.yungu.org tcp NOERROR answer=true
+www.bilibili.com udp NOERROR answer=true
+www.bilibili.com tcp NOERROR answer=true
+302 https://task.yungu.org/
+204 https://www.gstatic.com/generate_204
+200 https://www.bilibili.com/

@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r9",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "10c1e798c82a79740828655e84fb604383c5d69e",
+      "scope": "构建、隔离测试、实机部署及验证的工作树快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "363ad9a7aea18f624f4bcd06b15386cab27486cc",
+      "scope": "旧版对照与回退包",
+      "source": "../2026-11-30-363ad9a-02/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "offload": "fw4 软件流量卸载",
+    "isolated_fixture": "OpenWrt 24.10.5 x86/64 与 Linux 网络命名空间",
+    "go": "1.26.8",
+    "node": "24.21.0"
+  },
+  "commands": [
+    {
+      "command": "git archive 10c1e798c82a79740828655e84fb604383c5d69e",
+      "exit_code": 0
+    },
+    {
+      "command": "go -C native test -race -count=1 -v ./...，设置合成规则输出并使用 Mihomo 和 GeoSite 夹具",
+      "exit_code": 0,
+      "evidence": "go.log"
+    },
+    {
+      "command": "go -C native vet ./...",
+      "exit_code": 0,
+      "evidence": "vet.log"
+    },
+    {
+      "command": "node --check <LuCI overview.js> && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "./native/build.sh <输出目录>，随后 sha256sum -c SHA256SUMS",
+      "exit_code": 0,
+      "evidence": [
+        "build.log",
+        "checksums.log"
+      ]
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 夹具目录> <输出目录>",
+      "exit_code": 0,
+      "evidence": "packages.log"
+    },
+    {
+      "command": "./lab/run_native_rules.sh <规则目录>",
+      "exit_code": 0,
+      "evidence": "network.log"
+    },
+    {
+      "command": "备份实机并校验升级及回退包；执行 opkg 预演和安装",
+      "exit_code": 0,
+      "evidence": [
+        "backup.json",
+        "preview.log",
+        "install.log"
+      ]
+    },
+    {
+      "command": "检查实机 UBUS、nftables、conntrack、OpenClash 规则和连接",
+      "exit_code": 0,
+      "evidence": [
+        "transition.json",
+        "live.json"
+      ]
+    },
+    {
+      "command": "dig 与 curl 验证局域网 DNS 和 HTTPS",
+      "exit_code": 0,
+      "evidence": "lan.log"
+    }
+  ],
+  "passed": [
+    "校验软件卸载路径及监视已卸载连接，合成双设备独立判断",
+    "隔离网络下软件卸载开启时阻止名单设备直接通过 IPv4 和 IPv6 上网，局域网、OpenClash 接管路径和相邻设备可用",
+    "实机旧连接结束后自动退出整机禁网，fw4 正常运行且 MacBook 继续执行黑名单",
+    "用户在 MacBook 上验证云谷课堂和钉钉均可打开，OpenClash 记录对应连接已接收数据",
+    "OpenWrt 装卸、Mihomo、LuCI 和 Go 回归"
+  ],
+  "failed": [],
+  "transition_observation": "两次早期实机检查发现旧卸载连接尚未结束。连接结束后，设备解除临时限制并继续执行名单。",
+  "not_run": [
+    "硬件卸载或非标准流表的现网验证",
+    "MacBook 上实际访问黑名单站点",
+    "需要上游和网桥环境的两个可选 Go 用例"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "仅归档用户提供或确认的服务域名、计数及对照结果。配置、认证、实际地址与备份保留在私有目录。",
+    "excluded_classes": 4
+  },
+  "evidence": [
+    "backup.json",
+    "build.log",
+    "checksums.log",
+    "device-test.json",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.json",
+    "luci.log",
+    "manifest.json",
+    "network.log",
+    "packages.log",
+    "packages.sha256",
+    "preview.log",
+    "production.nft",
+    "production.nft.netdev",
+    "report.html",
+    "summary.json",
+    "transition.json",
+    "vet.log",
+    "window-guard.nft"
+  ]
+}

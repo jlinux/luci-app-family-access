@@ -1,0 +1,15 @@
+{
+  "login_ok": true,
+  "device_editor": true,
+  "existing_record_mode": true,
+  "window_action_options": [
+    "open",
+    "allow",
+    "deny",
+    "block"
+  ],
+  "whitelist_checkboxes_visible": true,
+  "block_hides_checkboxes": true,
+  "draft_cancelled": true,
+  "policy_write_count": 0
+}

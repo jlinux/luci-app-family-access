@@ -1,0 +1,2 @@
+Device list guard blocks direct IPv4 and IPv6, preserving the adjacent device, LAN and tunnel routing
+{"status": "pass", "cases": ["actual_rules_nft_check", "managed_ipv4_ipv6", "ongoing_tcp", "ordinary_untouched", "router_services", "scoped_rollback", "kernel_expiry_after_process_loss", "active_software_offload", "fast_path_block", "unmanaged_connection", "proxy_redirect", "downlink_block"]}

@@ -1,0 +1,3 @@
+AssertionError: The expression evaluated to a falsy value:
+
+  assert(metrics.aligned)

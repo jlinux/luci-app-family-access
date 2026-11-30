@@ -1,0 +1,31 @@
+{
+  "mainTheme": "installed LuCI theme",
+  "layoutAssetsOverridden": true,
+  "viewportChecks": [
+    {
+      "viewport": 320,
+      "weekdayRows": 1,
+      "categoryColumns": 2,
+      "aligned": true,
+      "cardHasNoHorizontalOverflow": true
+    },
+    {
+      "viewport": 390,
+      "weekdayRows": 1,
+      "categoryColumns": 2,
+      "aligned": true,
+      "cardHasNoHorizontalOverflow": true
+    },
+    {
+      "viewport": 1280,
+      "weekdayRows": 1,
+      "categoryColumns": 2,
+      "aligned": true,
+      "cardHasNoHorizontalOverflow": true
+    }
+  ],
+  "keyboardTogglePassed": true,
+  "labelTogglePassed": true,
+  "listVisibilityPassed": true,
+  "policyWrites": 0
+}

@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r10",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "8ca0bde4d9c8a33c68cdf04a2a3299c53821cb67",
+      "scope": "被测源码树、安装包和实机"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "fixture": "OpenWrt 24.10.5 x86/64",
+    "viewports_css_px": [
+      320,
+      390,
+      1280
+    ]
+  },
+  "commands": [
+    {
+      "command": "go -C native test -race -count=1 ./...",
+      "evidence": "go.log",
+      "exit_code": 0
+    },
+    {
+      "command": "node --check <LuCI JS> && node lab/check_luci_settings.mjs",
+      "evidence": "luci.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "evidence": "build.log",
+      "exit_code": 0
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "evidence": "checksums.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 用户空间夹具> <输出目录>",
+      "evidence": "packages.log",
+      "exit_code": 0
+    },
+    {
+      "command": "备份实机并校验升级包和 r9 回退包",
+      "evidence": "backup.json",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg --noaction install <新版 IPK>",
+      "evidence": "preview.log",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg install <新版 IPK>",
+      "evidence": "install.log",
+      "exit_code": 0
+    },
+    {
+      "command": "读取 UBUS、OpenClash 规则计数、配置和样式摘要",
+      "evidence": "live.json",
+      "exit_code": 0
+    },
+    {
+      "command": "Playwright 实机 LuCI 页面加载与排版验证",
+      "evidence": "browser.log",
+      "exit_code": 1
+    }
+  ],
+  "passed": [
+    "配置与规则通过升级前后对照，两个包通过安装与隔离装卸"
+  ],
+  "failed": [
+    "L.resource() 拒绝含查询参数的路径，样式链接为空，首轮浏览器验收失败"
+  ],
+  "not_run": [
+    "手机原有浏览器会话复测",
+    "修改现网策略"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "截图只裁切时段卡片及标签导航，日志只含类别、通过项与规则计数。配置及会话留在本机私有目录。",
+    "cropped_screenshots": 0
+  },
+  "evidence": [
+    "backup.json",
+    "baseline.log",
+    "browser.log",
+    "build.log",
+    "checksums.log",
+    "go.log",
+    "install.log",
+    "live.json",
+    "luci.log",
+    "manifest.json",
+    "packages.log",
+    "packages.sha256",
+    "preview.log",
+    "report.html",
+    "summary.json"
+  ]
+}

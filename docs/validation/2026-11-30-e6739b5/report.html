@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LuCI 时段卡片样式验证</title>
+<style>
+body{max-width:54rem;margin:30px auto;padding:0 16px;font:16px/1.65 system-ui,sans-serif;color:#202940}
+a{color:#3153be}
+.samples{display:flex;flex-wrap:wrap;gap:16px}
+figure{margin:0}
+img{max-width:100%;border-radius:10px}
+figcaption{margin:.35rem 0 .7rem}
+</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>LuCI 时段卡片样式验证</h1>
+<p>使用路由器实际 LuCI 主题，浏览器加载源码快照 <code>e6739b58ade3c56d851ef1e71c78085cd9066d23</code> 的 JavaScript 与 CSS。三个视口中星期均排成一行，黑名单选项排成两列，复选框与分类名同行对齐。验证了键盘和标签切换、时段类型对名单的显示，以及取消草稿。<a href="browser.json">浏览器结果</a> · <a href="luci.log">LuCI 回归</a></p>
+<div class="samples">
+<figure><img src="schedule-320.png" alt="窄屏时段卡片"><figcaption>320 px 视口</figcaption></figure>
+<figure><img src="schedule-390.png" alt="手机时段卡片"><figcaption>390 px 视口</figcaption></figure>
+<figure><img src="schedule-1280.png" alt="桌面侧栏时段卡片"><figcaption>1280 px 视口</figcaption></figure>
+</div>
+<p>浏览器覆盖只用于本次验证。尚未构建和部署新版软件包。<a href="summary.json">摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

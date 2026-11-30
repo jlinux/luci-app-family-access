@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "e6739b58ade3c56d851ef1e71c78085cd9066d23",
+      "scope": "代码快照与被替换的浏览器资源"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "363ad9a7aea18f624f4bcd06b15386cab27486cc",
+      "scope": "路由器现有 r8 与 LuCI 主题",
+      "source": "../2026-11-30-363ad9a-02/summary.json"
+    }
+  ],
+  "environment": {
+    "browser": "Playwright Chromium",
+    "node": "24.21.0",
+    "viewports_css_px": [
+      320,
+      390,
+      1280
+    ],
+    "router": "OpenWrt 25.12-SNAPSHOT LuCI"
+  },
+  "commands": [
+    {
+      "command": "git archive e6739b58ade3c56d851ef1e71c78085cd9066d23",
+      "exit_code": 0
+    },
+    {
+      "command": "node --check <LuCI overview.js> && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "Playwright 登录，并在浏览器内替换插件 JS/CSS 后检查布局、标签、键盘和名单显示",
+      "exit_code": 0,
+      "evidence": [
+        "browser.log",
+        "browser.json",
+        "browser-assets.sha256"
+      ]
+    }
+  ],
+  "passed": [
+    "320、390、1280 px 视口下星期一行、黑名单两列、输入框与文字对齐",
+    "星期标签与空格键切换、白名单和禁网选项联动",
+    "原有 LuCI 行为回归，浏览器验收期间无设备配置写入"
+  ],
+  "failed": [
+    "首轮浏览器脚本定位到了两张时段卡片，改用新建的那张进行复测",
+    "早期样式仍受主题的复选框纵向偏移影响，修正后对齐验收通过"
+  ],
+  "not_run": [
+    "构建新版软件包",
+    "路由器部署"
+  ],
+  "overrides": [
+    "仅在浏览器内替换插件 JS 和 CSS，使用现场 LuCI 主题和原有后端，测试时未保存时段"
+  ],
+  "redaction": {
+    "method": "截图仅截取匿名时段，与外部设备标识与认证信息隔离",
+    "cropped_screenshots": 3
+  },
+  "evidence": [
+    "browser-alignment-first.log",
+    "browser-assets.sha256",
+    "browser-first.log",
+    "browser.json",
+    "browser.log",
+    "luci.log",
+    "manifest.json",
+    "report.html",
+    "schedule-1280.png",
+    "schedule-320.png",
+    "schedule-390.png",
+    "summary.json"
+  ]
+}

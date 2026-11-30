@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r9 软件流量卸载与设备名单</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;font:16px/1.7 system-ui,sans-serif;color:#202940}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r9 软件流量卸载与设备名单</h1>
+<p>2026-11-30 从源码快照 <code>10c1e798c82a79740828655e84fb604383c5d69e</code> 构建、验证并部署到 OpenWrt 25.12-SNAPSHOT。实机升级前备份设备设置和 OpenClash 配置，并校验升级包及 r8 回退包。<a href="backup.json">备份</a> · <a href="install.log">安装</a> · <a href="packages.sha256">包校验</a></p>
+<p>新名单设备在转发时先经过双向防护，再经过 fw4 的软件卸载规则。已卸载的连接结束后，该设备解除临时禁网，名单继续执行。隔离网络验证了直连 IPv4、IPv6 与邻近设备的行为。<a href="go.log">Go 与 Mihomo</a> · <a href="network.log">隔离网络</a> · <a href="packages.log">OpenWrt 装卸</a></p>
+<p>实机在同一黑名单时段确认旧卸载连接结束、MacBook 脱离整机禁网、OpenClash 加载一条名单规则。用户确认云谷课堂和钉钉恢复访问，路由器也观察到这些域名有实际数据下载。<a href="transition.json">切换状态</a> · <a href="live.json">实机状态</a> · <a href="device-test.json">用户验收</a></p>
+<p>MacBook 实际访问黑名单站点和硬件卸载路径未做现网验收。<a href="summary.json">环境与测试摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

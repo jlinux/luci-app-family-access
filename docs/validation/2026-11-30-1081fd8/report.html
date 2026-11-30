@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r11 时段卡片与设备标签</title>
+<style>body{max-width:56rem;margin:32px auto;padding:0 16px;font:16px/1.65 system-ui,sans-serif;color:#202940}a{color:#3153be}.screens{display:flex;flex-wrap:wrap;gap:14px}figure{margin:0 0 1rem}img{max-width:100%}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r11 时段卡片与设备标签</h1>
+<p>使用源码快照 <code>1081fd88050f851c6dc2cef72bdf35dd2c15994e</code> 构建并安装两个软件包。<a href="backup.json">备份</a> · <a href="install.log">安装</a> · <a href="packages.log">隔离装卸</a></p>
+<p>样式版本加在 LuCI 返回的资源地址之后。实机浏览器收到带内容哈希的样式表，旧 URL 模拟返回过期样式时，三个标签和时段卡片仍正确渲染。验证了三个标签切换、时段卡片、键盘操作和取消草稿。<a href="browser.json">浏览器数据</a></p><figure><img src="tabs-390.png" alt="手机宽度下的三个设备标签"><figcaption>设备标签与选中状态</figcaption></figure><div class="screens"><figure><img src="schedule-320.png" alt="窄屏时段卡片"><figcaption>320 px</figcaption></figure><figure><img src="schedule-390.png" alt="手机时段卡片"><figcaption>390 px</figcaption></figure><figure><img src="schedule-1280.png" alt="桌面时段卡片"><figcaption>1280 px</figcaption></figure></div>
+<p>实机对照了 OpenClash 进程、运行规则和设备设置。<a href="live.json">路由器状态</a> · <a href="summary.json">验证摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

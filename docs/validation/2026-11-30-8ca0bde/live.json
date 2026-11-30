@@ -1,0 +1,19 @@
+{
+  "versions": [
+    "family-accessd - 0.1.19-r10",
+    "luci-app-family-access - 0.1.19-r10",
+    "luci-app-openclash - 0.47.156"
+  ],
+  "verified_comparisons": {
+    "openclash_pid": true,
+    "config_sha256": true,
+    "overwrite_sha256": true,
+    "settings_sha256": true
+  },
+  "policies_preserved": true,
+  "service_running": true,
+  "category_issue_present": false,
+  "provider_rule_count": 1,
+  "loaded_rules_equal_pre_upgrade": true,
+  "versioned_stylesheet_matches": true
+}
