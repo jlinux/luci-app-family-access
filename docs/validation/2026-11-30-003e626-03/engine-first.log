@@ -1,0 +1,6 @@
+127.0.0.3 upstream_reached=false
+Traceback (most recent call last):
+  File "/fixture/probe.py", line 65, in <module>
+    assert reached == expected
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError

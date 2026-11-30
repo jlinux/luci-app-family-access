@@ -1,0 +1,1 @@
+The first browser fixture expected an exact standalone label, while LuCI appends path evidence in the same cell.

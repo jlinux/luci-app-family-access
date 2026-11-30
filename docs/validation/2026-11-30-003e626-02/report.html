@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r1 放行来源实机部署</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.19-r1 放行来源实机部署</h1>
+<p>在 OpenWrt 25.12-SNAPSHOT 和 OpenClash 0.47.156 上从 0.1.18-r4 升级到 0.1.19-r1。实机安装的 IPK 构建自 <code>003e626dee0843098a5cc74f56e21a941abe675b</code>。已校验本机备份及两个版本的安装包。<a href="backup.json">备份摘要</a> · <a href="opkg-preview.log">安装预演</a> · <a href="install.log">升级日志</a></p>
+<ul>
+<li>原设备策略、内置分类、历史日累计流量及设备访问目标通过对照。规则库和历史域名映射仍可查。现有设备的来源观察默认关闭。<a href="regression.log">现网功能回归</a></li>
+<li>OpenClash 进程和配置哈希与升级前一致。受管设备的分类规则仍加载在 Mihomo，来源仍在时段路由集合。DNS、国内外 HTTPS 和普通设备访问 B 站通过。<a href="policy-after.log">规则状态</a> · <a href="lan-after.log">连通性</a></li>
+<li>浏览器通过 LuCI 登录，检查旧访问目标、原视频黑名单设置，以及新标签页和空状态。<a href="browser.json">浏览器验收</a></li>
+</ul>
+<p>用户端可在设备详情的「放行来源」开启观察。真实设备上的来源积累和域名归类待用户验证。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

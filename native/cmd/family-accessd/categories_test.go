@@ -128,7 +128,7 @@ func TestMihomoCategoryRules(t *testing.T) {
 	}
 	settings := categoryPolicy{Allow: []string{"education"}, Deny: []string{"games", "video"},
 		Addresses: []string{"127.0.0.2"}}
-	domains := []string{"learn.example", "both.example", "games.example", "other.example", "www.bilibili.com", "i2.bilistatic.cn"}
+	domains := []string{"learn.example", "both.example", "games.example", "other.example", "www.bilibili.com", "i2.bilistatic.cn", "sjxydc.com", "changed.sjxydc.com", "notsjxydc.com"}
 	full := func(host string) []byte { return bytesField(numField(nil, 1, 3), 2, []byte(host)) }
 	sites := groupField(nil, "cn", full("unused.example"))
 	sites = groupField(sites, "category-games", full("games.example"), full("both.example"))
@@ -204,7 +204,7 @@ func TestMihomoCategoryRules(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	checkProxy := func(name string, blocked, whitelist bool) {
+	checkProxy := func(name string, allowed func(source, host string) bool) {
 		t.Helper()
 		for _, source := range []string{"127.0.0.2", "127.0.0.3"} {
 			dialer := &net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(source)}}
@@ -218,8 +218,7 @@ func TestMihomoCategoryRules(t *testing.T) {
 					res.Body.Close()
 					got = res.StatusCode == http.StatusOK && strings.Contains(string(content), "fixture reached")
 				}
-				denied := host == "both.example" || host == "games.example" || host == "www.bilibili.com" || host == "i2.bilistatic.cn"
-				want := !blocked || source == "127.0.0.3" || (!denied && (!whitelist || host == "learn.example"))
+				want := allowed(source, host)
 				if got != want {
 					t.Errorf("%s: %s accessing %s: reached=%v, want %v, error %v", name, source, host, got, want, err)
 				}
@@ -256,7 +255,9 @@ func TestMihomoCategoryRules(t *testing.T) {
 		if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
 			t.Fatal(phase.name, err)
 		}
-		checkProxy(phase.name, phase.blocked, true)
+		checkProxy(phase.name, func(source, host string) bool {
+			return !phase.blocked || source == "127.0.0.3" || host == "learn.example"
+		})
 	}
 	devicePolicy.Mode, devicePolicy.Paused = "enforce", false
 	now := time.Date(2026, time.November, 30, 20, 0, 0, 0, time.UTC)
@@ -265,11 +266,34 @@ func TestMihomoCategoryRules(t *testing.T) {
 	if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduledDenyOnly.rules), len(scheduledDenyOnly.rules)); err != nil {
 		t.Fatal(err)
 	}
-	checkProxy("blacklist without whitelist", true, false)
+	checkProxy("blacklist without whitelist", func(source, host string) bool {
+		return source == "127.0.0.3" || (host != "both.example" && host != "games.example" && host != "www.bilibili.com" && host != "i2.bilistatic.cn")
+	})
 	t.Log("The blacklist alone rejects the Bilibili site and static asset host while allowing unrelated traffic")
 	scheduled := categorySchedule(config{Devices: []policy{devicePolicy}}, nil, now, nil)
 	if len(scheduled.rules) != 0 || len(scheduled.addressIssue) != 1 {
 		t.Fatalf("unverified source produced rules: %+v", scheduled)
 	}
+	categoryID := "local-0000000000000001"
+	devicePolicy.Categories = &categoryPolicy{Deny: []string{categoryID}, Addresses: []string{"127.0.0.2"}}
+	second := devicePolicy
+	second.ID = "02:00:00:00:00:16"
+	second.Categories = &categoryPolicy{Allow: []string{categoryID}, Addresses: []string{"127.0.0.3"}}
+	owners["127.0.0.3"] = second.ID
+	withCustom := config{Devices: []policy{devicePolicy, second}, LocalCategories: map[string]localCategory{
+		categoryID: {Name: "Fixture", Domains: []string{"other.example"}, DomainSuffixes: []string{"sjxydc.com"}},
+	}}
+	scheduled = categorySchedule(withCustom, owners, now, nil)
+	if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
+		t.Fatal(err)
+	}
+	checkProxy("same custom category in opposite lists", func(source, host string) bool {
+		matches := host == "other.example" || host == "sjxydc.com" || host == "changed.sjxydc.com"
+		if source == "127.0.0.2" {
+			return !matches
+		}
+		return matches
+	})
+	t.Log("Exact and site suffix rules blocked one device and allowed another")
 	t.Log("Mihomo updated source-scoped rules at schedule boundaries, on pause and on returning to record mode")
 }

@@ -17,9 +17,10 @@ import (
 )
 
 type domainEvidence struct {
-	clash map[flowTuple]string
-	dns   func(string, netip.Addr, time.Time) string
-	now   time.Time
+	clash   map[flowTuple]string
+	proxied map[flowTuple]bool
+	dns     func(string, netip.Addr, time.Time) string
+	now     time.Time
 }
 
 type flowTuple struct {
@@ -74,10 +75,11 @@ func connectionPort(value json.RawMessage) string {
 	return strconv.FormatUint(n, 10)
 }
 
-func readConnectionDomains(r io.Reader, owners map[string]string) (map[flowTuple]string, error) {
+func readConnectionDomains(r io.Reader, owners map[string]string, observed ...map[flowTuple]bool) (map[flowTuple]string, error) {
 	var snapshot struct {
 		Connections []struct {
 			Metadata controllerConnection `json:"metadata"`
+			Chains   []string             `json:"chains"`
 		} `json:"connections"`
 	}
 	if err := json.NewDecoder(r).Decode(&snapshot); err != nil {
@@ -92,6 +94,9 @@ func readConnectionDomains(r io.Reader, owners map[string]string) (map[flowTuple
 			connectionPort(m.SourcePort), connectionPort(m.DestinationPort)}
 		if owners[tuple.source] == "" || tuple.sport == "" || tuple.dport == "" {
 			continue
+		}
+		if len(observed) != 0 && tuple.target != "" && len(entry.Chains) != 0 {
+			observed[0][tuple] = true
 		}
 		endpoint := tuple.withoutTarget()
 		endpointCounts[endpoint]++
@@ -219,7 +224,7 @@ var controllerClient = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
-func (c clashController) currentDomains(owners map[string]string) (map[flowTuple]string, bool) {
+func (c clashController) currentDomains(owners map[string]string, observed ...map[flowTuple]bool) (map[flowTuple]string, bool) {
 	if c.port == "" || len(owners) == 0 {
 		return nil, false
 	}
@@ -240,7 +245,7 @@ func (c clashController) currentDomains(owners map[string]string) (map[flowTuple
 	if response.StatusCode != http.StatusOK {
 		return nil, false
 	}
-	values, err := readConnectionDomains(io.LimitReader(response.Body, 8<<20), owners)
+	values, err := readConnectionDomains(io.LimitReader(response.Body, 8<<20), owners, observed...)
 	return values, err == nil
 }
 

@@ -34,14 +34,20 @@ func (p paths) configData() (configState, error) {
 	}
 	cfg.Revision = fmt.Sprintf("%x", sha256.Sum256(data))
 	var stored struct {
-		Devices     []json.RawMessage `json:"devices"`
-		Quarantined []json.RawMessage `json:"quarantined"`
+		Devices         []json.RawMessage        `json:"devices"`
+		Quarantined     []json.RawMessage        `json:"quarantined"`
+		LocalCategories map[string]localCategory `json:"local_categories"`
 	}
 	if err := json.Unmarshal(data, &stored); err != nil || stored.Devices == nil {
 		cfg.Broken = true
 		return cfg, fmt.Errorf("设置文件损坏，可在界面备份并重置")
 	}
 
+	if err := validateLocalCategories(stored.LocalCategories); err != nil {
+		cfg.Broken = true
+		return cfg, err
+	}
+	cfg.LocalCategories = stored.LocalCategories
 	seen := map[string]bool{}
 	for _, raw := range stored.Devices {
 		var rule policy
@@ -49,7 +55,7 @@ func (p paths) configData() (configState, error) {
 		if err != nil {
 			err = fmt.Errorf("条目格式无效")
 		} else {
-			err = rule.validate()
+			err = rule.validate(cfg.LocalCategories)
 		}
 		if err == nil && seen[rule.ID] {
 			err = fmt.Errorf("设备地址重复")
@@ -78,10 +84,12 @@ func (p paths) configData() (configState, error) {
 
 func (p paths) writeConfig(cfg configState) error {
 	var stored struct {
-		Devices     []policy          `json:"devices"`
-		Quarantined []json.RawMessage `json:"quarantined,omitempty"`
+		Devices         []policy                 `json:"devices"`
+		Quarantined     []json.RawMessage        `json:"quarantined,omitempty"`
+		LocalCategories map[string]localCategory `json:"local_categories,omitempty"`
 	}
 	stored.Devices = cfg.Devices
+	stored.LocalCategories = cfg.LocalCategories
 	if stored.Devices == nil {
 		stored.Devices = []policy{}
 	}

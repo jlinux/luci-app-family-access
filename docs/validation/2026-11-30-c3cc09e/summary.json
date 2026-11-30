@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r2",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c3cc09e512b879281ecaf2d61f3ad948b68c8cea",
+      "scope": "实机包及隔离测试的同一 Git 快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "003e626dee0843098a5cc74f56e21a941abe675b",
+      "scope": "实机升级前版本和备份回退包",
+      "source": "../2026-11-30-003e626-02/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "mihomo": "alpha-ge183c58",
+    "browser": "Playwright Chromium",
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs"
+  },
+  "commands": [
+    "git archive <被测提交>",
+    "go -C native test -race -count=1 -v ./...，使用实机 Mihomo 和 GeoSite 副本",
+    "go -C native vet ./...",
+    "node --check <LuCI 文件>",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <目录>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <夹具> <目录>",
+    "opkg --noaction install <新版包>",
+    "opkg install <新版包>",
+    "升级前后只读核验 ubus 状态、配置、OpenClash 进程和网络探测",
+    "Playwright 实机浏览器打开来源并预览域名范围"
+  ],
+  "passed": [
+    "公共后缀边界、确认来源限制、站点后缀保存和撤回",
+    "真实 Mihomo 对根域名及变动子域名的匹配，与相似域名对照",
+    "LuCI 回归、安装包哈希、容器装卸",
+    "实机已有设置及网络核验",
+    "实机浏览器使用已观察域名选择站点范围并预览"
+  ],
+  "failed": [],
+  "not_run": [
+    "在实机保存该站点的规则并触发设备请求",
+    "实机降级"
+  ],
+  "redaction": {
+    "method": "仅留给定的公开域名、测试结果、包哈希和备份摘要。排除设备标识、认证、原始配置及实机备份。",
+    "excluded_classes": 4
+  },
+  "evidence": [
+    "backup.json",
+    "browser.json",
+    "build.log",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.log",
+    "luci.log",
+    "opkg-preview.log",
+    "packages.log",
+    "packages.sha256",
+    "stage.log",
+    "vet.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

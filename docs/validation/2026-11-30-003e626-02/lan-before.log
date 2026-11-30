@@ -1,0 +1,8 @@
+router_dns UDP www.bilibili.com NOERROR nonempty_answer=true
+router_dns TCP www.bilibili.com NOERROR nonempty_answer=true
+router_dns UDP www.gstatic.com NOERROR nonempty_answer=true
+router_dns TCP www.gstatic.com NOERROR nonempty_answer=true
+lan_https https://www.baidu.com/ 200
+lan_https https://www.gstatic.com/generate_204 204
+lan_https https://www.bilibili.com/ 200
+luci_login_and_family_access_page=passed

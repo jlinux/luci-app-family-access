@@ -8,6 +8,7 @@ const source = await readFile(new URL(
 ), "utf8");
 const calls = [];
 let targetResponse;
+let sourceResponse;
 let mappingResponse;
 let subscriptionResponse;
 let modal;
@@ -39,6 +40,7 @@ function element(tag, attrs, children) {
 const view = runInNewContext("(() => {" + source + "\n})()", {
     E: element,
     Blob,
+    URLSearchParams,
     URL: {
         createObjectURL(blob) {
             const url = "blob:fixture";
@@ -57,6 +59,10 @@ const view = runInNewContext("(() => {" + source + "\n})()", {
         declare({ method }) {
             return (...args) => {
                 calls.push([method, ...args]);
+                if (method === "observed_sources" && sourceResponse)
+                    return Promise.resolve(sourceResponse);
+                if (method === "category_preview")
+                    return Promise.resolve({ ok: true, revision: "fixture-revision", name: "视频", domain: args[8] ? "sjxydc.com" : args[4], affected: [{ name: "fixture", list: "deny", mode: "enforce" }] });
                 if (method === "targets" && targetResponse)
                     return Promise.resolve(targetResponse);
                 if (method === "mappings" && mappingResponse)
@@ -271,3 +277,50 @@ assert.deepEqual(JSON.parse(categoryInput).categories, {
     allow: ["education"], deny: ["video"], addresses: ["192.0.2.15"]
 });
 console.log("Device settings preserve the category allowlist and save a separate denylist");
+
+sourceResponse = {
+    ok: true, total: 2, page_size: 50,
+    rows: [{ name: "sjxydc.com", domains: ["4b19a02d-9.sjxydc.com"], site_domains: {"4b19a02d-9.sjxydc.com":"sjxydc.com"}, connections: 2, download: 50, uncovered: 50, first: 1796020100, last: 1796020200 },
+        { name: "fqnovelvod.com", candidates: ["v13-reading-video.fqnovelvod.com"], connections: 1, download: 50, uncovered: 50, first: 1796020100, last: 1796020200 }],
+    history_matches: [{ matched_domain: "v13-reading-video.fqnovelvod.com", evidence: "dns", address: "192.0.2.30", download: 50 }],
+};
+view.overview = { ...overview, categories: [{ id: "video", name: "视频" }], state: { ...overview.state, updated: "2026-11-30T18:30:00+08:00" } };
+view.showDevice(online, "2026-11-30", "sources");
+await new Promise(resolve => setImmediate(resolve));
+assert(find(view.panel, node => node.tag === "a" && node.attrs["aria-current"] === "page" && node.children.includes("放行来源")));
+const media = find(view.panel, node => node.tag === "details" && find(node, el => el.tag === "summary" && el.children.includes("sjxydc.com")));
+const candidate = find(view.panel, node => node.tag === "details" && find(node, el => el.tag === "summary" && el.children.includes("fqnovelvod.com")));
+assert(candidate && !find(candidate, node => node.tag === "button" && node.children.includes("加入分类")));
+assert(find(view.panel, node => node.tag === "li" && node.children.some(text => typeof text === "string" && text.includes("v13-reading-video.fqnovelvod.com · DNS 候选"))));
+find(media, node => node.tag === "button" && node.children.includes("加入分类")).attrs.click();
+find(modal, node => node.attrs["aria-label"] === "分类").value = "video";
+const scope = find(modal, node => node.attrs["aria-label"] === "域名范围");
+assert(find(scope, node => node.tag === "option" && node.children.includes("仅 4b19a02d-9.sjxydc.com")));
+assert(find(scope, node => node.tag === "option" && node.children.includes("sjxydc.com 及其子域名")));
+assert.equal(scope.value, "suffix");
+await find(modal, node => node.tag === "button" && node.children.includes("预览影响")).attrs.click();
+assert(find(modal, node => node.tag === "li" && node.children.includes("fixture · 黑名单 · 允许时段内执行")));
+assert(find(modal, node => node.tag === "p" && node.children.includes("sjxydc.com 及其子域名 · 视频")));
+const confirm = find(modal, node => node.tag === "button" && node.children.includes("确认保存"));
+await confirm.attrs.click({ currentTarget: confirm });
+assert.equal(calls.at(-1)[0], "category_edit");
+assert.equal(calls.at(-1).at(-1), "fixture-revision");
+assert.equal(calls.at(-1)[9], true);
+console.log("LuCI source tab groups by site, defaults to the site rule and preserves candidate evidence");
+
+
+view.overview.local_categories = { video: { domains: ["media.example"], domain_suffixes: ["sjxydc.com"] } };
+view.showDevice(online, "2026-11-30", "category-domains");
+assert(find(view.panel, node => node.tag === "a" && node.children.includes("分类域名") && node.attrs["aria-current"] === "page"));
+assert(find(view.panel, node => node.tag === "td" && node.children.includes("含子域名")));
+find(view.panel, node => node.tag === "button" && node.children.includes("添加域名")).attrs.click();
+assert.equal(modal.attrs.title, "添加分类域名");
+find(modal, node => node.attrs["aria-label"] === "域名").value = "manually-added.example";
+await find(modal, node => node.tag === "button" && node.children.includes("预览影响")).attrs.click();
+assert.equal(calls.at(-1)[0], "category_preview");
+assert.equal(calls.at(-1)[10], true);
+find(view.panel, node => node.tag === "button" && node.children.includes("编辑")).attrs.click();
+assert.equal(find(modal, node => node.attrs["aria-label"] === "域名").value, "media.example");
+await find(modal, node => node.tag === "button" && node.children.includes("预览影响")).attrs.click();
+assert.deepEqual(calls.at(-1).slice(10,14), [true,"video","media.example",false]);
+console.log("LuCI category domains tab supports manual add and editing the original domain and category");

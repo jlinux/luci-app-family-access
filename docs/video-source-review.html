@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>受管设备的放行视频来源与单独限制</title>
+<style>
+  :root { color-scheme: light; --ink: #192839; --muted: #475970; --line: #d8e1eb; --blue: #194e80; --wash: #f1f6fb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.75 "Source Sans 3", system-ui, sans-serif; }
+  main { max-width: 58rem; margin: 0 auto; padding: 2.75rem 1.3rem 3.5rem; }
+  h1, h2, h3 { line-height: 1.35; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: .45rem 0 1rem; }
+  h2 { font-size: 1.35rem; margin: 2rem 0 .65rem; }
+  h3 { font-size: 1rem; }
+  p { margin: .6rem 0 1rem; }
+  a { color: var(--blue); text-underline-offset: .18em; }
+  nav { display: flex; gap: .8rem 1.3rem; flex-wrap: wrap; }
+  .status, caption { color: var(--muted); font-size: .9rem; }
+  .tabs { display: flex; gap: 1.4rem; flex-wrap: wrap; margin: 1rem 0; border-bottom: 1px solid var(--line); }
+  .tabs span { padding: .5rem .2rem; color: var(--muted); }
+  .tabs strong { padding: .5rem .2rem; border-bottom: 3px solid var(--blue); color: var(--blue); }
+  .table-wrap { overflow-x: auto; }
+  .table-wrap:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  table { width: 100%; border-collapse: collapse; min-width: 37rem; }
+  caption { margin: .2rem 0 .55rem; text-align: left; }
+  th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: .6rem .7rem; }
+  th { background: var(--wash); }
+  li + li { margin-top: .45rem; }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  footer { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: .7rem; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="status">方案待确认</p>
+  <h1>受管设备的放行视频来源与单独限制</h1>
+  <p>在受管设备详情增加独立的「放行来源」标签页。管理员从这里查看下载来源，把确认的域名加入分类，再通过设备的黑白名单控制访问。</p>
+  <nav aria-label="方案目录"><a href="#view">设备详情</a><a href="#evidence">识别与计数</a><a href="#policy">设备规则</a><a href="#acceptance">首版验收</a></nav>
+</header>
+
+<section id="view">
+  <h2>设备详情的独立标签页</h2>
+  <div class="tabs" aria-label="设备详情标签页示意">
+    <span>访问目标</span><strong>放行来源</strong>
+  </div>
+  <p>默认查看「未被名单覆盖」的来源，按下载量排序。管理配置仍在设备详情侧栏。支持查看「全部放行来源」和标记为「视频候选」的记录。用同一个列表看新出现的域名和反复下载的来源，有助于判断应补单个域名还是整个服务。</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="放行来源列表示意">
+  <table>
+    <caption>示意数据。筛选项为今天、未被名单覆盖。</caption>
+    <thead><tr><th scope="col">来源</th><th scope="col">识别依据</th><th scope="col">已观测连接</th><th scope="col">下载量</th><th scope="col">处理</th></tr></thead>
+    <tbody>
+      <tr><td>示例视频服务<br><small>3 个域名，4 个目标 IP</small></td><td>域名匹配已知服务</td><td>27</td><td>186 MiB</td><td>查看域名并加入分类</td></tr>
+      <tr><td><code>media.example</code></td><td>连接确认域名，可能是视频</td><td>12</td><td>84 MiB</td><td>加入分类</td></tr>
+      <tr><td><code>192.0.2.20</code></td><td>仅有 IP，服务待确认</td><td>5</td><td>41 MiB</td><td>查看证据</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>展开一条来源可查看首次发现、最后出现、代表域名和 IP、观察时的名单覆盖状态及当前分类。从站点汇总归类时，使用已确认的域名，默认覆盖该站点和它的所有子域名。</p>
+</section>
+
+<section id="evidence">
+  <h2>识别与计数</h2>
+  <ul>
+    <li><strong>来源的粒度。</strong>以站点域名为汇总单位。例如多个 fqnovelvod.com 子域名和对应 CDN IP 合为一条。候选全部指向同一站点时，按该站点汇总并保留候选标记。只有 IP 或候选跨站点时按 IP 汇总。</li>
+    <li><strong>视频识别。</strong>已知视频服务可直接标记。陌生来源可按持续下载和下载量提示为「视频候选」，保留「来源未识别」供人工核对。识别粒度通常到域名或服务。HTTPS 视频的标题、具体页面路径和播放片段通常无法从路由器确认。</li>
+    <li><strong>放行的证据。</strong>连接有实际下载且具备策略证据时标出 OpenClash 观察到的下载。通过 OpenClash 的连接可用其实际匹配规则辅助判断。仅在直连路径看到数据时标为「观察到直连」或「策略未确认」。使用采样时的设备模式、时段和名单判断覆盖状态，保存的历史结果按当时的规则解释。</li>
+    <li><strong>数据保留。</strong>按设备、日期、来源保存一条汇总。同一连接被反复采样时只增加字节，不重复计为新连接。界面显示「已观测连接数」，用于判断频率。建议沿用近 7 天，每设备每天最多保存 200 条来源，每条保留最多 3 个代表域名和 3 个 IP，超过上限的流量计入「其他来源」。</li>
+  </ul>
+  <p>当前插件已有按设备汇总的连接字节、OpenClash 域名匹配和 DNS 候选。新增功能可沿用这些数据，补上连接去重、来源汇总和观察时的名单覆盖状态。首次看到的证据、代表来源和计数适合保存在路由器本地。<a href="development.html">现有采集与分类实现</a></p>
+</section>
+
+<section id="policy">
+  <h2>域名归类与设备名单</h2>
+  <ol>
+    <li>在「放行来源」点「加入分类」，可加入现有「视频」「教育」等分类，也可新建一个按服务命名的分类。默认按完整域名匹配，也可明确选择站点域名及其所有子域名。后缀范围按公共后缀表确定，例如可把 <code>4b19a02d-9.sjxydc.com</code> 归类为 <code>sjxydc.com</code> 及其子域名。只有 IP 或 DNS 候选时，条目先保留为观察线索。</li>
+    <li>分类在路由器上统一维护，设备各自选择哪些分类加入白名单或黑名单。把域名加入已有分类前，界面显示当前哪些设备会随之放行或拒绝。新分类保存后，可从当前标签页直接加入这台设备的名单，也可在「管理配置」里设置。</li>
+    <li>规则沿用设备的允许时段。同一域名同时命中白名单和黑名单时，黑名单优先。仅记录模式可以继续汇总和保存名单草稿。切回仅记录后撤回设备的分类规则。</li>
+    <li>管理员可从分类撤回域名归属。订阅更新后保留本地归类，旧访问记录保留当时的名单判定。保存后显示当前设备的规则加载状态。</li>
+  </ol>
+  <p>例如，把确认的 <code>media.example</code> 加入「示例视频」分类，只在 vivo 的设备黑名单勾选该分类。vivo 会在允许时段内拦截该域名。另一台采用白名单的设备可以将同一分类加入白名单。</p>
+  <p>建议按设备开启观察。开启后，「仅记录」可全天汇总，「按时段上网」汇总允许时段内观察到的流量。</p>
+</section>
+
+<section id="acceptance">
+  <h2>首版验收</h2>
+  <ul>
+    <li>受管手机访问同一站点的多个子域名或 IP，页面显示一条站点汇总，连接数和下载量按各自口径累加。</li>
+    <li>两个不同服务共用一个 CDN IP 时，已确认的域名仍各自归属，只有 IP 的连接进入待确认条目。DNS 候选可展示给管理员核对。</li>
+    <li>从「放行来源」标签页将确认域名加入现有分类，保存前列出受影响的设备。将同一域名加入自定义分类后，可分别对两台设备应用白名单与黑名单。</li>
+    <li>在允许时段内，黑名单设备访问该域名失败，访问同一 CDN 上另一个放行域名仍成功，白名单设备可访问原域名。同时命中两种名单时验证拒绝。</li>
+    <li>验证撤回域名归属和切回仅记录后规则按预期更新，验证订阅更新和路由器重启后本地分类仍存在，并验证重复采样和达到记录上限时的统计表现。</li>
+  </ul>
+</section>
+
+<footer>
+  <p>首版范围待确认。独立标签页、设备级来源汇总、确认域名归类及按设备继承黑白名单。<a href="validation/2026-11-30-8d6c8dd-02/report.html">此前 B 站手机验收</a></p>
+</footer>
+</main>
+</body>
+</html>

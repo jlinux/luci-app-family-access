@@ -1,0 +1,21 @@
+{
+  "release": "0.1.19-r2",
+  "hosts": [
+    {
+      "domain": "pull-rtmp-l13.douyincdn.com",
+      "target_label": "历史域名关联",
+      "source_rows": 0,
+      "catalog_hint": "抖音及关联服务"
+    },
+    {
+      "domain": "v13-reading-video.fqnovelvod.com",
+      "target_label": "DNS、端口关联与历史域名候选",
+      "candidate_rows_in_all": 3,
+      "candidate_rows_in_uncovered": 0,
+      "catalog_hint": [
+        "bytedance",
+        "fqnovel"
+      ]
+    }
+  ]
+}

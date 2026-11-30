@@ -1,0 +1,90 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 228,
+      "sha256": "1aaf0b2be0c2d855f4922f0e4b591ac08217cbc1aeaedf4bf05d93102549cde4"
+    },
+    {
+      "path": "browser-first.log",
+      "bytes": 113,
+      "sha256": "fc6ab2140f831fc91ff0fd92d5c438500dc1af2d352490795b9f70215efa6fc8"
+    },
+    {
+      "path": "browser.json",
+      "bytes": 183,
+      "sha256": "5f6996cb109dc8b1e7323c13693a70a58755fbce0b69c7dd67c124ea5fb3d952"
+    },
+    {
+      "path": "build.log",
+      "bytes": 85,
+      "sha256": "50bec2697c0e8c63d5f5e45833460a37bd50a85323542bc4af348198a899f0dc"
+    },
+    {
+      "path": "go.log",
+      "bytes": 4930,
+      "sha256": "97dd8049d7c3f37874c3956510b6ad8cc80376242f5b1245d1abc372b5537292"
+    },
+    {
+      "path": "install.log",
+      "bytes": 200,
+      "sha256": "039dfd24e89591bde2dfcc3af193c88e22fe07a47f209f8ce06f55b50a7d57b8"
+    },
+    {
+      "path": "lan.log",
+      "bytes": 411,
+      "sha256": "80f6bc01dd19aa054b7389fa121380dd9ec09afceb2ae589bcc889d83ebb142f"
+    },
+    {
+      "path": "live.log",
+      "bytes": 395,
+      "sha256": "433f90f08540488c5ffbbb3276a5c0e4ea806ad126d18a7a0e1378e835a970c4"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 864,
+      "sha256": "b7be8ab5c18c22420f59d796558d4194d7223aee26f8b13d1bed14f9c39fa8fc"
+    },
+    {
+      "path": "opkg-preview.log",
+      "bytes": 200,
+      "sha256": "2134214074852788febbde112f06e4d9f283daf2f9d8cf65129d01a4391cbe70"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 2608,
+      "sha256": "7a2eebe0e0e46a80e17cf907f6bd30bfec6734c5d26fee9b22a8520db51d1afe"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "ad2d406b7f10b67ac41111b7471409e715b6990a207d3fa8969fb9a271a19b2d"
+    },
+    {
+      "path": "prior-observation.json",
+      "bytes": 495,
+      "sha256": "0a7fb69c75e6d7ea0b11eb32841b3b654d3b0d0d738f6ec440cb606744c21d83"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1805,
+      "sha256": "17ce6b11969ae29736e63c808ab92b23f0b1c284d049d48dee44085ef93f7720"
+    },
+    {
+      "path": "stage.log",
+      "bytes": 44,
+      "sha256": "1b0bb370fbfdf44721a233103495cd392558efb49db4b6daa89826b21a6d98bf"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2468,
+      "sha256": "915dfc6754cd00797bed9c68a303c864ee343c9abb6bc71ee1f00ff0e3493c80"
+    },
+    {
+      "path": "vet.log",
+      "bytes": 14,
+      "sha256": "7c0fb9e865bf6195a1c50e0a8dd776ae3f827e967ba5a165551636fbe51bcbf5"
+    }
+  ]
+}

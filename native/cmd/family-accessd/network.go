@@ -232,6 +232,8 @@ type counterSample struct {
 type observedTraffic struct {
 	device, target, address string
 	bytes                   usage
+	key                     string
+	proxied                 bool
 }
 
 func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, previousOwners map[string]string, limit int, evidence domainEvidence) (map[string]counterSample, []observedTraffic, error) {
@@ -315,7 +317,7 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 				item.increment = len(increments)
 				candidates[endpoint] = item
 			}
-			increments = append(increments, observedTraffic{id, target, address, delta})
+			increments = append(increments, observedTraffic{id, target, address, delta, f.key, evidence.proxied[f.tuple] && local == f.source})
 		}
 	}
 	if err := scanner.Err(); err != nil {

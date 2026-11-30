@@ -1,0 +1,6 @@
+existing_configuration_and_openclash_pid_equal=true
+existing_local_categories_and_device_lists_equal=true
+existing_category_rules_active=true
+existing_dns_capture_listening=true
+observed_sources_rpc=true
+source_scope_for_reported_host=true

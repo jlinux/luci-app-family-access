@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r1 放行来源与域名归类验证</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a> · <a href="../../video-source-review.html">功能方案</a></nav>
+<main>
+<h1>0.1.19-r1 放行来源与域名归类验证</h1>
+<p>实际被测 Git 快照 <code>003e626dee0843098a5cc74f56e21a941abe675b</code>。测试使用合成受管设备、Mihomo 和官方 OpenWrt 24.10.5 文件系统。</p>
+<ul>
+<li>对同一服务的多个确认域名进行合计。重复采样只增加下载字节，DNS 候选保留原有证据等级。域名归类的预览列出了引用分类的设备，并验证配置变化后需要重新预览。<a href="go.log">归类与汇总回归</a></li>
+<li>Mihomo 对第一台设备拒绝自定义分类中的确认域名，对第二台设备允许该域名。时段边界、暂停、仅记录和 B 站名单回归通过。<a href="go.log">Mihomo 回归</a></li>
+<li>LuCI 回归覆盖「放行来源」独立标签页、确认域名操作和预览后保存。两份 IPK 已构建并校验，OpenWrt 容器安装、RPC 注册和卸载通过。<a href="luci.log">LuCI 回归</a> · <a href="packages.log">容器包验收</a> · <a href="packages.sha256">安装包校验值</a></li>
+</ul>
+<p>现网部署、实机浏览器及手机验收待执行。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

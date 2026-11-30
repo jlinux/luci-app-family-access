@@ -1,0 +1,11 @@
+{
+  "time": "2026-11-30T18:47:14+08:00",
+  "domain": "gecko5-hj.zijieapi.com",
+  "category": "疑似视频",
+  "in_device_blacklist": true,
+  "schedule": "17:00–23:00",
+  "active": true,
+  "live_domain_operand_loaded": true,
+  "snapshot_matching_connections": 0,
+  "logged_reject_events": 0
+}

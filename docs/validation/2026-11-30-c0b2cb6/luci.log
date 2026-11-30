@@ -1,0 +1,11 @@
+LuCI mode preservation, retained schedules, inline validation and scheduling passed
+Managed rows come first, including offline devices, with optional notes
+Device note is editable and can be cleared
+LuCI displays DNS candidates, restricts application grouping, and reports bytes by attribution class
+LuCI labels historical domain candidates and GeoIP regions separately
+LuCI historical mappings show old domain, address, date and sources
+LuCI exports all mapping pages, confirms clearing and explains category rule coverage
+LuCI shows the complete catalog and queues manual synchronization
+Device settings preserve the category allowlist and save a separate denylist
+LuCI source tab supports confirmed domain classification, candidate protection and revision-bound preview
+LuCI category domains tab supports manual add and editing the original domain and category

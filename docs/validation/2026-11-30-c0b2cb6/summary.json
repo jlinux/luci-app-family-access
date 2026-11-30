@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r3",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c0b2cb6c55755d43b510fda198d722f9f9f73695",
+      "scope": "构建、隔离测试及实机安装快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c3cc09e512b879281ecaf2d61f3ad948b68c8cea",
+      "scope": "实机升级前基线与回退版本",
+      "source": "../2026-11-30-c3cc09e/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "mihomo": "alpha-ge183c58",
+    "browser": "Playwright Chromium",
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs"
+  },
+  "commands": [
+    "git archive <被测 SHA>",
+    "带实机 Mihomo、公开及实机 GeoSite 副本执行 go -C native test -race -count=1 -v ./...",
+    "go -C native vet ./...",
+    "node --check <LuCI JS>",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <输出目录>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <OpenWrt 夹具> <输出目录>",
+    "opkg --noaction install <新版 IPK>",
+    "opkg install <新版 IPK>",
+    "只读对照 UBUS、OpenClash 配置和 PID",
+    "Playwright 实机搜索、添加与改分类预览"
+  ],
+  "passed": [
+    "手动添加域名、原归类移动和删除",
+    "待确认筛选、候选标签及访问目标回查",
+    "LuCI 独立标签页和回归",
+    "Go 竞态检查、包构建和容器装卸",
+    "实机检索两域名，同时确认已有配置、OpenClash 进程和连通性",
+    "实机添加与编辑预览"
+  ],
+  "failed": [
+    "首次浏览器夹具对含附加说明的候选标签使用全等文本匹配，调整定位后复测通过"
+  ],
+  "not_run": [
+    "在现网提交域名新增、移动或删除",
+    "确认这两个域名的某条连接实际承载视频内容"
+  ],
+  "redaction": {
+    "method": "实机仅保留用户提供的域名、计数和对照结果。实际地址、设备标识、认证和配置备份留在本机私有目录。",
+    "excluded_classes": 4
+  },
+  "evidence": [
+    "backup.json",
+    "browser-first.log",
+    "browser.json",
+    "build.log",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.log",
+    "luci.log",
+    "opkg-preview.log",
+    "packages.log",
+    "packages.sha256",
+    "prior-observation.json",
+    "stage.log",
+    "vet.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

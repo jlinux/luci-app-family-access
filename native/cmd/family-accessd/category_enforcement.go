@@ -52,9 +52,12 @@ func categorySchedule(cfg config, owners map[string]string, now time.Time, resol
 		if available == nil && resolve != nil {
 			available = resolve()
 		}
-		rules, missing := renderCategoryRules(settings, available)
+		rules, missing := renderCategoryRules(settings, available, cfg.LocalCategories)
 		if len(missing) > 0 {
 			scheduled.missing = append(scheduled.missing, missing...)
+			continue
+		}
+		if len(rules) == 0 {
 			continue
 		}
 		scheduled.rules = append(scheduled.rules, rules...)

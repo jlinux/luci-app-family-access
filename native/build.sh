@@ -3,7 +3,7 @@ set -eu
 
 source_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 output=${1:?Usage: native/build.sh OUTPUT_DIRECTORY}
-version=0.1.18-r4
+version=0.1.19-r4
 mkdir -p "$output"
 output=$(CDPATH='' cd -- "$output" && pwd)
 work=$(mktemp -d)

@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r1",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "003e626dee0843098a5cc74f56e21a941abe675b",
+      "base_sha": "49c0b7c1a424d8c5fbf8378759ce9198b1f7c296",
+      "scope": "Git 验证快照，测试与构建均从该快照执行"
+    }
+  ],
+  "environment": {
+    "host": "Linux amd64",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "mihomo": "alpha-ge183c58，路由器内核副本，隔离回环代理",
+    "geo": "OpenClash GeoSite 副本和本地既有公开 GeoSite，记录合成设备与域名",
+    "openwrt": "官方 OpenWrt 24.10.5 x86/64 rootfs，Docker 隔离网络"
+  },
+  "commands": [
+    "git archive <实际被测 SHA>",
+    "FAMILY_ACCESS_MIHOMO=<内核副本> FAMILY_ACCESS_MIHOMO_GEOSITE=<完整公开 GeoSite> FAMILY_ACCESS_ROUTER_GEOSITE=<实机 GeoSite 副本> go -C native test -race -count=1 -v ./...",
+    "go -C native vet ./...",
+    "node --check native/luci/htdocs/luci-static/resources/view/family-access/overview.js",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <输出目录>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <官方 OpenWrt 夹具> <输出目录>"
+  ],
+  "passed": [
+    "来源按服务合并，重复采样只增加字节，DNS 候选保持待确认",
+    "本地归类预览列出设备影响，过期配置版本被拒绝，确认域名可进入现有和自定义分类",
+    "Mihomo 对相同自定义分类按不同设备执行黑名单和白名单，并通过时段与 B 站拦截回归",
+    "LuCI 独立标签页、候选域名保护、影响预览后保存",
+    "Go 竞态和静态检查、IPK 构建及核验、OpenWrt 容器安装卸载和 UBUS 注册"
+  ],
+  "failed": [],
+  "not_run": [
+    "实机部署、浏览器实机和受管手机联网验收",
+    "生产现网下的采样覆盖率与长期存储容量"
+  ],
+  "redaction": {
+    "method": "测试使用合成设备及域名，路由器凭据、运行配置和 GeoSite 副本未归档。",
+    "redacted_items": 0
+  },
+  "evidence": [
+    "go.log",
+    "vet.log",
+    "luci.log",
+    "build.log",
+    "packages.log",
+    "packages.sha256",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

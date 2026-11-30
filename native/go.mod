@@ -7,4 +7,6 @@ require (
 	google.golang.org/protobuf v1.36.11
 )
 
-require golang.org/x/sys v0.29.0
+require golang.org/x/sys v0.35.0
+
+require golang.org/x/net v0.43.0

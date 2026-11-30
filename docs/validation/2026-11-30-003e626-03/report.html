@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自定义分类域名拦截核对</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>自定义分类域名拦截核对</h1>
+<p>受管设备的黑名单已引用「疑似视频」，该分类包括 <code>gecko5-hj.zijieapi.com</code>。检查时处于 17:00–23:00 执行时段。Mihomo 已加载包含精确域名和设备来源匹配的一条规则。采样时没有与此域名匹配的活跃连接，现有日志没有对应的拒绝记录。<a href="live.json">实机状态</a></p>
+<p>在隔离容器内使用实机 Mihomo 及 GeoSite 副本，将规则来源替换为测试地址。受管来源的请求命中 <code>REJECT</code>，对照来源可访问同一个测试服务。首次探测在规则源初始化前启动请求，增加规则已加载检查后复测通过。<a href="engine.log">隔离复测</a> · <a href="engine-first.log">首次探测</a> · <a href="payload.yaml">脱敏测试规则</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

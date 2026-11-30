@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r2 站点域名范围</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.19-r2 站点域名范围</h1>
+<p>从受管设备的「放行来源」选择 <code>4b19a02d-9.sjxydc.com</code>，可用精确域名，也可选择 <code>sjxydc.com</code> 及其子域名。站点范围会生成 <code>DOMAIN-SUFFIX</code> 规则，由设备已有黑白名单和时段执行。实际被测 Git 快照 <code>c3cc09e512b879281ecaf2d61f3ad948b68c8cea</code>。<a href="go.log">规则回归</a></p>
+<p>隔离 Mihomo 验证根域名和变化后的子域名均命中，类似拼写的其他域名照常通过对照规则。已验证公共后缀边界和旧精确域名配置。<a href="luci.log">界面回归</a> · <a href="packages.log">OpenWrt 包验收</a></p>
+<p>路由器已升级。核对原黑白名单、分类设置、OpenClash 进程和网络。用实机浏览器打开该域名，选中站点范围并查看预览，随后取消。<a href="live.log">实机状态</a> · <a href="browser.json">浏览器预览</a> · <a href="lan.log">连通性</a> · <a href="backup.json">备份摘要</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

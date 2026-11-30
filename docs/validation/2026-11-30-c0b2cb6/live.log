@@ -1,0 +1,6 @@
+existing_configuration_and_openclash_pid_equal=true
+existing_local_categories_and_device_lists_equal=true
+existing_category_rules_active=true
+existing_dns_capture_listening=true
+{"domain": "pull-rtmp-l13.douyincdn.com", "source_matches": 0, "related_targets": 1, "candidate_rows": 0}
+{"domain": "v13-reading-video.fqnovelvod.com", "source_matches": 4, "related_targets": 6, "candidate_rows": 4}

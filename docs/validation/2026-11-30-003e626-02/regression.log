@@ -1,0 +1,6 @@
+device_policies_and_builtin_categories_equal=true
+category_collection_opt_in_disabled=true
+all_preexisting_daily_totals_preserved=true
+managed_device_target_count_non_decreasing=true
+historical_domain_mapping_and_catalog_rpc=true
+new_observed_sources_rpc=true

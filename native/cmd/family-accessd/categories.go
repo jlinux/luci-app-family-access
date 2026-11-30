@@ -26,7 +26,7 @@ type categoryPolicy struct {
 	Addresses []string `json:"addresses,omitempty"`
 }
 
-func (r *policy) validateCategories() error {
+func (r *policy) validateCategories(local ...map[string]localCategory) error {
 	if r.Categories == nil {
 		return nil
 	}
@@ -36,12 +36,12 @@ func (r *policy) validateCategories() error {
 		return nil
 	}
 	for _, list := range [][]string{settings.Allow, settings.Deny} {
-		if len(list) > len(trafficCategories) {
+		if len(list) > len(trafficCategories)+maxLocalCategories {
 			return fmt.Errorf("分类数量无效")
 		}
 		slices.Sort(list)
 		for _, id := range list {
-			if !slices.ContainsFunc(trafficCategories, func(c trafficCategory) bool { return c.ID == id }) {
+			if !categoryExists(id, local...) {
 				return fmt.Errorf("分类不存在")
 			}
 		}
@@ -72,7 +72,7 @@ func (r *policy) validateCategories() error {
 	return nil
 }
 
-func categoryGeoRules(ids []string, available map[string][]string) ([]string, []string) {
+func categoryGeoRules(ids []string, available map[string][]string, local ...map[string]localCategory) ([]string, []string) {
 	var rules []string
 	var missing []string
 	for _, category := range trafficCategories {
@@ -89,6 +89,16 @@ func categoryGeoRules(ids []string, available map[string][]string) ([]string, []
 				if service == "bilibili" {
 					rules = append(rules, "DOMAIN-SUFFIX,bilistatic.cn")
 				}
+			}
+		}
+	}
+	if len(local) > 0 {
+		for _, id := range ids {
+			for _, domain := range local[0][id].Domains {
+				rules = append(rules, "DOMAIN,"+domain)
+			}
+			for _, suffix := range local[0][id].DomainSuffixes {
+				rules = append(rules, "DOMAIN-SUFFIX,"+suffix)
 			}
 		}
 	}
@@ -110,9 +120,9 @@ func anyRule(rules []string) string {
 	return logicalRule("OR", rules)
 }
 
-func renderCategoryRules(settings categoryPolicy, available map[string][]string) ([]string, []string) {
-	deny, missingDeny := categoryGeoRules(settings.Deny, available)
-	allow, missingAllow := categoryGeoRules(settings.Allow, available)
+func renderCategoryRules(settings categoryPolicy, available map[string][]string, local ...map[string]localCategory) ([]string, []string) {
+	deny, missingDeny := categoryGeoRules(settings.Deny, available, local...)
+	allow, missingAllow := categoryGeoRules(settings.Allow, available, local...)
 	if missing := append(missingDeny, missingAllow...); len(missing) != 0 {
 		return nil, missing
 	}
@@ -123,12 +133,16 @@ func renderCategoryRules(settings categoryPolicy, available map[string][]string)
 	}
 	matchSource := anyRule(sources)
 	var rules []string
-	if len(settings.Deny) > 0 {
+	if len(deny) > 0 {
 		rules = append(rules, logicalRule("AND", []string{matchSource, anyRule(deny)}))
 	}
 	if len(settings.Allow) > 0 {
-		matchAllow := anyRule(allow)
-		rules = append(rules, logicalRule("AND", []string{matchSource, logicalRule("NOT", []string{matchAllow})}))
+		if len(allow) == 0 {
+			rules = append(rules, matchSource)
+		} else {
+			matchAllow := anyRule(allow)
+			rules = append(rules, logicalRule("AND", []string{matchSource, logicalRule("NOT", []string{matchAllow})}))
+		}
 	}
 	return rules, nil
 }

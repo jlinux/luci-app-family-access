@@ -1,0 +1,8 @@
+{
+  "archive": "pre-upgrade.tar.gz",
+  "bytes": 4674582,
+  "sha256": "36f8b37e42a4cc3e936b88879dfc4babee9ced3e940cadbb99f7eb06dbba2199",
+  "integrity_verified": true,
+  "storage": "本机私有目录",
+  "rollback_release": "0.1.18-r4"
+}

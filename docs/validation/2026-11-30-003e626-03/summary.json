@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r1",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "003e626dee0843098a5cc74f56e21a941abe675b",
+      "scope": "实机配置和规则来自该已部署版本",
+      "source": "../2026-11-30-003e626-02/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT",
+    "mihomo": "alpha-ge183c58",
+    "fixture": "Docker python:3.14-alpine，隔离网络"
+  },
+  "commands": [
+    "ubus call family-access status",
+    "读取 Mihomo /providers/rules、/configs、/connections 和现网名单",
+    "筛选 OpenClash 日志中的目标域名 REJECT",
+    "docker run --rm --network none --pull never <挂载脱敏规则、内核与 GeoSite 副本> python:3.14-alpine python /fixture/probe.py"
+  ],
+  "passed": [
+    "设备黑名单、时段及已加载精确域名核验",
+    "改为测试来源后隔离验证受管请求拒绝与对照放行"
+  ],
+  "failed": [
+    "首次隔离探测未等待规则源加载，对照请求失败。等待规则源就绪后通过。"
+  ],
+  "not_run": [
+    "手机端实际触发该域名并捕获实机拒绝事件"
+  ],
+  "redaction": {
+    "method": "仅保留公开域名以及配置结果，实际设备来源以回环地址替换，其他实机设备标识和认证数据未存入仓库。",
+    "substitutions": 1
+  },
+  "evidence": [
+    "engine-first.log",
+    "engine.log",
+    "live.json",
+    "payload.yaml",
+    "probe-first.py",
+    "probe.py",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

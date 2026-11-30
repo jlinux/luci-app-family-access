@@ -132,3 +132,21 @@
 .family-access .fa-managed-filter { display: inline-flex; align-items: center; gap: .45rem; }
 .family-access .fa-managed-filter input { margin: 0; }
 .family-access .fa-domain-source { display: block; margin-top: .18rem; color: var(--fa-muted); }
+
+.family-access .fa-device-tabs {
+    display: flex;
+    gap: 1.25rem;
+    margin: 1rem 0;
+    border-bottom: 1px solid var(--border-color, #ccd4df);
+}
+
+.family-access .fa-device-tabs a {
+    display: block;
+    padding: .45rem .2rem;
+    border-bottom: 2px solid transparent;
+}
+
+.family-access .fa-device-tabs a[aria-current="page"] {
+    border-bottom-color: currentColor;
+    font-weight: 600;
+}

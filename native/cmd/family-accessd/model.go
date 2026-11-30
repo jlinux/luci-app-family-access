@@ -27,17 +27,19 @@ type window struct {
 }
 
 type policy struct {
-	ID         string          `json:"id"`
-	Name       string          `json:"name"`
-	Note       string          `json:"note,omitempty"`
-	Mode       string          `json:"mode"`
-	Paused     bool            `json:"paused"`
-	Windows    []window        `json:"windows"`
-	Categories *categoryPolicy `json:"categories,omitempty"`
+	ID             string          `json:"id"`
+	Name           string          `json:"name"`
+	Note           string          `json:"note,omitempty"`
+	Mode           string          `json:"mode"`
+	Paused         bool            `json:"paused"`
+	Windows        []window        `json:"windows"`
+	Categories     *categoryPolicy `json:"categories,omitempty"`
+	ObserveSources bool            `json:"observe_sources,omitempty"`
 }
 
 type config struct {
-	Devices []policy `json:"devices"`
+	Devices         []policy                 `json:"devices"`
+	LocalCategories map[string]localCategory `json:"local_categories,omitempty"`
 }
 
 type device struct {
@@ -54,10 +56,11 @@ type usage struct {
 }
 
 type day struct {
-	Date       string                      `json:"date"`
-	Devices    map[string]usage            `json:"devices"`
-	Targets    map[string]map[string]usage `json:"targets,omitempty"`
-	LastAccess map[string]map[string]int64 `json:"last_access,omitempty"`
+	Date       string                                   `json:"date"`
+	Devices    map[string]usage                         `json:"devices"`
+	Targets    map[string]map[string]usage              `json:"targets,omitempty"`
+	LastAccess map[string]map[string]int64              `json:"last_access,omitempty"`
+	Sources    map[string]map[string]*sourceObservation `json:"sources,omitempty"`
 }
 
 type health struct {
@@ -195,7 +198,7 @@ func deviceID(value string) (string, error) {
 
 var clockPattern = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
-func (rule *policy) validate() error {
+func (rule *policy) validate(local ...map[string]localCategory) error {
 	id, err := deviceID(strings.TrimSpace(rule.ID))
 	if err != nil {
 		return err
@@ -230,7 +233,7 @@ func (rule *policy) validate() error {
 			seen[d] = true
 		}
 	}
-	return rule.validateCategories()
+	return rule.validateCategories(local...)
 }
 
 func (rule policy) denied(now time.Time) bool {

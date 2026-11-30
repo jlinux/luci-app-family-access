@@ -32,6 +32,7 @@ type sampler struct {
 	mappings          mappingArchive
 	mappingIssue      string
 	previousOwners    map[string]string
+	sourceFlows       map[string]string
 	location          *time.Location
 	zoneChecked       time.Time
 	zoneKnown         bool
@@ -48,7 +49,7 @@ type sampler struct {
 	published         bool
 }
 
-func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Prefix, now time.Time) error {
+func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Prefix, now time.Time, cfg config, status health) error {
 	if len(owners) == 0 {
 		s.previous, s.previousOwners = nil, nil
 		s.domainSource = false
@@ -64,9 +65,10 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 		s.controller = discoverOpenClash()
 		s.controllerChecked = now
 	}
-	domains, available := s.controller.currentDomains(owners)
+	proxied := map[flowTuple]bool{}
+	domains, available := s.controller.currentDomains(owners, proxied)
 	s.domainSource = available
-	evidence := domainEvidence{clash: domains, now: time.Now()}
+	evidence := domainEvidence{clash: domains, proxied: proxied, now: time.Now()}
 	if s.dns != nil {
 		evidence.dns = s.dns.candidate
 	}
@@ -75,6 +77,7 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 		s.previous, s.previousOwners = nil, nil
 		return err
 	}
+	baseline := s.previousOwners == nil
 	s.previous, s.previousOwners = current, owners
 	s.sampled = now
 	today := now.Format(time.DateOnly)
@@ -88,6 +91,12 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 		index = slices.IndexFunc(s.days, func(entry day) bool { return entry.Date == today })
 	}
 	currentDay := &s.days[index]
+	if baseline {
+		// Consolidate today's legacy source keys before enforcing the daily limit.
+		for id, rows := range currentDay.Sources {
+			currentDay.Sources[id] = groupSourceRows(rows)
+		}
+	}
 	if currentDay.Devices == nil {
 		currentDay.Devices = make(map[string]usage)
 	}
@@ -116,6 +125,7 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 		lastAccess[increment.address] = max(lastAccess[increment.address], now.Unix())
 		s.mappings.record(increment.target, today)
 	}
+	s.observeDownloads(p, currentDay, cfg, status, current, increments, now, baseline)
 	if len(increments) != 0 {
 		s.markHistoryChanged(today)
 	}
@@ -211,7 +221,7 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	s.blocked = status.Active
 
 	if lanErr == nil && cfgErr == nil && now.Sub(s.sampled) >= metricsInterval {
-		if err := s.sample(p, owners, prefixes, now); err != nil {
+		if err := s.sample(p, owners, prefixes, now, cfg.config, status); err != nil {
 			status.Issue = "当前无法读取连接计数"
 		}
 	} else if lanErr != nil || cfgErr != nil {
@@ -347,10 +357,16 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		return map[string]any{
 			"ok": true, "state": status, "policies": cfg.Devices, "usage": days,
 			"config_issue": configIssue, "invalid": cfg.Invalid, "revision": cfg.Revision,
-			"categories": trafficCategories,
+			"categories": categoryDefinitions(cfg.LocalCategories), "local_categories": cfg.LocalCategories,
 		}, nil
 	case "targets":
 		return p.targetDetails(input)
+	case "observe_change":
+		return p.setSourceObservation(input)
+	case "observed_sources":
+		return p.observedSources(input)
+	case "category_preview", "category_edit":
+		return p.editLocalCategory(input, method == "category_edit")
 	case "mappings":
 		return p.mappingDetails(input)
 	case "mapping_export":
@@ -376,7 +392,8 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		}
 		var update struct {
 			policy
-			Note *string `json:"note"`
+			Note           *string `json:"note"`
+			ObserveSources *bool   `json:"observe_sources"`
 		}
 		if err := json.Unmarshal([]byte(request.Rule), &update); err != nil {
 			return nil, err
@@ -400,13 +417,17 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 				return nil, err
 			}
 		} else {
-			if err := rule.validate(); err != nil {
+			if err := rule.validate(cfg.LocalCategories); err != nil {
 				return nil, err
 			}
-			if update.Note == nil {
-				if index := slices.IndexFunc(cfg.Devices, func(old policy) bool { return old.ID == rule.ID }); index >= 0 {
+			if index := slices.IndexFunc(cfg.Devices, func(old policy) bool { return old.ID == rule.ID }); index >= 0 {
+				if update.Note == nil {
 					rule.Note = cfg.Devices[index].Note
 				}
+				rule.ObserveSources = cfg.Devices[index].ObserveSources
+			}
+			if update.ObserveSources != nil {
+				rule.ObserveSources = *update.ObserveSources
 			}
 			if rule.Mode == "enforce" && len(rule.Windows) == 0 && !rule.Paused {
 				return nil, fmt.Errorf("按时段上网至少需要一个允许时段")
@@ -465,7 +486,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "clear":
 		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"observe_change":{"id":"String","enabled":true},"observed_sources":{"id":"String","day":"String","filter":"String","page":32,"query":"String"},"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
 		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {

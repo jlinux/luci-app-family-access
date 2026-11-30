@@ -1,7 +1,7 @@
 {
   "luci-app-family-access": {
     "description": "查看家庭设备与编辑纳管模式",
-    "read": { "ubus": { "family-access": ["status", "targets", "mappings", "mapping_export", "subscriptions"] } },
-    "write": { "ubus": { "family-access": ["change", "repair", "mapping_clear", "group", "subscription_change"] } }
+    "read": { "ubus": { "family-access": ["status", "targets", "observed_sources", "category_preview", "mappings", "mapping_export", "subscriptions"] } },
+    "write": { "ubus": { "family-access": ["category_edit", "observe_change", "change", "repair", "mapping_clear", "group", "subscription_change"] } }
   }
 }

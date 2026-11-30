@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r3 分类域名管理与来源搜索</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.19-r3 分类域名管理与来源搜索</h1>
+<p>设备详情新增「分类域名」标签页。支持手动添加、修改域名及范围、改归其他分类和删除。保存前展示对设备名单的影响。实际被测 Git 快照 <code>c0b2cb6c55755d43b510fda198d722f9f9f73695</code>。<a href="go.log">管理操作回归</a> · <a href="luci.log">界面回归</a></p>
+<ul>
+<li><code>pull-rtmp-l13.douyincdn.com</code> 在实机「访问目标」有一条历史域名关联，规则库识别为抖音相关服务。搜索结果显示这条历史关联。</li>
+<li><code>v13-reading-video.fqnovelvod.com</code> 有 DNS 或端口关联候选。旧版默认筛选只显示未被名单覆盖的来源，隐藏了该待确认项。新版默认包括待确认项，并为视频相关的候选显示提示。</li>
+</ul>
+<p>从 0.1.19-r2 实机升级后，浏览器搜索两个完整域名，均显示对应关联。添加和移动只验证了预览，保存、移动与删除在隔离测试中执行。已核对真实设备名单、OpenClash 配置和网络。<a href="prior-observation.json">升级前归因</a> · <a href="browser.json">实机浏览器</a> · <a href="live.log">实机比较</a> · <a href="backup.json">备份摘要</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

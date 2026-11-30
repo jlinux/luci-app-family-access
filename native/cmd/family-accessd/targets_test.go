@@ -35,7 +35,7 @@ func TestTargetRecordingAndPaginationBeyondLegacyLimit(t *testing.T) {
 	}
 	saveFixture(t, p.conntrack, input.String())
 	s := sampler{previousOwners: owners, controllerChecked: now}
-	if err := s.sample(p, owners, nil, now); err != nil {
+	if err := s.sample(p, owners, nil, now, config{}, health{}); err != nil {
 		t.Fatal(err)
 	}
 	details := s.days[0].Targets["fixture"]
@@ -167,7 +167,7 @@ func TestLastAccessFollowsIPTrafficAcrossSamples(t *testing.T) {
 	sample := func(at time.Time, oldBytes, recentBytes int) {
 		t.Helper()
 		saveFixture(t, p.conntrack, conntrack(oldBytes, recentBytes))
-		if err := s.sample(p, owners, nil, at); err != nil {
+		if err := s.sample(p, owners, nil, at, config{}, health{}); err != nil {
 			t.Fatal(err)
 		}
 	}

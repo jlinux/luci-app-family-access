@@ -1,0 +1,4 @@
+127.0.0.3 upstream_reached=true
+127.0.0.2 upstream_reached=false
+time="2026-11-30T10:48:07.066491446Z" level=info msg="[TCP] 127.0.0.3:41845 --> gecko5-hj.zijieapi.com:46753 match Match using DIRECT"
+time="2026-11-30T10:48:07.067684794Z" level=info msg="[TCP] 127.0.0.2:60993 --> gecko5-hj.zijieapi.com:46753 match RuleSet(family-access-schedule) using REJECT"
