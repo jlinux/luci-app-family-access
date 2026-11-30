@@ -53,23 +53,29 @@ func (r *policy) validateCategories(local ...map[string]localCategory) error {
 			return fmt.Errorf("同一个分类只能加入一个名单")
 		}
 	}
-	if addr, err := netip.ParseAddr(r.ID); err == nil {
-		settings.Addresses = []string{addr.String()}
-		return nil
+	addresses, err := validateCategoryAddresses(r.ID, settings.Addresses)
+	if err == nil {
+		settings.Addresses = addresses
 	}
-	if len(settings.Addresses) == 0 || len(settings.Addresses) > 8 {
-		return fmt.Errorf("请填写设备的固定 IPv4 或 IPv6 地址")
+	return err
+}
+
+func validateCategoryAddresses(id string, addresses []string) ([]string, error) {
+	if addr, err := netip.ParseAddr(id); err == nil {
+		return []string{addr.String()}, nil
 	}
-	for i, value := range settings.Addresses {
+	if len(addresses) == 0 || len(addresses) > 8 {
+		return nil, fmt.Errorf("请填写设备的固定 IPv4 或 IPv6 地址")
+	}
+	for i, value := range addresses {
 		addr, err := netip.ParseAddr(strings.TrimSpace(value))
 		if err != nil || addr.Zone() != "" || !addr.IsGlobalUnicast() || addr.IsLoopback() {
-			return fmt.Errorf("设备固定 IP 无效")
+			return nil, fmt.Errorf("设备固定 IP 无效")
 		}
-		settings.Addresses[i] = addr.Unmap().String()
+		addresses[i] = addr.Unmap().String()
 	}
-	slices.Sort(settings.Addresses)
-	settings.Addresses = slices.Compact(settings.Addresses)
-	return nil
+	slices.Sort(addresses)
+	return slices.Compact(addresses), nil
 }
 
 func categoryGeoRules(ids []string, available map[string][]string, local ...map[string]localCategory) ([]string, []string) {

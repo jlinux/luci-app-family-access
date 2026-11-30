@@ -28,22 +28,29 @@ type scheduledCategories struct {
 	addressIssue []string
 	bySource     map[string]string
 	missing      []string
+	required     map[string]categoryPolicy
+	issues       map[string]string
 }
 
 func categorySchedule(cfg config, owners map[string]string, now time.Time, resolve func() map[string][]string) scheduledCategories {
-	scheduled := scheduledCategories{bySource: map[string]string{}, sharedActive: map[string][]string{}}
+	scheduled := scheduledCategories{bySource: map[string]string{}, sharedActive: map[string][]string{},
+		required: map[string]categoryPolicy{}, issues: map[string]string{}}
 	owned := map[string][]string{}
-	if len(cfg.SharedCategoryDeny) > 0 {
-		for address, id := range owners {
-			owned[id] = append(owned[id], address)
-		}
+	for address, id := range owners {
+		owned[id] = append(owned[id], address)
 	}
 	var available map[string][]string
 	var sharedDeny []string
 	var sharedIDs []string
-	resolved := false
+	resolved, sharedResolved := false, false
 	for _, rule := range cfg.Devices {
-		if rule.Mode != "enforce" || rule.denied(now) || (rule.Categories == nil && len(cfg.SharedCategoryDeny) == 0) {
+		if rule.Mode != "enforce" || rule.Paused {
+			continue
+		}
+		w := rule.windowAt(now)
+		if w == nil || w.Action == "block" ||
+			(w.Action == "" && rule.Categories == nil && len(cfg.SharedCategoryDeny) == 0) ||
+			(w.Action != "" && !w.listAction()) {
 			continue
 		}
 		if !resolved {
@@ -51,6 +58,29 @@ func categorySchedule(cfg config, owners map[string]string, now time.Time, resol
 			if resolve != nil {
 				available = resolve()
 			}
+		}
+		if w.listAction() {
+			settings := categoryPolicy{Allow: w.Allow, Deny: w.Deny, Addresses: owned[rule.ID]}
+			scheduled.required[rule.ID] = settings
+			bound := rule.CategoryAddresses
+			if len(settings.Addresses) == 0 ||
+				slices.ContainsFunc(bound, func(ip string) bool { return owners[ip] != rule.ID }) {
+				scheduled.addressIssue = append(scheduled.addressIssue, rule.ID)
+				scheduled.issues[rule.ID] = "尚未确认设备的名单地址"
+				continue
+			}
+			slices.Sort(settings.Addresses)
+			rules, missing := renderCategoryRules(settings, available, cfg.LocalCategories)
+			if len(missing) > 0 {
+				scheduled.issues[rule.ID] = "缺少域名分组：" + strings.Join(missing, "、")
+				continue
+			}
+			scheduled.addRules(rules, settings.Addresses)
+			scheduled.active = append(scheduled.active, rule.ID)
+			continue
+		}
+		if !sharedResolved {
+			sharedResolved = true
 			for _, id := range cfg.SharedCategoryDeny {
 				deny, missing := categoryGeoRules([]string{id}, available, cfg.LocalCategories)
 				scheduled.missing = append(scheduled.missing, missing...)
@@ -91,6 +121,37 @@ func categorySchedule(cfg config, owners map[string]string, now time.Time, resol
 		}
 	}
 	return scheduled
+}
+
+// Keep a device with a required list blocked until its own rules are confirmed.
+func confirmWindowPolicies(cfg config, scheduled scheduledCategories, status *health) (config, bool) {
+	status.activeWindowLists = make(map[string]categoryPolicy, len(scheduled.required))
+	restricted := false
+	for i, rule := range cfg.Devices {
+		lists, required := scheduled.required[rule.ID]
+		if !required {
+			continue
+		}
+		issue := scheduled.issues[rule.ID]
+		if issue == "" && !slices.Contains(status.CategoryActive, rule.ID) {
+			issue = status.CategoryIssue
+			if issue == "" {
+				issue = "正在等待 OpenClash 确认名单"
+			}
+		}
+		if issue == "" {
+			status.activeWindowLists[rule.ID] = lists
+			continue
+		}
+		if !restricted {
+			cfg.Devices = slices.Clone(cfg.Devices)
+			restricted = true
+		}
+		cfg.Devices[i].Paused = true
+		status.CategoryActive = slices.DeleteFunc(status.CategoryActive, func(id string) bool { return id == rule.ID })
+		status.ScheduleStatus[rule.ID] = activeSchedule{Issue: issue}
+	}
+	return cfg, restricted
 }
 
 func (s *scheduledCategories) addRules(rules []string, addresses []string) {
@@ -260,7 +321,10 @@ func (e *categoryEnforcer) syncProvider(p paths, scheduled scheduledCategories, 
 	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
 	defer cancel()
 	if err := controller.resetCategoryConnections(ctx, e.pendingClose); err != nil {
-		return scheduled.active, fmt.Errorf("分类规则已加载，正在重试关闭设备的旧连接")
+		ready := slices.DeleteFunc(slices.Clone(scheduled.active), func(id string) bool {
+			return slices.ContainsFunc(scheduled.required[id].Addresses, func(ip string) bool { return e.pendingClose[ip] })
+		})
+		return ready, fmt.Errorf("分类规则已加载，正在重试关闭设备的旧连接")
 	}
 	clear(e.pendingClose)
 	return scheduled.active, nil

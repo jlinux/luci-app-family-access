@@ -3,10 +3,87 @@ package main
 import (
 	"net/netip"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
+
+func TestDeviceWindowsAndListAvailability(t *testing.T) {
+	first := policy{ID: "192.0.2.2", Name: "first", Mode: "enforce", Windows: []window{
+		{Days: []int{1}, Start: "20:00", End: "22:00", Action: "allow", Allow: []string{"education"}},
+		{Days: []int{1}, Start: "22:00", End: "01:00", Action: "block"},
+		{Days: []int{2}, Start: "01:00", End: "02:00", Action: "deny", Deny: []string{"games"}},
+	}}
+	second := policy{ID: "192.0.2.6", Name: "second", Mode: "enforce", Windows: []window{
+		{Days: []int{1}, Start: "19:00", End: "23:00", Action: "deny", Deny: []string{"games"}},
+	}}
+	for _, rule := range []*policy{&first, &second} {
+		if err := rule.validate(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	overlap := first
+	overlap.Windows = append(slices.Clone(first.Windows), window{Days: []int{2}, Start: "00:30", End: "01:30", Action: "open"})
+	if err := overlap.validate(); err == nil {
+		t.Fatal("overlapping overnight window accepted")
+	}
+	at := time.Date(2026, 11, 30, 21, 0, 0, 0, time.UTC)
+	if next := first.scheduleAt(at); next.Action != "allow" || next.Switch != "2026-11-30T22:00:00Z" {
+		t.Fatalf("incorrect active window: %+v", next)
+	}
+	if !first.denied(at.Add(2*time.Hour)) || first.denied(at.Add(4*time.Hour)) || !first.denied(at.Add(5*time.Hour)) {
+		t.Fatal("incorrect overnight block, deny window or default denial")
+	}
+	cfg := config{Devices: []policy{first, second}, SharedCategoryDeny: []string{"video"}}
+	owners := map[string]string{first.ID: first.ID, second.ID: second.ID, "2001:db8:1::2": first.ID}
+	scheduled := categorySchedule(cfg, owners, at, func() map[string][]string {
+		return map[string][]string{"category-games": {"DOMAIN,games.example"}}
+	})
+	if len(scheduled.active) != 1 || scheduled.active[0] != second.ID || scheduled.issues[first.ID] == "" ||
+		strings.Contains(strings.Join(scheduled.rules, "\n"), "bilibili") {
+		t.Fatalf("failed window affected another device or inherited global settings: %+v", scheduled)
+	}
+	status := health{CategoryActive: scheduled.active, ScheduleStatus: map[string]activeSchedule{}}
+	confirmed, restricted := confirmWindowPolicies(cfg, scheduled, &status)
+	if !restricted || !confirmed.Devices[0].Paused || confirmed.Devices[1].Paused || cfg.Devices[0].Paused {
+		t.Fatalf("incorrect device isolation: %+v", confirmed.Devices)
+	}
+	status = health{CategoryActive: []string{first.ID, second.ID}, ScheduleStatus: map[string]activeSchedule{}}
+	if restored, restricted := confirmWindowPolicies(cfg, categorySchedule(cfg, owners, at, nil), &status); restricted || restored.Devices[0].Paused {
+		t.Fatal("device remained paused after its lists loaded")
+	}
+	cfg.categoryGuard = map[string]bool{first.ID: true}
+	prefixes := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/30"), netip.MustParsePrefix("2001:db8:1::/64")}
+	rules, _ := renderRules("lab_mac", prefixes, owners, cfg, at)
+	if path := os.Getenv("FAMILY_ACCESS_TEST_WINDOW_GUARD"); path != "" {
+		if err := os.WriteFile(path, []byte(rules), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLegacyScheduleMigrationPreview(t *testing.T) {
+	p := testPaths(t)
+	cfg := configState{config: config{Devices: []policy{
+		{ID: "192.0.2.2", Name: "legacy", Mode: "record", Windows: []window{{Days: []int{1}, Start: "17:00", End: "23:00"}},
+			Categories: &categoryPolicy{Allow: []string{"education"}, Deny: []string{"games"}, Addresses: []string{"192.0.2.2"}}},
+	}, SharedCategoryDeny: []string{"video"}}}
+	if err := p.writeConfig(cfg); err != nil {
+		t.Fatal(err)
+	}
+	data, err := p.applyCall("status", strings.NewReader("{}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview := data.(map[string]any)["schedule_migration"].(map[string][]window)["192.0.2.2"]
+	current, err := p.configData()
+	if err != nil || len(preview) != 1 || preview[0].Action != "allow" ||
+		!slices.Equal(preview[0].Allow, []string{"education"}) || !slices.Equal(preview[0].Deny, []string{"games", "video"}) ||
+		current.Devices[0].hasWindowActions() || current.Devices[0].Categories == nil {
+		t.Fatalf("unexpected migration or a changed legacy setting: %+v, %+v, %v", preview, current, err)
+	}
+}
 
 func TestOvernightAndRecordMode(t *testing.T) {
 	rule := policy{ID: "02:00:00:00:00:11", Name: "test", Mode: "enforce",

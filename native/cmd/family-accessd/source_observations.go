@@ -130,6 +130,9 @@ func (s *sampler) observeDownloads(p paths, entry *day, cfg config, status healt
 	policies := map[string]policy{}
 	for _, rule := range cfg.Devices {
 		if rule.ObserveSources && !rule.denied(now) {
+			if lists, ok := status.activeWindowLists[rule.ID]; ok {
+				rule.Categories = &lists
+			}
 			if shared := status.sharedCategoryDeny[rule.ID]; len(shared) > 0 {
 				var effective categoryPolicy
 				if rule.Categories != nil {

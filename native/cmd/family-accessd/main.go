@@ -184,18 +184,31 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	}
 	scheduled := scheduledCategories{}
 	firstBatch := cfg.config
-	held := false
+	held := map[string]bool{}
 	if status.CanEnforce {
 		scheduled = categorySchedule(cfg.config, owners, now, func() map[string][]string {
 			return s.categoryGeo.rules(p, openClashGeoSite)
 		})
-		// Keep a device blocked until its category rules are updated when it enters a window.
+		firstBatch.categoryGuard = map[string]bool{}
 		for i, rule := range cfg.Devices {
-			if slices.Contains(s.blocked, rule.ID) && slices.Contains(scheduled.active, rule.ID) {
-				if !held {
-					firstBatch.Devices = slices.Clone(cfg.Devices)
-					held = true
+			lists, required := scheduled.required[rule.ID]
+			wasBlocked := slices.Contains(s.blocked, rule.ID)
+			hold := wasBlocked && slices.Contains(scheduled.active, rule.ID)
+			if required {
+				firstBatch.categoryGuard[rule.ID] = true
+				if hooks.offloaded {
+					scheduled.issues[rule.ID] = "当前流量卸载路径无法确认名单覆盖"
 				}
+				hold = wasBlocked || scheduled.issues[rule.ID] != "" ||
+					slices.ContainsFunc(lists.Addresses, func(ip string) bool {
+						return scheduled.bySource[ip] != s.categories.sources[ip] || s.categories.pendingClose[ip]
+					})
+			}
+			if hold {
+				if len(held) == 0 {
+					firstBatch.Devices = slices.Clone(cfg.Devices)
+				}
+				held[rule.ID] = true
 				firstBatch.Devices[i].Paused = true
 			}
 		}
@@ -210,13 +223,27 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	if err != nil {
 		status.CategoryIssue = err.Error()
 	}
-	if held && status.CanEnforce {
-		applyTimeRules(cfg.config, iface, prefixes, owners, now, hooks, &status, hasRules)
+	status.ScheduleStatus = map[string]activeSchedule{}
+	if status.CanEnforce {
+		finalBatch := cfg.config
+		finalBatch.categoryGuard = firstBatch.categoryGuard
+		var restricted bool
+		finalBatch, restricted = confirmWindowPolicies(finalBatch, scheduled, &status)
+		if len(held) > 0 || restricted {
+			applyTimeRules(finalBatch, iface, prefixes, owners, now, hooks, &status, hasRules)
+		}
 		if !status.CanEnforce {
 			status.CategoryActive, status.CategoryAddress = nil, nil
 			if _, err := s.categories.sync(p, scheduledCategories{}, now); err != nil {
 				status.CategoryIssue = err.Error()
 			}
+		}
+	}
+	for _, rule := range cfg.Devices {
+		if rule.hasWindowActions() {
+			resolved := rule.scheduleAt(now)
+			resolved.Issue = status.ScheduleStatus[rule.ID].Issue
+			status.ScheduleStatus[rule.ID] = resolved
 		}
 	}
 	s.blocked = status.Active
@@ -243,11 +270,12 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 func applyTimeRules(cfg config, iface string, prefixes []netip.Prefix, owners map[string]string, now time.Time, hooks lanHooks, status *health, hasRules *bool) {
 	if status.CanEnforce {
 		batch, active := renderRules(iface, prefixes, owners, cfg, now, hooks)
-		if len(active) == 0 && !*hasRules {
+		hasGuard := len(cfg.categoryGuard) > 0
+		if len(active) == 0 && !hasGuard && !*hasRules {
 			return
 		}
 		if err := applyRules(batch); err == nil {
-			*hasRules = len(active) > 0
+			*hasRules = len(active) > 0 || hasGuard
 			status.Active = active
 			return
 		}
@@ -337,6 +365,7 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			status.DomainSource = false
 			status.Active = []string{}
 			status.CategoryActive, status.CategoryAddress = nil, nil
+			status.ScheduleStatus = nil
 			status.CategoryIssue = status.Reason
 		}
 		days := []day{}
@@ -355,11 +384,18 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			status.Active = []string{}
 			status.CategoryActive, status.CategoryAddress = nil, nil
 		}
+		migration := map[string][]window{}
+		for _, rule := range cfg.Devices {
+			if len(rule.Windows) > 0 && !rule.hasWindowActions() {
+				migration[rule.ID] = rule.migrateWindows(cfg.SharedCategoryDeny)
+			}
+		}
 		return map[string]any{
 			"ok": true, "state": status, "policies": cfg.Devices, "usage": days,
 			"config_issue": configIssue, "invalid": cfg.Invalid, "revision": cfg.Revision,
 			"categories": categoryDefinitions(cfg.LocalCategories), "local_categories": cfg.LocalCategories,
 			"shared_category_deny": cfg.SharedCategoryDeny,
+			"schedule_migration":   migration,
 		}, nil
 	case "targets":
 		return p.targetDetails(input)
@@ -388,8 +424,9 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		return map[string]bool{"ok": true}, nil
 	case "change":
 		var request struct {
-			Rule   string `json:"rule"`
-			Remove bool   `json:"remove"`
+			Rule     string  `json:"rule"`
+			Remove   bool    `json:"remove"`
+			Revision *string `json:"revision"`
 		}
 		if err := decodeInput(input, &request); err != nil {
 			return nil, err
@@ -414,6 +451,9 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		cfg, err := p.configData()
 		if err != nil {
 			return nil, err
+		}
+		if request.Revision != nil && *request.Revision != cfg.Revision {
+			return nil, fmt.Errorf("设置已变更，请刷新后重新检查时段")
 		}
 		if request.Remove {
 			rule.ID, err = deviceID(rule.ID)
@@ -490,7 +530,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "clear":
 		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String","grouped":true,"target_group":"String"},"observe_change":{"id":"String","enabled":true},"observed_sources":{"id":"String","day":"String","filter":"String","page":32,"query":"String"},"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"shared_category_deny_change":{"categories":"String","revision":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String","grouped":true,"target_group":"String"},"observe_change":{"id":"String","enabled":true},"observed_sources":{"id":"String","day":"String","filter":"String","page":32,"query":"String"},"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"shared_category_deny_change":{"categories":"String","revision":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true,"revision":"String"},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
 		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {

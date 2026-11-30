@@ -132,7 +132,7 @@ await submit(form);
 const stored = JSON.parse(calls.pop()[1]);
 assert.equal(stored.mode, "enforce");
 assert.equal(stored.paused, false);
-assert.deepEqual(stored.windows, [{ days: [0,1,2,3,4,5,6], start:"18:30", end:"20:00" }]);
+assert.deepEqual(stored.windows, [{ days: [0,1,2,3,4,5,6], start:"18:30", end:"20:00", action:"open" }]);
 console.log("LuCI mode preservation, retained schedules, inline validation and scheduling passed");
 
 const names = ["online-managed", "online-unmanaged", "offline-managed"];
@@ -294,6 +294,27 @@ assert.deepEqual(JSON.parse(categoryInput).categories, {
     allow: ["education"], deny: ["video"], addresses: ["192.0.2.15"]
 });
 console.log("Device settings preserve the category allowlist and save a separate denylist");
+
+view.overview.schedule_migration = { [existing.id]: [
+    { ...existing.windows[0], action: "allow", allow: ["education"], deny: ["video"] }
+] };
+view.overview.revision = "migration-fixture";
+const migrationForm = view.settingsForm({ ...existing, paused: false, categories: {
+    allow: ["education"], addresses: ["192.0.2.15"]
+}}, { can_enforce: true }, true, () => {});
+const previewMigration = find(migrationForm, node => node.tag === "button" && node.children.includes("预览迁移到时段规则"));
+const priorCalls = calls.length;
+previewMigration.attrs.click({ currentTarget: previewMigration });
+assert.equal(calls.length, priorCalls);
+assert.equal(find(migrationForm, node => node.attrs["aria-label"] === "时段上网方式").value, "allow");
+await submit(migrationForm);
+const [, migratedInput, , migrationRevision] = calls.pop();
+const migrated = JSON.parse(migratedInput);
+assert.deepEqual(migrated.windows, view.overview.schedule_migration[existing.id]);
+assert.deepEqual(migrated.category_addresses, ["192.0.2.15"]);
+assert.equal(migrated.categories, undefined);
+assert.equal(migrationRevision, "migration-fixture");
+console.log("LuCI previews legacy schedules and saves categories inside each device window");
 
 sourceResponse = {
     ok: true, total: 2, page_size: 50,

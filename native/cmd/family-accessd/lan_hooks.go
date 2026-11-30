@@ -13,8 +13,9 @@ const lanHookPriority = -500
 const clearLANRules = "destroy table netdev " + table + "\n"
 
 type lanHooks struct {
-	ports []string
-	mac   string
+	ports     []string
+	mac       string
+	offloaded bool
 }
 
 func softwareLANHooks(iface string) (lanHooks, error) {

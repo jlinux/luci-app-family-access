@@ -150,3 +150,7 @@
     border-bottom-color: currentColor;
     font-weight: 600;
 }
+
+.family-access .fa-slot-lists { display: flex; flex-wrap: wrap; gap: .35rem .85rem; margin-block: .45rem; }
+.family-access .fa-slot-lists[hidden] { display: none; }
+.family-access .fa-slot-lists label { display: inline-flex; align-items: center; }

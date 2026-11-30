@@ -344,4 +344,21 @@ func TestMihomoCategoryRules(t *testing.T) {
 		return source == "127.0.0.3" || (host != "other.example" && host != "sjxydc.com" && host != "changed.sjxydc.com")
 	})
 	t.Log("Shared denial inherited automatically, took priority over a device whitelist, and left record mode unrestricted")
+	devicePolicy.Categories = nil
+	devicePolicy.Windows = []window{
+		{Days: []int{1}, Start: "19:00", End: "20:00", Action: "allow", Allow: []string{"education"}, Deny: []string{categoryID}},
+		{Days: []int{1}, Start: "20:00", End: "21:00", Action: "deny", Deny: []string{categoryID}},
+	}
+	for _, hour := range []int{19, 20} {
+		scheduled = categorySchedule(config{Devices: []policy{devicePolicy}, LocalCategories: withCustom.LocalCategories}, owners,
+			time.Date(2026, 11, 30, hour, 0, 0, 0, time.UTC), nil)
+		if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
+			t.Fatal(err)
+		}
+		checkProxy("per-device window switch", func(source, host string) bool {
+			denied := host == "other.example" || host == "sjxydc.com" || host == "changed.sjxydc.com"
+			return source == "127.0.0.3" || !denied && (hour == 20 || host == "learn.example" || host == "both.example")
+		})
+	}
+	t.Log("Mihomo applied separate allow and deny windows to one device")
 }

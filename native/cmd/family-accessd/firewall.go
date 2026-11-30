@@ -32,11 +32,13 @@ func eligible(iface string) (lanHooks, bool, string) {
 		return lanHooks{}, false, "无法解析流量卸载状态"
 	}
 	accelerated := false
+	offloaded := false
 	for _, entry := range flowtables.Entries {
 		if entry.Flowtable == nil {
 			continue
 		}
 		accelerated = true
+		offloaded = true
 		if entry.Flowtable.Hook != "ingress" || entry.Flowtable.Priority == nil || *entry.Flowtable.Priority <= lanHookPriority {
 			return lanHooks{}, false, "当前流量加速优先级无法安全应用规则"
 		}
@@ -60,6 +62,7 @@ func eligible(iface string) (lanHooks, bool, string) {
 	if err != nil {
 		return lanHooks{}, false, err.Error()
 	}
+	hooks.offloaded = offloaded
 	return hooks, true, ""
 }
 
@@ -114,7 +117,13 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 	denied := map[string]bool{}
 	matched := map[string]bool{}
 	var macs, deny4, deny6, local4, local6 []string
+	var guardMACs, guard4, guard6 []string
 	for _, rule := range cfg.Devices {
+		if cfg.categoryGuard[rule.ID] {
+			if _, err := net.ParseMAC(rule.ID); err == nil {
+				guardMACs = append(guardMACs, rule.ID)
+			}
+		}
 		if !rule.denied(now) {
 			continue
 		}
@@ -125,6 +134,15 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 		}
 	}
 	for ip, owner := range ipOwners {
+		if cfg.categoryGuard[owner] {
+			switch addr, err := netip.ParseAddr(ip); {
+			case err != nil:
+			case addr.Is4():
+				guard4 = append(guard4, addr.String())
+			default:
+				guard6 = append(guard6, addr.String())
+			}
+		}
 		if !denied[owner] {
 			continue
 		}
@@ -138,7 +156,8 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 			matched[owner] = true
 		}
 	}
-	if len(macs)+len(deny4)+len(deny6) == 0 {
+	guard := len(guardMACs)+len(guard4)+len(guard6) != 0
+	if len(macs)+len(deny4)+len(deny6) == 0 && !guard {
 		return clearTable + clearLANRules, []string{}
 	}
 	for _, rule := range cfg.Devices {
@@ -146,7 +165,8 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 			active = append(active, rule.ID)
 		}
 	}
-	if len(hooks) != 0 && len(hooks[0].ports) != 0 {
+	useHooks := len(hooks) != 0 && len(hooks[0].ports) != 0
+	if useHooks && !guard {
 		return hooks[0].render(prefixes, macs, deny4, deny6), active
 	}
 	for _, prefix := range prefixes {
@@ -157,13 +177,19 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 		}
 	}
 	var body strings.Builder
-	fmt.Fprintf(&body, "%s%stable inet %s {\n", clearTable, clearLANRules, table)
+	if useHooks {
+		body.WriteString(hooks[0].render(prefixes, macs, deny4, deny6))
+	} else {
+		body.WriteString(clearTable + clearLANRules)
+	}
+	fmt.Fprintf(&body, "table inet %s {\n", table)
 	body.WriteString(setLine("local4", "ipv4_addr", "flags interval; auto-merge;", local4, false))
 	body.WriteString(setLine("local6", "ipv6_addr", "flags interval; auto-merge;", local6, false))
 	body.WriteString(setLine("macs", "ether_addr", "flags timeout;", macs, true))
 	body.WriteString(setLine("blocked4", "ipv4_addr", "flags timeout;", deny4, true))
 	body.WriteString(setLine("blocked6", "ipv6_addr", "flags timeout;", deny6, true))
-	fmt.Fprintf(&body, ` chain uplink {
+	if !useHooks {
+		fmt.Fprintf(&body, ` chain uplink {
   type filter hook prerouting priority -175; policy accept;
   iifname != %q return
   fib daddr type { local, broadcast, multicast } return
@@ -181,8 +207,25 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
   ip daddr @blocked4 counter drop
   ip6 daddr @blocked6 counter drop
  }
-}
 `, iface, iface)
+	}
+	if guard {
+		body.WriteString(setLine("listed_macs", "ether_addr", "flags timeout;", guardMACs, true))
+		body.WriteString(setLine("listed4", "ipv4_addr", "flags timeout;", guard4, true))
+		body.WriteString(setLine("listed6", "ipv6_addr", "flags timeout;", guard6, true))
+		fmt.Fprintf(&body, ` chain list_forward {
+  type filter hook forward priority -5; policy accept;
+  iifname != %q return
+  oifname "utun" return
+  ip daddr @local4 return
+  ip6 daddr @local6 return
+  ether saddr @listed_macs counter drop
+  ip saddr @listed4 counter drop
+  ip6 saddr @listed6 counter drop
+ }
+`, iface)
+	}
+	body.WriteString("}\n")
 	return body.String(), active
 }
 

@@ -21,26 +21,31 @@ import (
 const maxDevices = 64
 
 type window struct {
-	Days  []int  `json:"days"`
-	Start string `json:"start"`
-	End   string `json:"end"`
+	Days   []int    `json:"days"`
+	Start  string   `json:"start"`
+	End    string   `json:"end"`
+	Action string   `json:"action,omitempty"`
+	Allow  []string `json:"allow,omitempty"`
+	Deny   []string `json:"deny,omitempty"`
 }
 
 type policy struct {
-	ID             string          `json:"id"`
-	Name           string          `json:"name"`
-	Note           string          `json:"note,omitempty"`
-	Mode           string          `json:"mode"`
-	Paused         bool            `json:"paused"`
-	Windows        []window        `json:"windows"`
-	Categories     *categoryPolicy `json:"categories,omitempty"`
-	ObserveSources bool            `json:"observe_sources,omitempty"`
+	ID                string          `json:"id"`
+	Name              string          `json:"name"`
+	Note              string          `json:"note,omitempty"`
+	Mode              string          `json:"mode"`
+	Paused            bool            `json:"paused"`
+	Windows           []window        `json:"windows"`
+	Categories        *categoryPolicy `json:"categories,omitempty"`
+	CategoryAddresses []string        `json:"category_addresses,omitempty"`
+	ObserveSources    bool            `json:"observe_sources,omitempty"`
 }
 
 type config struct {
 	Devices            []policy                 `json:"devices"`
 	LocalCategories    map[string]localCategory `json:"local_categories,omitempty"`
 	SharedCategoryDeny []string                 `json:"shared_category_deny,omitempty"`
+	categoryGuard      map[string]bool
 }
 
 type device struct {
@@ -65,24 +70,26 @@ type day struct {
 }
 
 type health struct {
-	LAN                string   `json:"lan"`
-	Devices            []device `json:"devices"`
-	Updated            string   `json:"updated"`
-	CanEnforce         bool     `json:"can_enforce"`
-	Reason             string   `json:"reason"`
-	DomainSource       bool     `json:"domain_source"`
-	DNSCapture         string   `json:"dns_capture,omitempty"`
-	DNSEvictions       uint64   `json:"dns_cache_evictions,omitempty"`
-	DNSDropped         uint64   `json:"dns_observations_dropped,omitempty"`
-	Accounting         string   `json:"accounting"`
-	Active             []string `json:"active"`
-	Timezone           string   `json:"timezone,omitempty"`
-	HistoryIssue       string   `json:"history_issue,omitempty"`
-	MappingIssue       string   `json:"mapping_issue,omitempty"`
-	Issue              string   `json:"issue,omitempty"`
-	CategoryActive     []string `json:"category_active,omitempty"`
-	CategoryAddress    []string `json:"category_address,omitempty"`
-	CategoryIssue      string   `json:"category_issue,omitempty"`
+	LAN                string                    `json:"lan"`
+	Devices            []device                  `json:"devices"`
+	Updated            string                    `json:"updated"`
+	CanEnforce         bool                      `json:"can_enforce"`
+	Reason             string                    `json:"reason"`
+	DomainSource       bool                      `json:"domain_source"`
+	DNSCapture         string                    `json:"dns_capture,omitempty"`
+	DNSEvictions       uint64                    `json:"dns_cache_evictions,omitempty"`
+	DNSDropped         uint64                    `json:"dns_observations_dropped,omitempty"`
+	Accounting         string                    `json:"accounting"`
+	Active             []string                  `json:"active"`
+	Timezone           string                    `json:"timezone,omitempty"`
+	HistoryIssue       string                    `json:"history_issue,omitempty"`
+	MappingIssue       string                    `json:"mapping_issue,omitempty"`
+	Issue              string                    `json:"issue,omitempty"`
+	CategoryActive     []string                  `json:"category_active,omitempty"`
+	CategoryAddress    []string                  `json:"category_address,omitempty"`
+	CategoryIssue      string                    `json:"category_issue,omitempty"`
+	ScheduleStatus     map[string]activeSchedule `json:"schedule_status,omitempty"`
+	activeWindowLists  map[string]categoryPolicy
 	sharedCategoryDeny map[string][]string
 }
 
@@ -235,6 +242,9 @@ func (rule *policy) validate(local ...map[string]localCategory) error {
 			seen[d] = true
 		}
 	}
+	if rule.hasWindowActions() {
+		return rule.validateWindowActions(local...)
+	}
 	return rule.validateCategories(local...)
 }
 
@@ -242,23 +252,26 @@ func (rule policy) denied(now time.Time) bool {
 	if rule.Mode != "enforce" {
 		return false
 	}
-	if rule.Paused {
-		return true
-	}
+	w := rule.windowAt(now)
+	return rule.Paused || w == nil || w.Action == "block"
+}
+
+func (rule policy) windowAt(now time.Time) *window {
 	today, yesterday := int(now.Weekday()), (int(now.Weekday())+6)%7
 	current := now.Format("15:04")
-	for _, w := range rule.Windows {
+	for i := range rule.Windows {
+		w := &rule.Windows[i]
 		for _, d := range w.Days {
 			if w.Start < w.End {
 				if d == today && current >= w.Start && current < w.End {
-					return false
+					return w
 				}
 			} else if (d == today && current >= w.Start) || (d == yesterday && current < w.End) {
-				return false
+				return w
 			}
 		}
 	}
-	return true
+	return nil
 }
 
 func updatedConfig(cfg config, rule policy, remove bool) (config, error) {

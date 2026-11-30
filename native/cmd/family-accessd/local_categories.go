@@ -177,12 +177,13 @@ type categoryEdit struct {
 }
 
 type categoryImpact struct {
-	Name           string `json:"name"`
-	List           string `json:"list"`
-	Mode           string `json:"mode"`
-	FirstAllowed   bool   `json:"first_allowed,omitempty"`
-	Change         string `json:"change,omitempty"`
-	EmptyWhitelist bool   `json:"empty_whitelist,omitempty"`
+	Window         *window `json:"window,omitempty"`
+	Name           string  `json:"name"`
+	List           string  `json:"list"`
+	Mode           string  `json:"mode"`
+	FirstAllowed   bool    `json:"first_allowed,omitempty"`
+	Change         string  `json:"change,omitempty"`
+	EmptyWhitelist bool    `json:"empty_whitelist,omitempty"`
 }
 
 func (c *localCategory) entries(suffix bool) *[]string {
@@ -321,52 +322,59 @@ func (p paths) editLocalCategory(input io.Reader, save bool) (any, error) {
 	classifier := sourceClassifier{local: cfg.LocalCategories, domains: domains.domains, cache: map[string]sourceClassification{}}
 	matching := classifier.classify(observed).categories
 	for i, rule := range cfg.Devices {
+		mode := rule.Mode
+		if rule.Paused {
+			mode = "pause"
+		}
+		previewWindow := func(w *window, allow, deny []string) {
+			appendImpact := func(category, change string) {
+				list := ""
+				if slices.Contains(deny, category) {
+					list = "deny"
+				} else if slices.Contains(allow, category) {
+					list = "allow"
+				}
+				if list == "" {
+					return
+				}
+				emptyWhitelist := list == "allow" && len(allow) > 0 &&
+					!slices.ContainsFunc(allow, func(id string) bool {
+						return builtInCategory(id) || cfg.LocalCategories[id].domainCount() > 0
+					})
+				if change != "remove" && slices.ContainsFunc(matching, func(id string) bool { return slices.Contains(deny, id) }) {
+					list = "deny"
+				}
+				affected = append(affected, categoryImpact{Window: w, Name: rule.Name, List: list, Mode: mode, FirstAllowed: i == deviceIndex && firstAllowed, Change: change, EmptyWhitelist: emptyWhitelist})
+			}
+			switch {
+			case req.Remove:
+				appendImpact(id, "remove")
+			case req.FromCategory == id:
+				appendImpact(id, "replace")
+			default:
+				if req.FromCategory != "" {
+					appendImpact(req.FromCategory, "remove")
+				}
+				appendImpact(id, "add")
+			}
+		}
+		if rule.hasWindowActions() {
+			for j := range rule.Windows {
+				w := &rule.Windows[j]
+				previewWindow(w, w.Allow, w.Deny)
+			}
+			continue
+		}
 		var allow, deny []string
-		hasWindow := rule.Mode == "enforce" && len(rule.Windows) != 0
-		if hasWindow {
+		if rule.Mode == "enforce" && len(rule.Windows) != 0 {
 			deny = cfg.SharedCategoryDeny
 		}
 		if rule.Categories != nil {
 			allow = rule.Categories.Allow
 			deny = append(slices.Clone(deny), rule.Categories.Deny...)
 		}
-		if len(allow)+len(deny) == 0 {
-			continue
-		}
-		mode := rule.Mode
-		if rule.Paused {
-			mode = "pause"
-		}
-		appendImpact := func(category, change string) {
-			list := ""
-			if slices.Contains(deny, category) {
-				list = "deny"
-			} else if slices.Contains(allow, category) {
-				list = "allow"
-			}
-			if list == "" {
-				return
-			}
-			emptyWhitelist := list == "allow" && len(allow) > 0 &&
-				!slices.ContainsFunc(allow, func(id string) bool {
-					return builtInCategory(id) || cfg.LocalCategories[id].domainCount() > 0
-				})
-			if change != "remove" && slices.ContainsFunc(matching, func(id string) bool { return slices.Contains(deny, id) }) {
-				list = "deny"
-			}
-			affected = append(affected, categoryImpact{rule.Name, list, mode, i == deviceIndex && firstAllowed, change, emptyWhitelist})
-		}
-		switch {
-		case req.Remove:
-			appendImpact(id, "remove")
-		case req.FromCategory == id:
-			appendImpact(id, "replace")
-		default:
-			if req.FromCategory != "" {
-				appendImpact(req.FromCategory, "remove")
-			}
-			appendImpact(id, "add")
-		}
+		previewWindow(nil, allow, deny)
+
 	}
 	if save {
 		if err := p.writeConfig(cfg); err != nil {

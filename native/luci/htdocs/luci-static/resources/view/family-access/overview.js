@@ -17,7 +17,7 @@ const clearMappings = rpc.declare({ object: 'family-access', method: 'mapping_cl
 const subscriptions = rpc.declare({ object: 'family-access', method: 'subscriptions', params: ['page', 'query'] });
 const changeSubscription = rpc.declare({ object: 'family-access', method: 'subscription_change', params: ['id', 'action'] });
 const groupDomain = rpc.declare({ object: 'family-access', method: 'group', params: ['domain', 'group'] });
-const change = rpc.declare({ object: 'family-access', method: 'change', params: ['rule', 'remove'] });
+const change = rpc.declare({ object: 'family-access', method: 'change', params: ['rule', 'remove', 'revision'] });
 const repair = rpc.declare({ object: 'family-access', method: 'repair', params: ['revision', 'index'] });
 const managedFilterKey = 'family-access:managed-only';
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -61,6 +61,11 @@ function pageActions(page, pageCount, total, load) {
     ]);
 }
 
+const scheduleLabels = {
+    block: '禁止上网', allow: '仅白名单可访问', deny: '按黑名单限制', open: '正常上网',
+    outside: '时段外 · 已限制上网', pause: '已暂停上网'
+};
+
 function policyStatus(policy, live) {
     if (!policy)
         return '未纳管';
@@ -68,6 +73,11 @@ function policyStatus(policy, live) {
         return '仅记录';
     if (!live.can_enforce)
         return '执行规则 · 暂停执行';
+    const current = live.schedule_status?.[policy.id];
+    if (current?.issue)
+        return '名单待确认 · 暂时限制上网';
+    if (scheduleLabels[current?.action])
+        return scheduleLabels[current.action];
     if ((live.active || []).includes(policy.id))
         return policy.paused ? '已暂停上网' : '时段外 · 已限制上网';
     return '允许上网 · 时段规则已启用';
@@ -76,6 +86,8 @@ function policyStatus(policy, live) {
 function categoryStatus(policy, live) {
     if (policy.mode === 'record')
         return '分类名单已保存为草稿。';
+    if (live.schedule_status?.[policy.id]?.issue)
+        return live.schedule_status[policy.id].issue;
     if (policy.paused || (live.active || []).includes(policy.id))
         return '当前禁止上网，分类名单待用。';
     if (!live.can_enforce)
@@ -479,8 +491,10 @@ return view.extend({
         const date = dates.includes(requestedDay) ? requestedDay : dates[0];
         const device = (live.devices || []).find(item => item.id === id);
         const policy = (response.policies || []).find(item => item.id === id);
-        const sharedCategories = policy?.mode === 'enforce' && policy.windows?.length && response.shared_category_deny?.length;
-        const hasCategoryRules = Boolean(policy?.categories || sharedCategories);
+        const windowActions = policy?.windows?.some(item => item.action);
+        const sharedCategories = !windowActions && policy?.mode === 'enforce' && policy.windows?.length && response.shared_category_deny?.length;
+        const hasCategoryRules = Boolean(policy?.categories || sharedCategories || policy?.windows?.some(item => item.allow?.length || item.deny?.length));
+        const nextSwitch = live.schedule_status?.[id]?.switch;
         const name = policy?.name || device?.name || id;
         const showingSources = Boolean(policy && tab === 'sources');
         const showingCategories = Boolean(policy && tab === 'category-domains');
@@ -502,7 +516,7 @@ return view.extend({
         datesInput.addEventListener('change', () => this.openDevice(id, datesInput.value, showingSources ? 'sources' : ''));
         const windows = (policy?.windows || []).map(item => E('li', [
             E('span', item.days.length === 7 ? '每天' : item.days.map(day => weekdays[day]).join('、')),
-            E('strong', item.start + '–' + item.end)
+            E('strong', item.start + '–' + item.end + (item.action ? ' · ' + scheduleLabels[item.action] : ''))
         ]));
         const editor = E('div', { class: 'fa-editor' });
         const overview = E('aside', { class: 'fa-sidebar', 'aria-label': '设备概况' }, [
@@ -513,6 +527,7 @@ return view.extend({
                     policy.paused ? '暂停期间禁止通过路由器上网。' : '只在允许时段内通过路由器上网。'),
                 policy?.note ? E('p', { class: 'fa-device-note' }, policy.note) : '',
                 windows.length ? E('ul', { class: 'fa-windows' }, windows) : '',
+                nextSwitch && live.can_enforce ? E('p', { class: 'fa-muted' }, '路由器时钟 · 下次切换 ' + nextSwitch.slice(0, 16).replace('T', ' ')) : '',
                 hasCategoryRules ? E('p', { class: 'fa-muted' }, categoryStatus(policy, live)) : '',
                 hasCategoryRules ? E('button', {
                     type: 'button', class: 'btn cbi-button', click: () => this.showCategorySetup()
@@ -929,6 +944,7 @@ return view.extend({
                 result.from_shared_blacklist ? E('p', '将从原来的共享黑名单分类移除该域名。') : '',
                 result.affected?.length ? E('ul', result.affected.map(item => E('li',
                     item.name + ' · ' + (item.list === 'deny' ? '黑名单' : '白名单') +
+                    (item.window ? ' · ' + item.window.days.map(day => weekdays[day]).join('、') + ' ' + item.window.start + '–' + item.window.end : '') +
                     (item.change === 'remove' ? ' · 移除域名' : item.change === 'replace' ? ' · 更新域名或范围' : '') +
                     (item.mode === 'enforce' ? ' · 允许时段内执行' : ' · 保留设置') +
                     (item.first_allowed ? ' · 首个白名单项目，其他未获允许的来源将被拒绝' : '') +
@@ -995,14 +1011,17 @@ return view.extend({
         ]);
         mode.value = policy.mode === 'record' ? 'record' : policy.paused ? 'pause' : 'schedule';
         const windows = E('div', { class: 'fa-slots' });
+        const migration = this.overview?.schedule_migration?.[policy.id];
+        let windowActions = Boolean(policy.windows?.some(item => item.action) || !policy.windows?.length && !policy.categories);
+        let previewing = false;
         const formError = E('p', { class: 'fa-error', role: 'alert', hidden: '' });
         const guidance = E('p', { class: 'fa-muted' });
         const add = E('button', {
             type: 'button', class: 'btn cbi-button',
-            click: () => addWindow(blankWindow()).focus()
+            click: () => addWindow({ ...blankWindow(), ...(windowActions ? { action: 'open' } : {}) }).focus()
         }, '添加允许时段');
         const schedule = E('div', { class: 'fa-schedule' }, [
-            E('strong', '每周允许时段'), windows, add
+            E('strong', '每周上网时段'), windows, add
         ]);
         const savedCategories = policy.categories || {};
         const definitions = this.overview?.categories || [];
@@ -1018,19 +1037,21 @@ return view.extend({
         });
         const addresses = E('input', {
             class: 'cbi-input-text', name: 'category-addresses',
-            value: (savedCategories.addresses || []).join(', '),
+            value: (policy.category_addresses || savedCategories.addresses || []).join(', '),
             placeholder: '例如 192.0.2.15'
         });
-        const categorySettings = definitions.length ? E('details', { open: policy.categories ? '' : null }, [
-            E('summary', '分类规则'),
+        const legacyLists = E('div', categoryFields.map(({ category, field }) => E('label', [category.name, field])));
+        legacyLists.hidden = windowActions;
+        const categorySettings = definitions.length ? E('details', { open: policy.categories || policy.category_addresses?.length ? '' : null }, [
+            E('summary', '设备名单与地址'),
             E('p', { class: 'fa-muted' }, '分类名单只在允许时段内执行，黑名单优先。配置白名单后，只允许所选分类。'),
-            ...categoryFields.map(({ category, field }) => E('label', [category.name, field])),
+            legacyLists,
             E('p', { class: 'fa-muted' }, [
                 'OpenClash 的分类名单按来源 IP 匹配。按 MAC 纳管时，请先在「',
                 E('a', { href: L.url('admin', 'network', 'dhcp'), target: '_blank', rel: 'noopener noreferrer' }, '网络 → DHCP/DNS'),
                 ' → 静态租约」为该 MAC 保留固定 IP，再填入下方。'
             ]),
-            E('label', ['MAC 纳管设备的固定 IP（可用逗号分隔）', addresses])
+            E('label', ['设备固定 IP（可选，可用逗号分隔）', addresses])
         ]) : '';
         function showError(message) {
             formError.textContent = message;
@@ -1043,12 +1064,43 @@ return view.extend({
                 const field = E('input', { type: 'checkbox', checked: value.days.includes(day) ? '' : null });
                 return { day, field, label: E('label', [field, label]) };
             });
+            const action = E('select', { class: 'cbi-input-select', 'aria-label': '时段上网方式' },
+                ['open', 'allow', 'deny', 'block'].map(key => E('option', { value: key }, scheduleLabels[key])));
+            action.value = value.action || 'open';
+            const picks = definitions.map(category => {
+                const allow = E('input', { type: 'checkbox', checked: value.allow?.includes(category.id) ? '' : null });
+                const deny = E('input', { type: 'checkbox', checked: value.deny?.includes(category.id) ? '' : null });
+                return { category, allow, deny };
+            });
+            const renderPicks = (list, title) => E('fieldset', { class: 'fa-slot-lists' }, [
+                E('legend', title),
+                ...picks.map(item => E('label', [item[list], ' ', item.category.name]))
+            ]);
+            const allowList = renderPicks('allow', '白名单');
+            const denyList = renderPicks('deny', '黑名单');
+            const updateLists = () => {
+                allowList.hidden = action.value !== 'allow';
+                denyList.hidden = action.value !== 'allow' && action.value !== 'deny';
+            };
+            action.addEventListener('change', updateLists);
+            updateLists();
             const row = E('fieldset', { class: 'fa-slot' }, [
                 E('div', { class: 'fa-times' }, [E('label', ['开始', start]), E('label', ['结束', end])]),
-                E('div', { class: 'fa-days', role: 'group', 'aria-label': '允许上网的星期' }, days.map(item => item.label)),
+                E('div', { class: 'fa-days', role: 'group', 'aria-label': '时段适用的星期' }, days.map(item => item.label)),
+                ...(windowActions ? [E('label', ['时段上网方式', action]), allowList, denyList] : []),
                 E('button', { type: 'button', class: 'btn cbi-button', click: () => row.remove() }, '删除时段')
             ]);
-            row.readWindow = () => ({ start: start.value, end: end.value, days: days.filter(day => day.field.checked).map(day => day.day) });
+            row.readWindow = () => {
+                const draft = { start: start.value, end: end.value, days: days.filter(day => day.field.checked).map(day => day.day) };
+                if (windowActions) {
+                    draft.action = action.value;
+                    if (action.value === 'allow')
+                        draft.allow = picks.filter(item => item.allow.checked).map(item => item.category.id);
+                    if (action.value === 'allow' || action.value === 'deny')
+                        draft.deny = picks.filter(item => item.deny.checked).map(item => item.category.id);
+                }
+                return draft;
+            };
             windows.appendChild(row);
             return start;
         }
@@ -1057,10 +1109,10 @@ return view.extend({
             addWindow(value);
 
         function updateMode() {
-            schedule.hidden = mode.value !== 'schedule';
+            schedule.hidden = mode.value !== 'schedule' && !previewing;
             guidance.textContent = {
                 record: '记录访问和流量。保存的时段和分类名单供以后使用。',
-                schedule: '至少添加一个允许时段。时段内检查分类名单，其余时间禁止上网。',
+                schedule: '给每个时段选择上网方式。时段外禁止上网，名单无法确认时暂时限制这台设备。',
                 pause: '暂停后限制设备通过路由器上网，已保存的时段和分类名单会保留。'
             }[mode.value];
             showError('');
@@ -1072,8 +1124,8 @@ return view.extend({
             showError('');
             const collecting = mode.value === 'record';
             const scheduled = mode.value === 'schedule';
-            const draftWindows = scheduled ? Array.from(windows.children, row => row.readWindow()) : saved;
-            if (!remove && scheduled) {
+            const draftWindows = scheduled || previewing ? Array.from(windows.children, row => row.readWindow()) : saved;
+            if (!remove && (scheduled || previewing)) {
                 if (!draftWindows.length) {
                     showError('请先添加一个允许时段。');
                     add.focus();
@@ -1090,7 +1142,9 @@ return view.extend({
                 id: id.value.trim(), name: name.value.trim(), note: note.value.trim(), mode: collecting ? 'record' : 'enforce',
                 paused: mode.value === 'pause', windows: draftWindows
             };
-            if (categoryFields.length) {
+            if (windowActions) {
+                draft.category_addresses = addresses.value.split(/[，,\s]+/).filter(Boolean);
+            } else if (categoryFields.length) {
                 const chosen = action => categoryFields.filter(item => item.field.value === action).map(item => item.category.id);
                 draft.categories = {
                     allow: chosen('allow'), deny: chosen('deny'),
@@ -1100,7 +1154,7 @@ return view.extend({
                 draft.categories = policy.categories;
             }
             try {
-                const result = await change(JSON.stringify(remove ? policy : draft), remove);
+                const result = await change(JSON.stringify(remove ? policy : draft), remove, this.overview?.revision);
                 if (!result.ok)
                     throw new Error(result.error || '保存失败');
                 close();
@@ -1109,6 +1163,17 @@ return view.extend({
                 showError(error.message);
             }
         };
+        const convert = migration?.length ? E('button', { type: 'button', class: 'btn cbi-button', click: event => {
+            windowActions = true;
+            previewing = true;
+            legacyLists.hidden = true;
+            event.currentTarget.hidden = true;
+            windows.replaceChildren();
+            for (const value of migration)
+                addWindow(value);
+            updateMode();
+            guidance.textContent = '正在预览旧配置迁移。保存后按当前设备的各时段执行，旧共享黑名单以分类选择带入。重叠时段请先修正。';
+        } }, '预览迁移到时段规则') : '';
         return E('form', { class: 'family-access fa-settings', submit: event => {
             event.preventDefault();
             return save(false);
@@ -1118,7 +1183,7 @@ return view.extend({
             E('label', ['设备备注（可选）', note]),
             E('label', ['上网方式', mode]),
             disableEnforcement ? E('p', { class: 'fa-muted' }, live.reason || '规则执行暂不可用。') : '',
-            guidance, schedule, categorySettings, formError,
+            guidance, convert, schedule, categorySettings, formError,
             E('div', { class: 'fa-form-actions' }, [
                 E('button', { type: 'submit', class: 'btn cbi-button cbi-button-positive' }, '保存'),
                 E('button', { type: 'button', class: 'btn cbi-button', click: close }, '取消'),
