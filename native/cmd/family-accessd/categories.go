@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"net/netip"
 	"slices"
 	"strings"
@@ -73,16 +72,27 @@ func (r *policy) validateCategories() error {
 	return nil
 }
 
-func categoryGeoRules(ids []string) []string {
+func categoryGeoRules(ids []string, available map[string][]string) ([]string, []string) {
 	var rules []string
+	var missing []string
 	for _, category := range trafficCategories {
 		if slices.Contains(ids, category.ID) {
 			for _, service := range category.Services {
-				rules = append(rules, "GEOSITE,"+service)
+				if available == nil {
+					rules = append(rules, "GEOSITE,"+service)
+				} else if operands := available[service]; len(operands) > 0 {
+					rules = append(rules, operands...)
+				} else {
+					missing = append(missing, service)
+				}
+				// The app also serves assets from a domain absent from the GeoSite group.
+				if service == "bilibili" {
+					rules = append(rules, "DOMAIN-SUFFIX,bilistatic.cn")
+				}
 			}
 		}
 	}
-	return rules
+	return rules, missing
 }
 
 func logicalRule(op string, operands []string) string {
@@ -100,7 +110,12 @@ func anyRule(rules []string) string {
 	return logicalRule("OR", rules)
 }
 
-func renderCategoryRules(settings categoryPolicy) []string {
+func renderCategoryRules(settings categoryPolicy, available map[string][]string) ([]string, []string) {
+	deny, missingDeny := categoryGeoRules(settings.Deny, available)
+	allow, missingAllow := categoryGeoRules(settings.Allow, available)
+	if missing := append(missingDeny, missingAllow...); len(missing) != 0 {
+		return nil, missing
+	}
 	sources := make([]string, 0, len(settings.Addresses))
 	for _, value := range settings.Addresses {
 		addr := netip.MustParseAddr(value)
@@ -109,43 +124,13 @@ func renderCategoryRules(settings categoryPolicy) []string {
 	matchSource := anyRule(sources)
 	var rules []string
 	if len(settings.Deny) > 0 {
-		rules = append(rules, logicalRule("AND", []string{matchSource, anyRule(categoryGeoRules(settings.Deny))})+",REJECT")
+		rules = append(rules, logicalRule("AND", []string{matchSource, anyRule(deny)}))
 	}
 	if len(settings.Allow) > 0 {
-		matchAllow := anyRule(categoryGeoRules(settings.Allow))
-		rules = append(rules, logicalRule("AND", []string{matchSource, logicalRule("NOT", []string{matchAllow})})+",REJECT")
+		matchAllow := anyRule(allow)
+		rules = append(rules, logicalRule("AND", []string{matchSource, logicalRule("NOT", []string{matchAllow})}))
 	}
-	return rules
-}
-
-func (p paths) exportCategoryRules(input io.Reader) (any, error) {
-	var request struct {
-		ID string `json:"id"`
-	}
-	if err := decodeInput(input, &request); err != nil {
-		return nil, err
-	}
-	id, err := deviceID(request.ID)
-	if err != nil {
-		return nil, err
-	}
-	cfg, err := p.configData()
-	if err != nil {
-		return nil, err
-	}
-	for _, rule := range cfg.Devices {
-		if rule.ID != id || rule.Categories == nil {
-			continue
-		}
-		rules := renderCategoryRules(*rule.Categories)
-		for i, rule := range rules {
-			rules[i] = "  - '" + rule + "'"
-		}
-		return map[string]any{
-			"ok": true, "yaml": "rules:\n" + strings.Join(rules, "\n") + "\n", "whitelist": len(rule.Categories.Allow) > 0,
-		}, nil
-	}
-	return nil, fmt.Errorf("请先保存设备的分类规则")
+	return rules, nil
 }
 
 func categoryNames(services []string) []string {

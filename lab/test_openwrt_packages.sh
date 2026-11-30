@@ -62,7 +62,8 @@ ubus call family-access status | jsonfilter -e "@.policies[0].mode" | grep -x re
 test -s /etc/family-access/settings.json
 category_rule="{\"rule\":\"{\\\"id\\\":\\\"192.0.2.15\\\",\\\"name\\\":\\\"category-fixture\\\",\\\"mode\\\":\\\"record\\\",\\\"categories\\\":{\\\"allow\\\":[\\\"education\\\"],\\\"deny\\\":[\\\"games\\\"]}}\"}"
 ubus call family-access change "$category_rule" | jsonfilter -e "@.ok" | grep -x true
-ubus call family-access category_rules "{\"id\":\"192.0.2.15\"}" | jsonfilter -e "@.yaml" | grep -F "SRC-IP-CIDR,192.0.2.15/32"
+ubus call family-access status | jsonfilter -e "@.policies[1].categories.deny[0]" | grep -x games
+test -x /usr/libexec/family-access-openclash
 if nft list table inet family_access >/dev/null 2>&1; then
     exit 1
 fi

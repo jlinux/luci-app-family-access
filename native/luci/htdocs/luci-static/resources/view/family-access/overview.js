@@ -5,7 +5,6 @@
 
 const status = rpc.declare({ object: 'family-access', method: 'status' });
 const targets = rpc.declare({ object: 'family-access', method: 'targets', params: ['id', 'day', 'page', 'query'] });
-const exportCategoryRules = rpc.declare({ object: 'family-access', method: 'category_rules', params: ['id'] });
 const mappings = rpc.declare({ object: 'family-access', method: 'mappings', params: ['page', 'query'] });
 const exportMappings = rpc.declare({ object: 'family-access', method: 'mapping_export', params: ['after'] });
 const clearMappings = rpc.declare({ object: 'family-access', method: 'mapping_clear' });
@@ -60,12 +59,28 @@ function policyStatus(policy, live) {
     if (!policy)
         return '未纳管';
     if (policy.mode === 'record')
-        return '仅记录 · 时段不生效';
+        return '仅记录';
     if (!live.can_enforce)
         return '执行规则 · 暂停执行';
     if ((live.active || []).includes(policy.id))
         return policy.paused ? '已暂停上网' : '时段外 · 已限制上网';
     return '允许上网 · 时段规则已启用';
+}
+
+function categoryStatus(policy, live) {
+    if (policy.mode === 'record')
+        return '分类名单已保存为草稿。';
+    if (policy.paused || (live.active || []).includes(policy.id))
+        return '当前禁止上网，分类名单待用。';
+    if (!live.can_enforce)
+        return '时段暂停执行，分类名单待用。';
+    const active = (live.category_active || []).includes(policy.id);
+    const addressIssue = (live.category_address || []).includes(policy.id);
+    if (active)
+        return live.category_issue || (addressIssue ? '分类名单已对匹配的固定 IP 生效，请核对其余地址。' : '分类名单已生效。');
+    if (addressIssue)
+        return '当前设备地址与名单中的固定 IP 不匹配。';
+    return live.category_issue || '等待分类名单同步。';
 }
 
 return view.extend({
@@ -472,14 +487,15 @@ return view.extend({
         const overview = E('aside', { class: 'fa-sidebar', 'aria-label': '设备概况' }, [
             section('管理配置', [
                 E('p', { class: 'fa-mode-caption' }, !policy ? '此设备未纳管。' :
-                    policy.mode === 'record' ? '记录访问和流量，保存的时段暂不执行。' :
+                    policy.mode === 'record' ? '记录访问和流量。时段和分类名单保留为草稿。' :
                     !live.can_enforce ? live.reason :
                     policy.paused ? '暂停期间禁止通过路由器上网。' : '只在允许时段内通过路由器上网。'),
                 policy?.note ? E('p', { class: 'fa-device-note' }, policy.note) : '',
                 windows.length ? E('ul', { class: 'fa-windows' }, windows) : '',
+                policy?.categories ? E('p', { class: 'fa-muted' }, categoryStatus(policy, live)) : '',
                 policy?.categories ? E('button', {
-                    type: 'button', class: 'btn cbi-button', click: () => this.showCategoryRules(id)
-                }, '导出分类规则') : '',
+                    type: 'button', class: 'btn cbi-button', click: () => this.showCategorySetup()
+                }, 'OpenClash 接入说明') : '',
                 E('button', {
                     type: 'button', class: 'btn cbi-button cbi-button-action',
                     click: () => {
@@ -644,24 +660,17 @@ return view.extend({
         ui.showModal('设备设置', [this.settingsForm(policy, live, false, () => ui.hideModal())]);
     },
 
-    async showCategoryRules(id) {
-        try {
-            const result = await exportCategoryRules(id);
-            if (!result.ok)
-                throw new Error(result.error || '导出失败');
-            ui.showModal('分类规则 · OpenClash', [
-                E('p', '把规则项合并到 OpenClash 的顶部自定义规则。已导入的规则由 OpenClash 执行，更新或撤销时也在 OpenClash 操作。'),
-                E('p', { class: 'alert-message warning' }, '分类规则只覆盖 OpenClash 接管的连接。大陆 IP 绕过、直连例外或未接管的 IPv6 可能使部分视频、游戏等连接绕过名单。'),
-                result.whitelist ? E('p', { class: 'alert-message warning' },
-                    '白名单会拒绝 OpenClash 接管的其他分类。应用登录、消息推送和系统更新可能受到影响。') : '',
-                E('textarea', { class: 'cbi-input-text', readonly: '', rows: '8', 'aria-label': '可复制的分类规则' }, result.yaml),
-                E('div', { class: 'right cbi-page-actions' }, [
-                    E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '关闭')
-                ])
-            ]);
-        } catch (error) {
-            ui.addNotification(null, E('p', error.message), 'error');
-        }
+    showCategorySetup() {
+        ui.showModal('OpenClash 分类名单接入', [
+            E('p', '在 OpenClash 的自定义覆写脚本中加入下面一行，然后应用 OpenClash 配置。此后插件会在允许时段内自动更新分类名单。'),
+            E('textarea', { class: 'cbi-input-text', readonly: '', rows: '3', 'aria-label': 'OpenClash 覆写命令' },
+                '[ ! -x /usr/libexec/family-access-openclash ] || /usr/libexec/family-access-openclash "$1"'),
+            E('p', '如果曾手动导入设备的分类规则，请在 OpenClash 删除那些规则。'),
+            E('p', { class: 'alert-message warning' }, '分类规则只覆盖 OpenClash 接管的连接。已验证的 OpenClash TUN 配置可在允许时段内接管受管设备的大陆 IPv4 流量。其他直连例外和未接管的 IPv6 仍会绕过。白名单可能影响应用登录、消息推送和系统更新。'),
+            E('div', { class: 'right cbi-page-actions' }, [
+                E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '关闭')
+            ])
+        ]);
     },
 
     settingsForm(policy, live, enrolled, close) {
@@ -704,7 +713,7 @@ return view.extend({
         });
         const categorySettings = definitions.length ? E('details', { open: policy.categories ? '' : null }, [
             E('summary', '分类规则'),
-            E('p', { class: 'fa-muted' }, '白名单有选项时仅允许所选分类，黑名单优先。保存后可导出到 OpenClash。'),
+            E('p', { class: 'fa-muted' }, '分类名单只在允许时段内执行，黑名单优先。配置白名单后，只允许所选分类。'),
             ...categoryFields.map(({ category, field }) => E('label', [category.name, field])),
             E('p', { class: 'fa-muted' }, [
                 'OpenClash 的分类名单按来源 IP 匹配。按 MAC 纳管时，请先在「',
@@ -740,9 +749,9 @@ return view.extend({
         function updateMode() {
             schedule.hidden = mode.value !== 'schedule';
             guidance.textContent = {
-                record: '记录访问和流量。已保存的时段供以后使用。',
-                schedule: '至少添加一个允许时段。其余时间禁止通过路由器上网。',
-                pause: '暂停后立即限制设备通过路由器上网，已保存的时段会保留。'
+                record: '记录访问和流量。保存的时段和分类名单供以后使用。',
+                schedule: '至少添加一个允许时段。时段内检查分类名单，其余时间禁止上网。',
+                pause: '暂停后限制设备通过路由器上网，已保存的时段和分类名单会保留。'
             }[mode.value];
             showError('');
         }

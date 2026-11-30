@@ -17,7 +17,18 @@ import (
 	"time"
 )
 
-func TestCategoryMatchAndExport(t *testing.T) {
+const categoryFixtureConfig = `rule-providers:
+  family-access-schedule:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./family-access-category-rules.yaml
+rules:
+  - RULE-SET,family-access-schedule,REJECT
+  - MATCH,DIRECT
+`
+
+func TestCategoryMatchAndRender(t *testing.T) {
 	p := testPaths(t)
 	rule := policy{ID: "192.0.2.15", Name: "Fixture", Mode: "record", Categories: &categoryPolicy{
 		Allow: []string{"education"}, Deny: []string{"games"},
@@ -25,14 +36,8 @@ func TestCategoryMatchAndExport(t *testing.T) {
 	if err := rule.validate(); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeJSON(p.config, config{Devices: []policy{rule}}, true); err != nil {
-		t.Fatal(err)
-	}
-	reply, err := p.applyCall("category_rules", strings.NewReader("{\"id\":\"192.0.2.15\"}"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	yaml := reply.(map[string]any)["yaml"].(string)
+	rendered, _ := renderCategoryRules(*rule.Categories, nil)
+	yaml := string(categoryPayload(rendered))
 	if !strings.Contains(yaml, "SRC-IP-CIDR,192.0.2.15/32") ||
 		!strings.Contains(yaml, "GEOSITE,category-games") || !strings.Contains(yaml, "NOT,") ||
 		strings.Index(yaml, "category-games") > strings.Index(yaml, "NOT,") {
@@ -105,8 +110,11 @@ func TestMihomoCategoryRules(t *testing.T) {
 		}
 		settings := categoryPolicy{Allow: []string{"video", "education", "app-store"}, Deny: []string{"games"},
 			Addresses: []string{"192.0.2.15", "2001:db8::15"}}
-		config := "mode: rule\ngeodata-mode: true\nrules:\n  - '" +
-			strings.Join(renderCategoryRules(settings), "'\n  - '") + "'\n  - 'MATCH,DIRECT'\n"
+		config := "mode: rule\ngeodata-mode: true\n" + categoryFixtureConfig
+		rendered, _ := renderCategoryRules(settings, nil)
+		if err := os.WriteFile(filepath.Join(dir, categoryProviderFile), categoryPayload(rendered), 0600); err != nil {
+			t.Fatal(err)
+		}
 		path := filepath.Join(dir, "upstream.yaml")
 		if err := os.WriteFile(path, []byte(config), 0600); err != nil {
 			t.Fatal(err)
@@ -118,12 +126,19 @@ func TestMihomoCategoryRules(t *testing.T) {
 		}
 		t.Log("Mihomo parsed all selected groups in the full public GeoSite data")
 	}
-	settings := categoryPolicy{Allow: []string{"education"}, Deny: []string{"games"},
+	settings := categoryPolicy{Allow: []string{"education"}, Deny: []string{"games", "video"},
 		Addresses: []string{"127.0.0.2"}}
-	domains := []string{"learn.example", "both.example", "games.example", "other.example"}
+	domains := []string{"learn.example", "both.example", "games.example", "other.example", "www.bilibili.com", "i2.bilistatic.cn"}
 	full := func(host string) []byte { return bytesField(numField(nil, 1, 3), 2, []byte(host)) }
 	sites := groupField(nil, "cn", full("unused.example"))
 	sites = groupField(sites, "category-games", full("games.example"), full("both.example"))
+	for _, name := range trafficCategories[0].Services {
+		host := name + ".example"
+		if name == "bilibili" {
+			host = "www.bilibili.com"
+		}
+		sites = groupField(sites, name, full(host))
+	}
 	for _, name := range trafficCategories[2].Services {
 		sites = groupField(sites, name, full("learn.example"), full("both.example"))
 	}
@@ -141,11 +156,21 @@ func TestMihomoCategoryRules(t *testing.T) {
 	}
 	port := proxyListener.Addr().(*net.TCPAddr).Port
 	proxyListener.Close()
-	settingsYAML := fmt.Sprintf("mixed-port: %d\nbind-address: 127.0.0.1\nmode: rule\ngeodata-mode: true\nallow-lan: true\nhosts:\n", port)
+	controllerListener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	controllerAddress := controllerListener.Addr().(*net.TCPAddr)
+	controllerListener.Close()
+	controller := clashController{port: fmt.Sprint(controllerAddress.Port)}
+	settingsYAML := fmt.Sprintf("mixed-port: %d\nexternal-controller: %s\nbind-address: 127.0.0.1\nmode: rule\ngeodata-mode: true\nallow-lan: true\nhosts:\n", port, controllerAddress)
 	for _, host := range domains {
 		settingsYAML += "  " + host + ": 127.0.0.1\n"
 	}
-	settingsYAML += "rules:\n  - '" + strings.Join(renderCategoryRules(settings), "'\n  - '") + "'\n  - 'MATCH,DIRECT'\n"
+	settingsYAML += categoryFixtureConfig
+	if err := os.WriteFile(filepath.Join(dir, categoryProviderFile), categoryPayload(nil), 0600); err != nil {
+		t.Fatal(err)
+	}
 	path := filepath.Join(dir, "fixture.yaml")
 	if err := os.WriteFile(path, []byte(settingsYAML), 0600); err != nil {
 		t.Fatal(err)
@@ -179,23 +204,72 @@ func TestMihomoCategoryRules(t *testing.T) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	for _, source := range []string{"127.0.0.2", "127.0.0.3"} {
-		dialer := &net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(source)}}
-		client := &http.Client{Timeout: 2 * time.Second,
-			Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DialContext: dialer.DialContext, DisableKeepAlives: true}}
-		for _, host := range domains {
-			res, err := client.Get("http://" + host + ":" + u.Port() + "/")
-			got := false
-			if err == nil {
-				content, _ := io.ReadAll(res.Body)
-				res.Body.Close()
-				got = res.StatusCode == http.StatusOK && strings.Contains(string(content), "fixture reached")
-			}
-			want := source == "127.0.0.3" || host == "learn.example"
-			if got != want {
-				t.Errorf("%s accessing %s: reached=%v, want %v, error %v", source, host, got, want, err)
+	checkProxy := func(name string, blocked, whitelist bool) {
+		t.Helper()
+		for _, source := range []string{"127.0.0.2", "127.0.0.3"} {
+			dialer := &net.Dialer{LocalAddr: &net.TCPAddr{IP: net.ParseIP(source)}}
+			client := &http.Client{Timeout: 2 * time.Second,
+				Transport: &http.Transport{Proxy: http.ProxyURL(proxy), DialContext: dialer.DialContext, DisableKeepAlives: true}}
+			for _, host := range domains {
+				res, err := client.Get("http://" + host + ":" + u.Port() + "/")
+				got := false
+				if err == nil {
+					content, _ := io.ReadAll(res.Body)
+					res.Body.Close()
+					got = res.StatusCode == http.StatusOK && strings.Contains(string(content), "fixture reached")
+				}
+				denied := host == "both.example" || host == "games.example" || host == "www.bilibili.com" || host == "i2.bilistatic.cn"
+				want := !blocked || source == "127.0.0.3" || (!denied && (!whitelist || host == "learn.example"))
+				if got != want {
+					t.Errorf("%s: %s accessing %s: reached=%v, want %v, error %v", name, source, host, got, want, err)
+				}
 			}
 		}
 	}
-	t.Log("Mihomo enforced source-scoped allowlist, deny precedence and unmanaged access")
+	devicePolicy := policy{ID: "02:00:00:00:00:15", Mode: "enforce", Categories: &settings,
+		Windows: []window{{Days: []int{1}, Start: "19:00", End: "21:00"}}}
+	owners := map[string]string{"127.0.0.2": devicePolicy.ID}
+	providerPaths := paths{runtime: dir}
+	enforcer := categoryEnforcer{}
+	for _, phase := range []struct {
+		name, mode string
+		hour       int
+		paused     bool
+		blocked    bool
+	}{
+		{"before window", "enforce", 18, false, false},
+		{"inside window", "enforce", 19, false, true},
+		{"end boundary", "enforce", 21, false, false},
+		{"next allowed window", "enforce", 20, false, true},
+		{"back to record", "record", 20, false, false},
+		{"resumed schedule", "enforce", 20, false, true},
+		{"paused", "enforce", 20, true, false},
+	} {
+		devicePolicy.Mode, devicePolicy.Paused = phase.mode, phase.paused
+		now := time.Date(2026, time.November, 30, phase.hour, 0, 0, 0, time.UTC)
+		scheduled := categorySchedule(config{Devices: []policy{devicePolicy}}, owners, now, nil)
+		_, firewall := renderRules("br-lan", nil, owners, config{Devices: []policy{devicePolicy}}, now)
+		wantFirewall := phase.mode == "enforce" && !phase.blocked
+		if (len(firewall) > 0) != wantFirewall {
+			t.Fatalf("%s: firewall blocked %v, want %v", phase.name, firewall, wantFirewall)
+		}
+		if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
+			t.Fatal(phase.name, err)
+		}
+		checkProxy(phase.name, phase.blocked, true)
+	}
+	devicePolicy.Mode, devicePolicy.Paused = "enforce", false
+	now := time.Date(2026, time.November, 30, 20, 0, 0, 0, time.UTC)
+	settings.Allow = nil
+	scheduledDenyOnly := categorySchedule(config{Devices: []policy{devicePolicy}}, owners, now, nil)
+	if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduledDenyOnly.rules), len(scheduledDenyOnly.rules)); err != nil {
+		t.Fatal(err)
+	}
+	checkProxy("blacklist without whitelist", true, false)
+	t.Log("The blacklist alone rejects the Bilibili site and static asset host while allowing unrelated traffic")
+	scheduled := categorySchedule(config{Devices: []policy{devicePolicy}}, nil, now, nil)
+	if len(scheduled.rules) != 0 || len(scheduled.addressIssue) != 1 {
+		t.Fatalf("unverified source produced rules: %+v", scheduled)
+	}
+	t.Log("Mihomo updated source-scoped rules at schedule boundaries, on pause and on returning to record mode")
 }

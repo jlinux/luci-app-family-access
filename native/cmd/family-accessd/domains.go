@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -241,4 +242,34 @@ func (c clashController) currentDomains(owners map[string]string) (map[flowTuple
 	}
 	values, err := readConnectionDomains(io.LimitReader(response.Body, 8<<20), owners)
 	return values, err == nil
+}
+
+func (c clashController) request(ctx context.Context, method, path string, out any) error {
+	if c.port == "" {
+		return fmt.Errorf("无法连接 OpenClash 控制器")
+	}
+	request, err := http.NewRequestWithContext(ctx, method, "http://127.0.0.1:"+c.port+path, nil)
+	if err != nil {
+		return fmt.Errorf("无法创建 OpenClash 控制器请求")
+	}
+	if c.secret != "" {
+		request.Header.Set("Authorization", "Bearer "+c.secret)
+	}
+	response, err := controllerClient.Do(request)
+	if err != nil {
+		return fmt.Errorf("无法连接 OpenClash 控制器")
+	}
+	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotFound && method == http.MethodDelete {
+		return nil // The connection may have closed since the snapshot.
+	}
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("OpenClash 控制器返回 HTTP %d", response.StatusCode)
+	}
+	if out != nil {
+		if err := json.NewDecoder(io.LimitReader(response.Body, 8<<20)).Decode(out); err != nil {
+			return fmt.Errorf("无法解析 OpenClash 控制器响应")
+		}
+	}
+	return nil
 }

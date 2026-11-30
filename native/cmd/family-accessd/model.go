@@ -61,21 +61,24 @@ type day struct {
 }
 
 type health struct {
-	LAN          string   `json:"lan"`
-	Devices      []device `json:"devices"`
-	Updated      string   `json:"updated"`
-	CanEnforce   bool     `json:"can_enforce"`
-	Reason       string   `json:"reason"`
-	DomainSource bool     `json:"domain_source"`
-	DNSCapture   string   `json:"dns_capture,omitempty"`
-	DNSEvictions uint64   `json:"dns_cache_evictions,omitempty"`
-	DNSDropped   uint64   `json:"dns_observations_dropped,omitempty"`
-	Accounting   string   `json:"accounting"`
-	Active       []string `json:"active"`
-	Timezone     string   `json:"timezone,omitempty"`
-	HistoryIssue string   `json:"history_issue,omitempty"`
-	MappingIssue string   `json:"mapping_issue,omitempty"`
-	Issue        string   `json:"issue,omitempty"`
+	LAN             string   `json:"lan"`
+	Devices         []device `json:"devices"`
+	Updated         string   `json:"updated"`
+	CanEnforce      bool     `json:"can_enforce"`
+	Reason          string   `json:"reason"`
+	DomainSource    bool     `json:"domain_source"`
+	DNSCapture      string   `json:"dns_capture,omitempty"`
+	DNSEvictions    uint64   `json:"dns_cache_evictions,omitempty"`
+	DNSDropped      uint64   `json:"dns_observations_dropped,omitempty"`
+	Accounting      string   `json:"accounting"`
+	Active          []string `json:"active"`
+	Timezone        string   `json:"timezone,omitempty"`
+	HistoryIssue    string   `json:"history_issue,omitempty"`
+	MappingIssue    string   `json:"mapping_issue,omitempty"`
+	Issue           string   `json:"issue,omitempty"`
+	CategoryActive  []string `json:"category_active,omitempty"`
+	CategoryAddress []string `json:"category_address,omitempty"`
+	CategoryIssue   string   `json:"category_issue,omitempty"`
 }
 
 type paths struct {
@@ -110,6 +113,10 @@ func readJSON(path string, value any) error {
 }
 
 func writeJSON(path string, value any, durable bool) error {
+	return writeAtomic(path, durable, func(w io.Writer) error { return json.NewEncoder(w).Encode(value) })
+}
+
+func writeAtomic(path string, durable bool, write func(io.Writer) error) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
@@ -119,7 +126,7 @@ func writeJSON(path string, value any, durable bool) error {
 	}
 	defer os.Remove(temp.Name())
 	defer temp.Close()
-	if err := json.NewEncoder(temp).Encode(value); err != nil {
+	if err := write(temp); err != nil {
 		return err
 	}
 	if durable {

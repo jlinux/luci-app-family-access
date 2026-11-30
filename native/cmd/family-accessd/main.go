@@ -20,6 +20,9 @@ const pollInterval = 4 * time.Second
 const metricsInterval = 12 * time.Second
 
 type sampler struct {
+	categories        categoryEnforcer
+	categoryGeo       categoryGeoSite
+	blocked           []string
 	controller        clashController
 	controllerChecked time.Time
 	domainSource      bool
@@ -169,34 +172,43 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 		status.DNSEvictions, status.DNSDropped = s.dns.evictions, s.dns.dropped
 		s.dns.mu.Unlock()
 	}
-	if status.CanEnforce && slices.ContainsFunc(cfg.Devices, func(rule policy) bool { return rule.Mode == "enforce" }) {
-		batch, active := renderRules(iface, prefixes, owners, cfg.config, now, hooks)
-		if len(active) > 0 || *hasRules {
-			if err := applyRules(batch); err != nil {
-				status.Issue = "规则更新失败，正在撤回"
-				status.CanEnforce = false
-				status.Reason = status.Issue
-				*hasRules = true
-			} else {
-				*hasRules = len(active) > 0
-				status.Active = active
+	scheduled := scheduledCategories{}
+	firstBatch := cfg.config
+	held := false
+	if status.CanEnforce {
+		scheduled = categorySchedule(cfg.config, owners, now, func() map[string][]string {
+			return s.categoryGeo.rules(p, openClashGeoSite)
+		})
+		// Keep a device blocked until its category rules are updated when it enters a window.
+		for i, rule := range cfg.Devices {
+			if slices.Contains(s.blocked, rule.ID) && slices.Contains(scheduled.active, rule.ID) {
+				if !held {
+					firstBatch.Devices = slices.Clone(cfg.Devices)
+					held = true
+				}
+				firstBatch.Devices[i].Paused = true
 			}
 		}
 	}
-	if *hasRules && !status.CanEnforce {
-		if err := clearRules(); err != nil {
-			status.Issue = "规则撤回失败，内核计时器将自动过期"
-		} else {
-			*hasRules = false
+	applyTimeRules(firstBatch, iface, prefixes, owners, now, hooks, &status, hasRules)
+	if !status.CanEnforce {
+		scheduled = scheduledCategories{}
+	}
+	status.CategoryAddress = scheduled.addressIssue
+	status.CategoryActive, err = s.categories.sync(p, scheduled, now)
+	if err != nil {
+		status.CategoryIssue = err.Error()
+	}
+	if held && status.CanEnforce {
+		applyTimeRules(cfg.config, iface, prefixes, owners, now, hooks, &status, hasRules)
+		if !status.CanEnforce {
+			status.CategoryActive, status.CategoryAddress = nil, nil
+			if _, err := s.categories.sync(p, scheduledCategories{}, now); err != nil {
+				status.CategoryIssue = err.Error()
+			}
 		}
 	}
-	if *hasRules && !slices.ContainsFunc(cfg.Devices, func(rule policy) bool { return rule.Mode == "enforce" }) {
-		if err := clearRules(); err != nil {
-			status.Issue = "规则撤回失败，内核计时器将自动过期"
-		} else {
-			*hasRules = false
-		}
-	}
+	s.blocked = status.Active
 
 	if lanErr == nil && cfgErr == nil && now.Sub(s.sampled) >= metricsInterval {
 		if err := s.sample(p, owners, prefixes, now); err != nil {
@@ -215,6 +227,32 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	}
 	status.DomainSource = s.domainSource
 	return p.publish("status", status)
+}
+
+func applyTimeRules(cfg config, iface string, prefixes []netip.Prefix, owners map[string]string, now time.Time, hooks lanHooks, status *health, hasRules *bool) {
+	if status.CanEnforce {
+		batch, active := renderRules(iface, prefixes, owners, cfg, now, hooks)
+		if len(active) == 0 && !*hasRules {
+			return
+		}
+		if err := applyRules(batch); err == nil {
+			*hasRules = len(active) > 0
+			status.Active = active
+			return
+		}
+		status.Issue = "规则更新失败，正在撤回"
+		status.CanEnforce = false
+		status.Reason = status.Issue
+		*hasRules = true
+	}
+	status.Active = []string{}
+	if *hasRules {
+		if err := clearRules(); err != nil {
+			status.Issue = "规则撤回失败，内核计时器将自动过期"
+		} else {
+			*hasRules = false
+		}
+	}
 }
 
 func (p paths) run() error {
@@ -270,7 +308,7 @@ func (p paths) clear() error {
 		return err
 	}
 	defer release()
-	return clearRules()
+	return errors.Join(clearRules(), p.clearCategories())
 }
 
 func (p paths) applyCall(method string, input io.Reader) (any, error) {
@@ -287,6 +325,8 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			status.DNSEvictions, status.DNSDropped = 0, 0
 			status.DomainSource = false
 			status.Active = []string{}
+			status.CategoryActive, status.CategoryAddress = nil, nil
+			status.CategoryIssue = status.Reason
 		}
 		days := []day{}
 		if err := readJSON(filepath.Join(p.runtime, "usage-summary.json"), &days); err != nil {
@@ -302,6 +342,7 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			configIssue = "设备设置无法读取。可恢复备份，或将损坏文件备份后重置。"
 			status.CanEnforce = false
 			status.Active = []string{}
+			status.CategoryActive, status.CategoryAddress = nil, nil
 		}
 		return map[string]any{
 			"ok": true, "state": status, "policies": cfg.Devices, "usage": days,
@@ -310,8 +351,6 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		}, nil
 	case "targets":
 		return p.targetDetails(input)
-	case "category_rules":
-		return p.exportCategoryRules(input)
 	case "mappings":
 		return p.mappingDetails(input)
 	case "mapping_export":
@@ -426,7 +465,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "clear":
 		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"category_rules":{"id":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
 		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {

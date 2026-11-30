@@ -63,8 +63,6 @@ const view = runInNewContext("(() => {" + source + "\n})()", {
                     return Promise.resolve(mappingResponse);
                 if (method === "mapping_export")
                     return Promise.resolve(exportPages.shift());
-                if (method === "category_rules")
-                    return Promise.resolve({ ok: true, whitelist: true, yaml: "rules: []" });
                 if (method === "subscriptions" && subscriptionResponse)
                     return Promise.resolve(subscriptionResponse);
                 return Promise.resolve({ ok: true, state: {}, policies: [], usage: [] });
@@ -230,8 +228,9 @@ assert.equal(modal.attrs.title, "清空历史域名映射");
 await find(modal, node => node.tag === "button" && node.children.includes("确认清空")).attrs.click();
 assert.equal(calls.at(-2)[0], "mapping_clear");
 assert.equal(modal, undefined);
-await view.showCategoryRules(existing.id);
-assert(find(modal, node => node.tag === "p" && node.children.some(text => text.includes("大陆 IP 绕过"))));
+view.showCategorySetup();
+assert(find(modal, node => node.tag === 'textarea' && node.children.some(text => text.includes('/usr/libexec/family-access-openclash'))));
+assert(find(modal, node => node.tag === "p" && node.children.some(text => text.includes("大陆 IPv4"))));
 assert(find(modal, node => node.tag === "p" && node.children.some(text => text.includes("消息推送"))));
 console.log("LuCI exports all mapping pages, confirms clearing and explains category rule coverage");
 

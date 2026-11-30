@@ -1,0 +1,281 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+)
+
+const categoryProvider = "family-access-schedule"
+const categoryProviderFile = "family-access-category-rules.yaml"
+const categoryProviderLink = "/etc/openclash/" + categoryProviderFile
+
+var errCategoryProviderMissing = errors.New("OpenClash 尚未加载家庭上网管理的分类规则")
+
+type scheduledCategories struct {
+	rules        []string
+	active       []string
+	addressIssue []string
+	bySource     map[string]string
+	missing      []string
+}
+
+func categorySchedule(cfg config, owners map[string]string, now time.Time, resolve func() map[string][]string) scheduledCategories {
+	scheduled := scheduledCategories{bySource: map[string]string{}}
+	var available map[string][]string
+	for _, rule := range cfg.Devices {
+		if rule.Mode != "enforce" || rule.Paused || len(rule.Windows) == 0 || rule.denied(now) || rule.Categories == nil {
+			continue
+		}
+		settings := *rule.Categories
+		settings.Addresses = nil
+		for _, address := range rule.Categories.Addresses {
+			if owners[address] == rule.ID {
+				settings.Addresses = append(settings.Addresses, address)
+			}
+		}
+		if len(settings.Addresses) != len(rule.Categories.Addresses) {
+			scheduled.addressIssue = append(scheduled.addressIssue, rule.ID)
+		}
+		if len(settings.Addresses) == 0 {
+			continue
+		}
+		if available == nil && resolve != nil {
+			available = resolve()
+		}
+		rules, missing := renderCategoryRules(settings, available)
+		if len(missing) > 0 {
+			scheduled.missing = append(scheduled.missing, missing...)
+			continue
+		}
+		scheduled.rules = append(scheduled.rules, rules...)
+		scheduled.active = append(scheduled.active, rule.ID)
+		for _, address := range settings.Addresses {
+			scheduled.bySource[address] = strings.Join(rules, "\n")
+		}
+	}
+	return scheduled
+}
+
+type categoryEnforcer struct {
+	applied      string
+	sources      map[string]string
+	checked      time.Time
+	pendingClose map[string]bool
+}
+
+func (p paths) categoryFile() string {
+	return filepath.Join(p.runtime, categoryProviderFile)
+}
+
+func categoryPayload(rules []string) []byte {
+	if len(rules) == 0 {
+		return []byte("payload: []\n")
+	}
+	quoted := make([]string, 0, len(rules))
+	for _, rule := range rules {
+		quoted = append(quoted, strings.ReplaceAll(rule, "'", "''"))
+	}
+	return []byte("payload:\n  - '" + strings.Join(quoted, "'\n  - '") + "'\n")
+}
+
+func (p paths) writeCategoryPayload(payload []byte) error {
+	return writeAtomic(p.categoryFile(), false, func(w io.Writer) error {
+		_, err := w.Write(payload)
+		return err
+	})
+}
+
+func (c clashController) categoryProviderCount(ctx context.Context) (int, error) {
+	var data struct {
+		Providers map[string]struct {
+			RuleCount   int    `json:"ruleCount"`
+			Behavior    string `json:"behavior"`
+			VehicleType string `json:"vehicleType"`
+		} `json:"providers"`
+	}
+	if err := c.request(ctx, http.MethodGet, "/providers/rules", &data); err != nil {
+		return 0, err
+	}
+	provider, exists := data.Providers[categoryProvider]
+	if !exists || provider.Behavior != "Classical" || provider.VehicleType != "File" {
+		return 0, errCategoryProviderMissing
+	}
+	return provider.RuleCount, nil
+}
+
+func (c clashController) checkCategoryMode(ctx context.Context) error {
+	var config struct {
+		Mode string `json:"mode"`
+	}
+	if err := c.request(ctx, http.MethodGet, "/configs", &config); err != nil {
+		return err
+	}
+	if config.Mode != "rule" {
+		return fmt.Errorf("请在 OpenClash 启用规则模式")
+	}
+	return nil
+}
+
+func (c clashController) refreshCategories(ctx context.Context, want int) error {
+	if err := c.request(ctx, http.MethodPut, "/providers/rules/"+categoryProvider, nil); err != nil {
+		return err
+	}
+	got, err := c.categoryProviderCount(ctx)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return fmt.Errorf("OpenClash 只加载了 %d/%d 条分类规则", got, want)
+	}
+	return nil
+}
+
+func (c clashController) resetCategoryConnections(ctx context.Context, sources map[string]bool) error {
+	if len(sources) == 0 {
+		return nil
+	}
+	var snapshot struct {
+		Connections []struct {
+			ID       string               `json:"id"`
+			Metadata controllerConnection `json:"metadata"`
+		} `json:"connections"`
+	}
+	if err := c.request(ctx, http.MethodGet, "/connections", &snapshot); err != nil {
+		return err
+	}
+	for _, connection := range snapshot.Connections {
+		if sources[addressString(connection.Metadata.SourceIP)] && connection.ID != "" {
+			if err := c.request(ctx, http.MethodDelete, "/connections/"+url.PathEscape(connection.ID), nil); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func (e *categoryEnforcer) sync(p paths, scheduled scheduledCategories, now time.Time) ([]string, error) {
+	active, err := e.syncProvider(p, scheduled, now)
+	sources := scheduled.bySource
+	if len(active) == 0 {
+		sources = nil
+	}
+	if routeErr := syncCategoryRouting(sources); routeErr != nil {
+		return nil, errors.Join(err, routeErr)
+	}
+	if len(scheduled.missing) != 0 {
+		slices.Sort(scheduled.missing)
+		err = errors.Join(err, fmt.Errorf("分类规则缺少域名分组：%s", strings.Join(slices.Compact(scheduled.missing), "、")))
+	}
+	return active, err
+}
+
+func (e *categoryEnforcer) syncProvider(p paths, scheduled scheduledCategories, now time.Time) ([]string, error) {
+	target, err := os.Readlink(categoryProviderLink)
+	if err != nil || target != p.categoryFile() {
+		if len(scheduled.rules) > 0 {
+			return nil, fmt.Errorf("请先在 OpenClash 接入分类时段规则")
+		}
+		return nil, nil
+	}
+	payload := categoryPayload(scheduled.rules)
+	if string(payload) == e.applied && len(e.pendingClose) == 0 && now.Sub(e.checked) < 12*time.Second {
+		return scheduled.active, nil
+	}
+
+	controller := discoverOpenClash()
+	err = e.reconcile(p, controller, payload, len(scheduled.rules))
+	if err != nil {
+		e.applied = ""
+		return nil, err
+	}
+	e.checked = now
+	e.applied = string(payload)
+	if e.pendingClose == nil {
+		e.pendingClose = map[string]bool{}
+	}
+	for source := range e.pendingClose {
+		if scheduled.bySource[source] == "" {
+			delete(e.pendingClose, source)
+		}
+	}
+	for source, rules := range scheduled.bySource {
+		if rules != e.sources[source] {
+			e.pendingClose[source] = true
+		}
+	}
+	e.sources = scheduled.bySource
+
+	ctx, cancel := context.WithTimeout(context.Background(), 1200*time.Millisecond)
+	defer cancel()
+	if err := controller.resetCategoryConnections(ctx, e.pendingClose); err != nil {
+		return scheduled.active, fmt.Errorf("分类规则已加载，正在重试关闭设备的旧连接")
+	}
+	clear(e.pendingClose)
+	return scheduled.active, nil
+}
+
+func (e *categoryEnforcer) reconcile(p paths, controller clashController, payload []byte, count int) error {
+	current, err := os.ReadFile(p.categoryFile())
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("无法读取分类规则文件")
+	}
+	needsWrite := !bytes.Equal(current, payload)
+	if count == 0 && needsWrite {
+		if err := p.writeCategoryPayload(payload); err != nil {
+			return fmt.Errorf("无法清空分类规则文件")
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 1400*time.Millisecond)
+	defer cancel()
+	got, err := controller.categoryProviderCount(ctx)
+	if err != nil {
+		if count == 0 && (controller.port == "" || errors.Is(err, errCategoryProviderMissing)) {
+			return nil
+		}
+		return err
+	}
+	if count != 0 {
+		if err := controller.checkCategoryMode(ctx); err != nil {
+			return err
+		}
+		if needsWrite {
+			if err := p.writeCategoryPayload(payload); err != nil {
+				return fmt.Errorf("无法写入分类规则文件")
+			}
+		}
+	}
+	if !needsWrite && got == count && e.applied == string(payload) {
+		return nil
+	}
+	if err := controller.refreshCategories(ctx, count); err != nil {
+		if count != 0 {
+			if resetErr := p.writeCategoryPayload(categoryPayload(nil)); resetErr == nil {
+				resetCtx, reset := context.WithTimeout(context.Background(), 1000*time.Millisecond)
+				_ = controller.refreshCategories(resetCtx, 0)
+				reset()
+			}
+		}
+		return err
+	}
+	return nil
+}
+
+func (p paths) clearCategories() error {
+	routeErr := syncCategoryRouting(nil)
+	target, err := os.Readlink(categoryProviderLink)
+	if err != nil || target != p.categoryFile() {
+		return routeErr
+	}
+	return errors.Join(routeErr, (&categoryEnforcer{}).reconcile(p, discoverOpenClash(), categoryPayload(nil), 0))
+}

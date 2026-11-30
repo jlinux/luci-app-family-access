@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.17-r2 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.18-r4 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -80,10 +80,13 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 </article>
 
 <article class="box">
-<h2>分类规则与时段规则</h2>
-<p>应用分组用于说明具体服务。视频、游戏及平台、教育是设备可选择的访问分类。分类支持部分服务同时归入多个类别，黑名单先于白名单。白名单有选项时，未匹配分类的流量由 OpenClash 拒绝。只有黑名单时，其他流量按原代理规则继续判断。</p>
-<p>先在设备设置中选择分类并保存，从详情页导出。MAC 纳管的设备可在「网络 → DHCP/DNS → 静态租约」保留固定 IP，再填入分类规则，双栈设备可填多个固定地址。导出的 <code>SRC-IP-CIDR</code> 仅匹配这些来源地址。把列表项合并到 OpenClash 顶部自定义规则的 <code>rules</code> 列表，避免创建第二个同名键。更新和撤销规则时操作同一个列表。插件保存的时段规则和导入 OpenClash 后的分类规则分别执行。绕过 OpenClash 的流量仍由现有网络路径处理。</p>
-<p>当前版使用上游游戏大类，并用具体服务组定义视频及教育。已有的仅记录或时段配置可以带分类草稿。应用规则库显示各规则分组对应的插件分类，并支持按分类搜索。设备访问目标按目标 IP 最近一次采样到流量的时间降序排列，旧记录缺失的时间以「—」显示。设备详情显示确认域名命中的分类。候选域名或服务 IP 网段命中以「分类候选」标记，可显示多个分类。当前加入 Google Play 的「应用商店」分类。</p>
+<h2 id="scheduled-categories">分类规则与时段规则</h2>
+<p>「仅记录」保留分类名单和时段草稿。「按时段上网」至少需要一个允许时段。时段内先判断黑名单，再判断白名单。已配置白名单时，未匹配分类的流量由 OpenClash 拒绝。只有黑名单时，其他流量按原代理规则继续判断。时段外和暂停期间由 nftables 限制设备上网。</p>
+<p>在 OpenClash 的自定义覆写脚本中添加下面的命令并应用配置。命令会在生成的代理配置中注册家庭上网管理的文件规则集。首条规则将命中名单的连接交给 <code>REJECT</code>。插件按时段热更新该规则集，切换时段无须重启 OpenClash。曾手动导入设备分类规则的环境需要从 OpenClash 的自定义规则中移除那些旧条目。</p>
+<pre><code>[ ! -x /usr/libexec/family-access-openclash ] || /usr/libexec/family-access-openclash "$1"</code></pre>
+<p>按 MAC 纳管时，在「网络 → DHCP/DNS → 静态租约」为设备保留固定 IP，随后填入分类设置。双栈设备可填多个地址。插件根据当前设备地址检查绑定是否相符。已有连接仅在设备名单启用或变更时按来源关闭并重新匹配。插件停止时会清空规则集。</p>
+<p>OpenClash 需使用规则模式，分类名单覆盖交由它处理的连接。在受支持的 OpenClash TUN 配置中，插件为使用名单的受管设备接管原本直连的大陆 IPv4 流量。LAN 访问控制例外及未接管的 IPv6 仍会绕开名单。OpenClash 的 GeoSite 缺少分组时，插件使用本地应用规则库中对应的域名规则。LuCI 设备详情显示分类名单的同步和地址状态。设备使用的路径需要由 OpenClash 接管后才能验证分类拦截。</p>
+<p>应用规则库显示各规则分组对应的插件分类。设备访问目标按最近一次采样时间排序，连接的确认域名和 DNS 候选仍可用于查看和搜索。</p>
 </article>
 <article class="box">
 <h2>构建与安装</h2>
@@ -96,21 +99,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.17-r2_x86_64.ipk' \
-    &lt; family-accessd_0.1.17-r2_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.17-r2_all.ipk' \
-    &lt; luci-app-family-access_0.1.17-r2_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.18-r4_x86_64.ipk' \
+    &lt; family-accessd_0.1.18-r4_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.18-r4_all.ipk' \
+    &lt; luci-app-family-access_0.1.18-r4_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.17-r2_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.17-r2_all.ipk
+sha256sum /tmp/family-accessd_0.1.18-r4_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.18-r4_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.18-r4_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.18-r4_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.17-r2_all.ipk
+opkg install /tmp/family-accessd_0.1.18-r4_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.18-r4_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>
