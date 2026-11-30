@@ -1,0 +1,85 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c5b52e4e9ae3c941d4c4e4387e8fae394693a42a",
+      "release": "0.1.17-r1"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "43eed88f3d2f73b2d6a3d86883d327757f0e10e6",
+      "release": "0.1.16-r2",
+      "scope": "仅相同上游输入的索引对照"
+    }
+  ],
+  "environment": {
+    "firmware": "OpenWrt 24.10.5 x86/64 官方 rootfs",
+    "runtime": "Docker 隔离容器及网络命名空间，共用 Linux 宿主内核",
+    "versions": "environment.log",
+    "catalog_fixture": "同一份 MetaCubeX GeoSite 与 GeoIP，上游数据的 SHA-256 在 catalog.log"
+  },
+  "commands": [
+    "git archive <tested_sha>",
+    "go -C native test -race -count=1 -v ./...",
+    "go -C native vet ./...",
+    "node --check native/luci/htdocs/luci-static/resources/view/family-access/overview.js",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <package-dir>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <openwrt-fixture> <package-dir>",
+    "lab/run_dns_capture.sh <openwrt-fixture>",
+    "FAMILY_RULES_FIXTURE=<rules-dir> go -C native test -run ^TestCatalogMeasureFixture$ -count=1 -v ./...",
+    "CGO_ENABLED=0 go -C native test -c -o <catalog.test> ./cmd/family-accessd",
+    "docker run --rm --network none --pull never --tmpfs /tight:rw,size=8m -e FAMILY_RULES_TIGHT_DIR=/tight --mount <test-binary> alpine:3.22 /catalog.test -test.run ^TestCatalogTightSpace$ -test.v"
+  ],
+  "run_mode": {
+    "unmodified": "从候选 Git 快照打包，直接运行仓库的 Go、LuCI、OpenWrt 包安装及 DNS 网桥测试",
+    "additional_fixture": "规则索引对照将同一份 catalog_fixture_test.go 加入两个源码快照的临时副本。仅新增测试入口。空间预检使用 8 MiB tmpfs"
+  },
+  "catalog": {
+    "baseline_index_bytes": 107835392,
+    "candidate_index_bytes": 52060160,
+    "groups": 1815,
+    "domain_rules": 223196,
+    "ip_prefixes": 1071561
+  },
+  "passed": [
+    "Go race 与 vet，LuCI 语法和交互",
+    "索引体积对照，IPv4/IPv6 地区匹配，空间不足时保留旧索引",
+    "旧映射迁移、分页导出、清空和重启后的保留状态",
+    "每日流量拆分、指定日期隔离、上下行和最近访问时间",
+    "包构建校验、OpenWrt opkg 安装卸载、RPC、sysupgrade -l",
+    "短 TTL 与零 TTL 的 DNS 候选、容量淘汰、隔离桥 IPv4/IPv6 抓包"
+  ],
+  "failed": [],
+  "recovered_harness_errors": [
+    {
+      "issue": "在 Git archive 解包目录调用 git archive 无法找到对象库，首次未运行测量",
+      "evidence": "catalog-harness-initial.log"
+    }
+  ],
+  "not_run": [
+    "实机部署、实机长期域名覆盖率和吞吐测试",
+    "在实机 OpenClash 导入或执行分类名单",
+    "执行实际 sysupgrade，测试范围为 sysupgrade -l"
+  ],
+  "redaction": {
+    "redactions": 0,
+    "method": "使用合成公网测试地址和示例域名。规则测量输入来自公开上游。证据不包含真实凭据、设备记录、会话和数据库。"
+  },
+  "evidence": [
+    "catalog-harness-initial.log",
+    "catalog.log",
+    "catalog_fixture_test.go",
+    "dns.log",
+    "environment.log",
+    "go.log",
+    "luci.log",
+    "manifest.json",
+    "opkg.log",
+    "package.sha256",
+    "report.html",
+    "summary.json"
+  ]
+}

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.17-r1 存储与 DNS 验证</title>
+<style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}td,th{text-align:left;padding:.4rem .8rem;border-bottom:1px solid #dce0e6}a{color:#2755a6}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>0.1.17-r1 存储与 DNS 验证</h1>
+<p>实际被测提交 <code>c5b52e4e9ae3c941d4c4e4387e8fae394693a42a</code>。规则库对照版本为 0.1.16-r2，提交 <code>43eed88f3d2f73b2d6a3d86883d327757f0e10e6</code>。</p>
+<p>安装测试使用官方 OpenWrt 24.10.5 x86/64 文件系统和隔离 Docker 容器。DNS 测试在独立 Linux 网桥与网络命名空间使用该版本的 dnsmasq，内核来自 Linux 宿主机。<a href="environment.log">环境及固件校验值</a></p>
+<table>
+<thead><tr><th scope="col">验收项</th><th scope="col">结果</th></tr></thead>
+<tbody>
+<tr><th scope="row">规则索引</th><td>同一份 MetaCubeX GeoSite 与 GeoIP 构建出的索引由 107,835,392 字节降至 52,060,160 字节，减少 51.7%。两版均保留 1,815 个分组、223,196 条域名和 1,071,561 个网段的目录统计。8 MiB 临时文件系统触发空间预检，旧文件内容一致且未创建临时索引。<a href="catalog.log">测量与预检日志</a></td></tr>
+<tr><th scope="row">分类名单</th><td>LuCI 导出页展示 OpenClash 接管范围、绕过场景和白名单对登录、推送及更新的影响。<a href="luci.log">LuCI 交互夹具</a></td></tr>
+<tr><th scope="row">长期映射</th><td>旧设备映射与历史流量合并到全局数据库。分页导出通过。清空后的记录在重启后维持为空，已有访问明细仍可查。进程间数据库锁失败时保留待写数据并可重试。<a href="opkg.log">容器 RPC 日志</a> · <a href="go.log">后端回归</a></td></tr>
+<tr><th scope="row">每日流量</th><td>旧流量迁移后保留上下行汇总和最近访问排序。测试将其他日期的明细文件损坏后，仍能查询指定日期。容器中 sysupgrade 配置清单包含数据库、每日明细及汇总。<a href="go.log">后端回归</a> · <a href="opkg.log">升级保留清单</a></td></tr>
+<tr><th scope="row">DNS 候选</th><td>测试通过零 TTL 宽限、旧记录淘汰和冲突候选。隔离网桥验证 IPv4、IPv6 及未纳管设备的应答不归档。<a href="go.log">缓存测试</a> · <a href="dns.log">网桥日志</a></td></tr>
+</tbody>
+</table>
+<p>Go 竞态检查、静态分析、LuCI 源码语法检查与 IPK 安装和卸载均通过。包校验结果收录于容器测试日志。<a href="package.sha256">IPK 校验清单</a></p>
+<p>规则体积和磁盘预检使用同一份追加的测试夹具。第一次启动夹具时目录选在导出的源码树内，Git 无法找到对象库，切回仓库路径之后运行通过。<a href="catalog_fixture_test.go">测量夹具</a> · <a href="catalog-harness-initial.log">首次启动日志</a></p>
+<p>此轮待实机验证的范围包括既有 OpenClash 配置下的长时间运行和实际域名覆盖率。构建、安装和清空测试仅操作合成记录及隔离环境。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据校验清单</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.17-r1 实机部署与同步失败</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#2755a6}</style></head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>0.1.17-r1 实机部署与同步失败</h1>
+<p>实际被测提交 <code>c5b52e4e9ae3c941d4c4e4387e8fae394693a42a</code>，实机为 OpenWrt 25.12-SNAPSHOT x86/64。</p>
+<p>从 0.1.16-r2 升级，包和服务验证通过，历史映射条目数保留，OpenClash 进程及相关配置的校验结果一致。<a href="preflight.log">安装预检</a> · <a href="install.log">安装日志</a> · <a href="runtime.log">运行检查</a></p>
+<p>整库同步遇到 jsDelivr 数据 SHA-256 与校验文件不一致，GitHub Raw 连接超时。插件保留原有的 107,835,392 字节索引，LuCI 的分类、域名及 IP 查询仍可用。<a href="catalog.log">同步失败日志</a> · <a href="browser.json">浏览器验收</a></p>
+<p>后续版本使用固定的上游提交重新验证。<a href="../2026-11-30-8250447/report.html">0.1.17-r2 实机部署报告</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

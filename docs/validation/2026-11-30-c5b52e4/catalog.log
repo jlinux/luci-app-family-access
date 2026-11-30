@@ -1,0 +1,20 @@
+Baseline 43eed88f3d2f73b2d6a3d86883d327757f0e10e6
+=== RUN   TestCatalogMeasureFixture
+geosite.dat 4353757 bytes sha256 c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01
+geoip.dat 16676025 bytes sha256 9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687
+groups=1815 domains=223196 ip_prefixes=1071561 index_bytes=107835392
+--- PASS: TestCatalogMeasureFixture (2.71s)
+PASS
+ok  	family-access/cmd/family-accessd	2.728s
+Candidate c5b52e4e9ae3c941d4c4e4387e8fae394693a42a
+=== RUN   TestCatalogMeasureFixture
+geosite.dat 4353757 bytes sha256 c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01
+geoip.dat 16676025 bytes sha256 9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687
+groups=1815 domains=223196 ip_prefixes=1071561 index_bytes=52060160
+--- PASS: TestCatalogMeasureFixture (0.79s)
+PASS
+ok  	family-access/cmd/family-accessd	0.803s
+=== RUN   TestCatalogTightSpace
+    catalog_fixture_test.go:60: 规则索引空间不足，可用 7 MiB，需要 24 MiB（含系统余量），保留现有规则
+--- PASS: TestCatalogTightSpace (0.00s)
+PASS

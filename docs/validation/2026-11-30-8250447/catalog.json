@@ -1,0 +1,25 @@
+{
+  "version": {
+    "format": 2,
+    "site_hash": "946ca255ef542eeeb99eb9b5215a51a73b20007b3780b5bd8defac97a1bad0d2",
+    "ip_hash": "9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687",
+    "updated": "2026-11-30T07:40:11.42533414Z",
+    "groups": 1815,
+    "domains": 223199,
+    "ips": 1071561
+  },
+  "enabled": true,
+  "sync": {
+    "checked": "2026-11-30T07:40:02.212937393Z",
+    "source": "jsDelivr 固定版本"
+  },
+  "index_bytes": 52686848,
+  "public_lookups": {
+    "bilibili": "哔哩哔哩",
+    "douyin": "抖音及关联服务",
+    "youtube": "YouTube",
+    "steam": "steam",
+    "ip": "cloudflare"
+  },
+  "video_groups": 9
+}

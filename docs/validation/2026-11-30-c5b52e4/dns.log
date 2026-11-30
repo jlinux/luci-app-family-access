@@ -1,0 +1,3 @@
+--- PASS: TestDNSCaptureOnBridge (0.43s)
+PASS
+Bridge DNS capture passed with IPv4, IPv6, shared IP ambiguity and unmanaged traffic

@@ -1,0 +1,73 @@
+{
+  "release": "0.1.17-r2",
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "browser": "Playwright Chromium 无头模式，接受实机自签名证书",
+    "fixture": "官方 OpenWrt 24.10.5 x86/64 rootfs in Docker，使用 Linux 宿主内核"
+  },
+  "commands": [
+    "git archive <tested_sha>",
+    "go -C native test -race -count=1 -v ./...",
+    "go -C native vet ./...",
+    "node --check <LuCI view>",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <output>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>",
+    "opkg --noaction install <two-ipks>",
+    "opkg install <two-ipks>",
+    "ubus call family-access subscription_change <manual-sync>",
+    "ubus call family-access subscriptions <public-queries>",
+    "Playwright 实机查看规则库并搜索分类、域名和 IP",
+    "curl --noproxy '*' <public-HTTPS>"
+  ],
+  "run_mode": "原样 Git 快照构建。容器使用合成记录。实机使用现有订阅，手动触发同步并读取结果。",
+  "passed": [
+    "CDN 校验不一致时回退到固定提交",
+    "Go 与 LuCI 回归",
+    "容器安装和卸载",
+    "实机安装和运行",
+    "新版索引生成和分类、域名及 IP 查询",
+    "再次同步并复用索引",
+    "OpenClash 比对及 HTTPS 探测"
+  ],
+  "failed": [],
+  "not_run": [
+    "等待完整的 24 小时自动同步周期",
+    "实机分类规则导入和执行",
+    "实机回滚"
+  ],
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "82504471614737190193407bd1662e7023767a22"
+    }
+  ],
+  "redaction": {
+    "excluded_classes": [
+      "登录凭据与会话",
+      "路由器地址",
+      "进程号与私有配置散列",
+      "设备记录和访问历史",
+      "备份及内部路径"
+    ],
+    "method": "浏览器只输出布尔验收结果，配置、进程及迁移校验只输出比较结果。查询使用公开服务。备份保留在私有目录。"
+  },
+  "evidence": [
+    "browser.json",
+    "catalog.json",
+    "go.log",
+    "install.log",
+    "luci.log",
+    "manifest.json",
+    "package.sha256",
+    "packages.log",
+    "preflight.log",
+    "report.html",
+    "resync.json",
+    "runtime.log",
+    "summary.json",
+    "sync-request.log"
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "release": "0.1.17-r1",
+  "commands": [
+    "sha256sum -c SHA256SUMS",
+    "opkg --noaction install <two-ipks>",
+    "opkg install <two-ipks>",
+    "ubus call family-access subscription_change <manual-sync>",
+    "读取 catalog/status.json",
+    "Playwright 查询 LuCI 应用规则库"
+  ],
+  "run_mode": "部署隔离测试已验证的原样安装包。使用现有实机订阅配置。",
+  "passed": [
+    "安装、服务运行、迁移检查、OpenClash 配置与进程一致、旧规则查询"
+  ],
+  "failed": [
+    "jsDelivr SHA-256 不匹配，GitHub Raw 超时，未建立新版索引"
+  ],
+  "not_run": [
+    "实机分类规则导入和执行",
+    "实机回滚"
+  ],
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c5b52e4e9ae3c941d4c4e4387e8fae394693a42a"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "browser": "Playwright Chromium 无头模式，接受实机自签名证书"
+  },
+  "redaction": {
+    "excluded_classes": [
+      "登录凭据与会话",
+      "路由器地址",
+      "进程号与私有配置散列",
+      "设备记录和访问历史",
+      "备份及内部路径"
+    ],
+    "method": "浏览器只输出布尔验收结果，配置、进程及迁移校验只输出比较结果。查询使用公开服务。备份保留在私有目录。"
+  },
+  "evidence": [
+    "browser.json",
+    "catalog.log",
+    "install.log",
+    "manifest.json",
+    "package.sha256",
+    "preflight.log",
+    "report.html",
+    "runtime.log",
+    "summary.json"
+  ]
+}

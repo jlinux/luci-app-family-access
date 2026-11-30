@@ -1,0 +1,13 @@
+25.12-SNAPSHOT
+x86/64
+family-accessd - 0.1.17-r2
+luci-app-family-access - 0.1.17-r2
+family_access_running=true
+status_rpc_ok=true
+dns_capture=listening
+split_history_and_mapping_db_present=true
+openclash_processes_and_config_hashes_equal=true
+mapping_count_preserved=true
+domestic_https=200
+external_https=200
+rollback_backup_verified=true

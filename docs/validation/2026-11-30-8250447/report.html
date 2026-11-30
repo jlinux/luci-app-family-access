@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.17-r2 实机部署与规则库验证</title><style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#2755a6}</style></head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>0.1.17-r2 实机部署与规则库验证</h1>
+<p>实际被测提交 <code>82504471614737190193407bd1662e7023767a22</code>，实机为 OpenWrt 25.12-SNAPSHOT x86/64。</p>
+<p>0.1.17-r1 首次部署时分支缓存的规则和校验文件不同步。0.1.17-r2 增加固定提交镜像回退，在下载前通过 GitHub API 获取提交 SHA，再用该 SHA 下载数据和校验文件。<a href="../2026-11-30-c5b52e4-02/report.html">前一轮实机报告</a> · <a href="go.log">回归测试</a></p>
+<p>安装后从固定提交镜像成功同步。索引包含 1,815 个分组、223,199 条域名规则和 1,071,561 个 IP 网段，占 52,686,848 字节。哔哩哔哩、抖音、YouTube、Steam 及公开 IP 查询均通过。再次同步成功并复用原索引。<a href="catalog.json">规则库结果</a> · <a href="resync.json">再次同步结果</a></p>
+<p>LuCI 实机通过分类、域名和 IP 查询。OpenClash 进程及相关配置哈希与升级前一致，国内和外部 HTTPS 探测均返回 200。验证包含历史映射迁移、DNS 采集和回退备份完整性。<a href="browser.json">浏览器验收</a> · <a href="runtime.log">运行检查</a> · <a href="package.sha256">安装包校验值</a></p>
+<p>Go 竞态检查、LuCI 回归、官方 OpenWrt 24.10.5 x86/64 rootfs 容器中的安装和卸载均通过。实机使用原有订阅与 OpenClash 配置。<a href="luci.log">LuCI 回归</a> · <a href="packages.log">容器安装</a> · <a href="preflight.log">实机预检</a> · <a href="install.log">实机升级</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>
