@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r4",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "df85c34c4bc6de3eaed66809ffcfb5fde23fe820"
+    }
+  ],
+  "environment": {
+    "host": "Linux x86_64",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "openwrt_fixture": "OpenWrt 24.10.5 x86/64 rootfs",
+    "container_network": "none",
+    "mihomo": "alpha-ge183c58",
+    "test_data": "合成设备、公开完整 GeoSite 和此前下载的路由器 GeoSite 副本"
+  },
+  "runs": [
+    {
+      "command": "git archive df85c34c4bc6de3eaed66809ffcfb5fde23fe820",
+      "exit_code": 0
+    },
+    {
+      "command": "go -C native test -race -count=1 -v ./...",
+      "environment": [
+        "FAMILY_ACCESS_MIHOMO=<Mihomo 夹具>",
+        "FAMILY_ACCESS_MIHOMO_GEOSITE=<公开完整 GeoSite>",
+        "FAMILY_ACCESS_ROUTER_GEOSITE=<此前下载的路由器 GeoSite 副本>"
+      ],
+      "exit_code": 0,
+      "evidence": "go.log"
+    },
+    {
+      "command": "go -C native vet ./...",
+      "exit_code": 0,
+      "evidence": "vet.log"
+    },
+    {
+      "command": "node --check native/luci/htdocs/luci-static/resources/view/family-access/overview.js && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "exit_code": 0,
+      "evidence": "build.log"
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "exit_code": 0,
+      "evidence": "checksums.log"
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 夹具目录> <输出目录>",
+      "exit_code": 0,
+      "evidence": "packages.log"
+    }
+  ],
+  "passed": [
+    "同站点不同子域名和 IP 的连接去重及流量累计，独立的 github.io 站点分别汇总",
+    "旧版域名、服务和 IP 汇总的兼容合并及候选证据保留",
+    "站点域名、完整主机名和通配写法搜索，避开相似但不同的站点",
+    "确认来源默认写入站点域名后缀，分类规则和 LuCI 预览回归",
+    "Mihomo 规则兼容、Go 竞态检查和静态检查",
+    "两个 IPK 的构建和 SHA-256 校验，以及隔离 OpenWrt 装卸、UBUS、仅记录模式和历史映射回归"
+  ],
+  "failed": [],
+  "not_run": [
+    "现网部署与 vivo 实机访问",
+    "需要网络桥接环境的 TestDNSCaptureOnBridge",
+    "需要访问上游的 TestPublicRuleSources"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "仅归档隔离环境输出及包摘要，扫描并确认未包含凭据、会话、真实设备地址或私钥。Mihomo、GeoSite、OpenWrt 文件系统及 IPK 二进制使用本机夹具和构建目录。",
+    "redacted_lines": 0
+  },
+  "evidence": [
+    "report.html",
+    "summary.json",
+    "manifest.json",
+    "go.log",
+    "vet.log",
+    "luci.log",
+    "build.log",
+    "checksums.log",
+    "packages.log",
+    "packages.sha256"
+  ]
+}

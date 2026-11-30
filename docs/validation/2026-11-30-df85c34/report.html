@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r4 放行来源验证记录</title>
+<style>body{max-width:54rem;margin:36px auto;padding:0 18px;font:16px/1.7 system-ui,sans-serif;color:#202940}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r4 放行来源验证记录</h1>
+<p>2026-11-30 从提交 <code>df85c34c4bc6de3eaed66809ffcfb5fde23fe820</code> 导出源码并运行测试。环境为 Linux x86_64、Go 1.26.8、Node 24.21.0 和隔离的 OpenWrt 24.10.5。</p>
+<h2>来源和分类</h2>
+<ul>
+<li>同一站点不同子域名与 IP 汇总为一行，连接及流量累计。不同 <code>github.io</code> 租户分别展示。</li>
+<li>搜索 <code>fqnovelvod.com</code>、<code>*.fqnovelvod.com</code> 或代表子域名能找到该站点及其访问目标关联记录。关联记录显示域名与证据类型。</li>
+<li>DNS 或端口候选保留原有证据等级。已确认来源默认按站点后缀加入分类。LuCI 预览仍提供精确主机名范围。</li>
+<li>旧记录按可明确判断的站点合并。跨站点服务和候选取样不足的记录保留原汇总。测试核对连接数、样本、时间和名单计数。</li>
+</ul>
+<h2>回归与安装包</h2>
+<p>Go 竞态测试、静态检查和 LuCI 回归通过。Mihomo 使用公开 GeoSite 和此前下载的路由器 GeoSite 副本验证分类规则兼容。两个 IPK 均通过 SHA-256 检查，隔离 OpenWrt 中的安装、RPC、仅记录模式、映射保留和卸载通过。</p>
+<p>本轮实机部署和 vivo 访问验收未执行。Go 测试跳过了需要网桥环境和需要上游网络的两个用例，详情见测试日志。</p>
+<ul>
+<li><a href="go.log">Go 测试</a> · <a href="vet.log">Go 静态检查</a> · <a href="luci.log">LuCI 回归</a></li>
+<li><a href="build.log">构建输出</a> · <a href="checksums.log">包校验输出</a> · <a href="packages.sha256">包摘要</a> · <a href="packages.log">OpenWrt 装卸日志</a></li>
+<li><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></li>
+</ul>
+</main>
+</body>
+</html>
