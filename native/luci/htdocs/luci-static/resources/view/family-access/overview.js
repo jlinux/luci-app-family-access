@@ -1061,8 +1061,12 @@ return view.extend({
             const start = E('input', { type: 'time', value: value.start });
             const end = E('input', { type: 'time', value: value.end });
             const days = weekdays.map((label, day) => {
-                const field = E('input', { type: 'checkbox', checked: value.days.includes(day) ? '' : null });
-                return { day, field, label: E('label', [field, label]) };
+                const field = E('input', {
+                    type: 'checkbox', 'aria-label': label, checked: value.days.includes(day) ? '' : null
+                });
+                return { day, field, label: E('label', { class: 'fa-weekday', title: label }, [
+                    field, E('span', { 'aria-hidden': 'true' }, label.slice(1))
+                ]) };
             });
             const action = E('select', { class: 'cbi-input-select', 'aria-label': '时段上网方式' },
                 ['open', 'allow', 'deny', 'block'].map(key => E('option', { value: key }, scheduleLabels[key])));
@@ -1074,7 +1078,8 @@ return view.extend({
             });
             const renderPicks = (list, title) => E('fieldset', { class: 'fa-slot-lists' }, [
                 E('legend', title),
-                ...picks.map(item => E('label', [item[list], ' ', item.category.name]))
+                E('div', { class: 'fa-category-options' }, picks.map(item =>
+                    E('label', { class: 'fa-category-option' }, [item[list], E('span', [item.category.name])])))
             ]);
             const allowList = renderPicks('allow', '白名单');
             const denyList = renderPicks('deny', '黑名单');
@@ -1088,7 +1093,7 @@ return view.extend({
                 E('div', { class: 'fa-times' }, [E('label', ['开始', start]), E('label', ['结束', end])]),
                 E('div', { class: 'fa-days', role: 'group', 'aria-label': '时段适用的星期' }, days.map(item => item.label)),
                 ...(windowActions ? [E('label', ['时段上网方式', action]), allowList, denyList] : []),
-                E('button', { type: 'button', class: 'btn cbi-button', click: () => row.remove() }, '删除时段')
+                E('button', { type: 'button', class: 'btn fa-remove-slot', click: () => row.remove() }, '删除时段')
             ]);
             row.readWindow = () => {
                 const draft = { start: start.value, end: end.value, days: days.filter(day => day.field.checked).map(day => day.day) };
