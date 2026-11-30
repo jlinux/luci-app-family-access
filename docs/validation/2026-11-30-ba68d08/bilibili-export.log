@@ -1,0 +1,4 @@
+=== RUN   TestDiagnosticExportVideoDeny
+--- PASS: TestDiagnosticExportVideoDeny (0.00s)
+PASS
+ok  	family-access/cmd/family-accessd	0.004s

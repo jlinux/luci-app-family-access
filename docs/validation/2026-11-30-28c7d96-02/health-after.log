@@ -1,0 +1,7 @@
+both_services_running=true
+controller_rule_mode=true
+category_provider_loaded=true rule_count=0
+proxy_domestic http=200 connect=200
+proxy_external http=204 connect=200
+proxy_bilibili http=200 connect=200
+category_controller_precedence=true

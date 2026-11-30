@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B 站分类名单未生效的实机排查</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>B 站分类名单未生效的实机排查</h1>
+<p>受管设备的允许时段为每天 17:00–23:00。实机在时段内，家庭上网管理已尝试加载「视频」与「游戏及平台」黑名单。Mihomo 日志报告 <code>list douyin not found</code>。该分组是同一条组合规则的一个条件，缺失时 Mihomo 丢弃整条规则，界面显示「OpenClash 只加载了 0/1 条分类规则」。<a href="live.log">实机日志摘要</a></p>
+<p>将实机 Mihomo 与 GeoSite 数据用于隔离复测。组合规则得到 0 条。只在夹具中移除缺失分组后得到 1 条，换用包含所有选定分组的公开 GeoSite 后，原组合规则也得到 1 条。上一轮部署的测试规则只用保留域名，未覆盖 GeoSite 分组加载。<a href="reproduce.log">隔离复测</a> · <a href="../2026-11-30-28c7d96-02/report.html">上一轮部署</a></p>
+<p>另有一条独立的流量路径。排查时，B 站网页和 API 各解析出 20 个 IPv4 地址，全部命中现网 nftables 中 OpenClash 的大陆 IP 绕过条件。这些目的地址会在进入 Mihomo 前直连。修复名单解析后仍需让受管设备的相关流量进入分类检查。<a href="live-probes.sh">实机检查方法</a></p>
+<p>本轮实机只读排查。隔离夹具通过修正控制器启动等待条件完成复测。无手机流量端到端拦截结果。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

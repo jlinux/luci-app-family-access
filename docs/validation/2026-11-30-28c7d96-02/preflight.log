@@ -1,0 +1,8 @@
+rules_preserved=143073
+proxies_preserved=3
+proxy-groups_preserved=12
+rule-providers_preserved=0
+proxy-providers_preserved=0
+all_existing_yaml_values_equal=true
+candidate_mihomo_config_test=passed
+candidate_overwrite_shell_syntax=passed

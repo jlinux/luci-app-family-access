@@ -1,0 +1,2 @@
+rules:
+  - 'AND,((SRC-IP-CIDR,192.0.2.15/32),(OR,((GEOSITE,bilibili),(GEOSITE,douyin),(GEOSITE,douyu),(GEOSITE,huya),(GEOSITE,iqiyi),(GEOSITE,netflix),(GEOSITE,tiktok),(GEOSITE,youku),(GEOSITE,youtube)))),REJECT'

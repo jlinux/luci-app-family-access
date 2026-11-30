@@ -1,0 +1,72 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r4",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "8d6c8dd688b81b7dea7a7c42daa2100bce550962",
+      "scope": "实际构建、测试和安装的 Git 快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "72784f3f9de6296d0baba8d99e129e2d935592e3",
+      "scope": "现场发现静态域名放行的上一版及回退包",
+      "previous_report": "../2026-11-30-72784f3/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "mihomo": "alpha-ge183c58",
+    "fixture": "Go 竞态检查使用实机内核副本、合成请求、现网及公开 GeoSite。包安装验证使用官方 OpenWrt 24.10.5 rootfs"
+  },
+  "commands": [
+    "git archive <实际被测 SHA>",
+    "go -C native test -race -count=1 -v ./...（指定实机 Mihomo、两套 GeoSite，保存验证规则）",
+    "go -C native vet ./...",
+    "node --check <LuCI 视图>",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <packages>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <OpenWrt rootfs> <packages>",
+    "opkg --noaction install <两个 IPK>",
+    "opkg install <两个 IPK>",
+    "ubus 状态、Mihomo /connections 和 /providers/rules、nftables 和连通性复测"
+  ],
+  "passed": [
+    "r3 在实机的 B 站静态域名放行定位",
+    "纯黑名单拒绝 B 站网页及静态域名，对照来源及不相关域名正常",
+    "Go、LuCI、安装卸载及包校验",
+    "r4 实机加载一条包含 bilistatic.cn 的组合规则",
+    "普通设备访问 B 站、国内外 HTTPS、DNS、LuCI，OpenClash 配置和进程比对"
+  ],
+  "failed": [
+    "r3 放行静态域名，用户报告仍可播放"
+  ],
+  "not_run": [
+    "r4 手机端未播放过的视频验收及断网对照",
+    "定位前次播放的具体视频流和缓存状态"
+  ],
+  "redaction": {
+    "method": "公开记录仅包含已知 B 站域名、版本、规则类型、可公开测试地址和计数。设备标识、实际 IP、配置原件和认证信息仅在本机私有目录处理。",
+    "withheld_classes": 4
+  },
+  "evidence": [
+    "backup.json",
+    "build.log",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.log",
+    "luci.log",
+    "opkg-preview.log",
+    "packages.log",
+    "packages.sha256",
+    "payload.yaml",
+    "prior-observation.json",
+    "vet.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

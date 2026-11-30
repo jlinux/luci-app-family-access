@@ -1,0 +1,60 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "bilibili-export.log",
+      "bytes": 138,
+      "sha256": "86c35d1ed6933c0f4718dcad6cacc6ec9b5c1d5e36257e3f432b068a3ef7fcbc"
+    },
+    {
+      "path": "bilibili-proxy.py",
+      "bytes": 3783,
+      "sha256": "05fadda1a2c9d1158e4a64c855c55c51dbdd1e56913a63b2a611a63997ad51b9"
+    },
+    {
+      "path": "category-regression.log",
+      "bytes": 408,
+      "sha256": "53233ef3c81b201122e5e7cee9aa7bdac3b336fdf0cdbab8695a406833ee6d0a"
+    },
+    {
+      "path": "diagnostic_bilibili_test.go",
+      "bytes": 836,
+      "sha256": "1d667a0d5381795daf41e9ac2d986ccd1b7e6d3b7cf62a1d032597d563b931ae"
+    },
+    {
+      "path": "exported-rules.yaml",
+      "bytes": 213,
+      "sha256": "146bb77020b0d956f359b7c96f667c012b85476b4c6b385345026975190a3805"
+    },
+    {
+      "path": "first-fixture/diagnostic_bilibili_test.go",
+      "bytes": 834,
+      "sha256": "de98b50f1cac1853081f70d25fdd5e7135acf9d4d0a82a1a02541efb299b5617"
+    },
+    {
+      "path": "first-fixture/export.log",
+      "bytes": 213,
+      "sha256": "89c2fef2a356ab1d449e69d799de4577be57813f8ab792e4b7cdb72da57978bd"
+    },
+    {
+      "path": "proxy.log",
+      "bytes": 2928,
+      "sha256": "e79393bf44a35407f5e61033a93f5cb143df6f21584222c8bf95f9f81053db05"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1912,
+      "sha256": "92777ae47915f035101ba1343f9240d0b299b994328dddfe72ba45fa8fcfc743"
+    },
+    {
+      "path": "router.json",
+      "bytes": 932,
+      "sha256": "a8e5e06154630d1a906a24a64e7c177a98780de7dfc4d127e79adaa8bf4b8e95"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3356,
+      "sha256": "1fa8c4b5a5547f12305070a4ed2859b2466416fb5f38d970f64e0ac37763bf4a"
+    }
+  ]
+}

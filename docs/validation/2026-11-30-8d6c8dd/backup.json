@@ -1,0 +1,8 @@
+{
+  "archive": "pre-repair.tar.gz",
+  "size": 4622459,
+  "sha256": "931c99f1e5e6bfc461c091670a07f286ae12e0e942a7b3bc1f6d335f5d8fe014",
+  "storage": "本机私有目录",
+  "verified": true,
+  "rollback_release": "0.1.18-r3"
+}

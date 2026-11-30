@@ -1,0 +1,55 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "alpine.log",
+      "bytes": 105,
+      "sha256": "2464e54f35204c4c127e11f76964df64b4f47bcaa0b9fe746aea647cd3c65a77"
+    },
+    {
+      "path": "fixture.yaml",
+      "bytes": 220,
+      "sha256": "ea9b5ae882ab8019889bd18f15e8922d1c1fd15201068b4cf1637ab30f76a0c4"
+    },
+    {
+      "path": "hook-r1.rb",
+      "bytes": 1569,
+      "sha256": "3d7144f37914fded12ce31148d9fd997210bdc34b244f4043882375ecbaaa9e8"
+    },
+    {
+      "path": "hook-r2.rb",
+      "bytes": 1795,
+      "sha256": "9ffbaaa73d166e3b60ede54921c53e74365fec67dcd90869bee537eea8c9677a"
+    },
+    {
+      "path": "probe-first.sh",
+      "bytes": 2404,
+      "sha256": "5934200641595fb0cb216ced0880be380caefb5995d2aad23c837fe76815cc88"
+    },
+    {
+      "path": "probe.sh",
+      "bytes": 2607,
+      "sha256": "008d7cb04c1a83adca3226bb4aa841d2b58ad588d2b0d962e72b9f165ea0cb5e"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2315,
+      "sha256": "d5e9e9c6f83d9e874075de1a02213a3229589b74eabc555a888a97a391c1788b"
+    },
+    {
+      "path": "router-first.log",
+      "bytes": 320,
+      "sha256": "cebc8b1e1e4432d1e8ff710f37141affef5909c1de18817efdbc3f07143be9b7"
+    },
+    {
+      "path": "router.log",
+      "bytes": 543,
+      "sha256": "5bb89edae03af1f0d60122941d9e2746a78ecb1d33c229984c02989f4566c6ae"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1885,
+      "sha256": "aeb70f0833a0697bb2a6fef9ad94fca984803bbe4ba549dce0ebbf20c66f8e9c"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenClash 分类名单接入实机验收</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>OpenClash 分类名单接入实机验收</h1>
+<p>在 OpenWrt 25.12-SNAPSHOT、OpenClash 0.47.156 和家庭上网管理 0.1.18-r2 上执行。部署前备份了 OpenClash 配置和自定义脚本、订阅配置、当时的运行配置以及家庭上网管理的设备设置。备份共 25 项，压缩完整性及 SHA-256 均已核验。<a href="backup.json">脱敏备份记录</a></p>
+<p>候选配置用 OpenClash 服务原有的安全路径环境通过 Mihomo 配置检查。第一次应用发现 OpenClash 生成运行配置时将规则文件路径改写到 <code>rule_provider/</code>。该路径缺文件，因此回滚到原脚本并恢复服务。第二次在覆写脚本中增加对应的符号链接，使两个路径指向同一名单文件。<a href="preflight.log">预检日志</a> · <a href="first-attempt.log">首次应用与回滚</a> · <a href="hook-block.sh">最终覆写脚本新增段</a></p>
+<ul>
+<li>部署前后，运行配置中原有的 143,073 条规则、3 个代理节点、12 个策略组及其他配置值逐项一致。OpenClash UCI、订阅源配置、家庭上网管理设置和防火墙规则也通过比对。<a href="compare-final.log">配置比对</a></li>
+<li>路由器的 UDP、TCP DNS 查询正常。局域网访问国内站点、境外站点和 B 站，与 OpenClash 带认证的代理探测均通过。LuCI 可登录并打开家庭上网管理。<a href="health-before.log">部署前代理探测</a> · <a href="health-final.log">部署后代理探测</a> · <a href="lan-final.log">局域网探测</a></li>
+<li>Mihomo 以首条规则引用插件名单。用保留测试地址和保留域名验证运行规则从 0 条变为 1 条并撤回至 0 条。<a href="provider-transition.log">热更新日志</a> · <a href="retained.log">最终状态</a></li>
+</ul>
+<p>现有设备仍为「仅记录」。本轮未切换手机模式，也未验证手机在允许时段内的 B 站实机命中。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

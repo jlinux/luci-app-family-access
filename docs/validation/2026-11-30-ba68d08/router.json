@@ -1,0 +1,25 @@
+{
+  "family_access_version": "0.1.17-r2",
+  "luci_authentication_http": 200,
+  "family_access_view_http": 200,
+  "device_online": true,
+  "saved_deny_categories": [
+    "games",
+    "video"
+  ],
+  "configured_source_matches_device_current_ipv4": true,
+  "dhcp_reservation_for_device_and_current_ipv4_found": false,
+  "export_has_current_source_ipv4_and_geosite_bilibili_reject": true,
+  "openclash_running": true,
+  "openclash_custom_rules_enabled": false,
+  "device_source_ip_rules_in_runtime_yaml": 0,
+  "device_source_ip_rules_in_top_custom_file": 0,
+  "device_source_ip_rules_in_bottom_custom_file": 0,
+  "controller_rules_http": 200,
+  "controller_rule_fields_scanned": 1430730,
+  "controller_rules_occurrences_of_device_source_ipv4": 0,
+  "bilibili_connection_active_at_controller_snapshot": false,
+  "bilibili_download_history_observed": true,
+  "openclash_china_ip_bypass_enabled": true,
+  "openclash_ipv6_enabled": false
+}

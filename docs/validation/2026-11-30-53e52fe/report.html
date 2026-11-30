@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.18-r1 时段与分类名单联动验证</title>
+<style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#2755a6}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a> · <a href="../../development.html#scheduled-categories">OpenClash 接入</a></nav>
+<main>
+<h1>0.1.18-r1 时段与分类名单联动验证</h1>
+<p>实际被测 Git 快照 <code>53e52fee7fcd810a9a05abcd2225cac21877dfc7</code>。在 Linux 开发机和隔离的 OpenWrt 24.10.5 文件系统中测试。</p>
+<ul>
+<li>Mihomo 在允许时段内启用名单，拒绝测试来源访问 B 站和其他被管控分类。测试覆盖黑名单优先、白名单限制及其他设备可继续访问。结束时、暂停和切回仅记录时会撤回名单。<a href="go.log">Go 与 Mihomo 日志</a> · <a href="vet.log">静态检查</a></li>
+<li>隔离 nftables 验证 IPv4、IPv6、在途连接、流量卸载前拦截和规则撤回。首次运行时实验脚本找不到预期文件名，改用正确文件名后通过。<a href="nft-first.log">首次运行日志</a> · <a href="nft.log">复测日志</a> · <a href="production.nft">防火墙配置</a> · <a href="production.nft.netdev">网桥端口配置</a></li>
+<li>OpenClash 覆写脚本重复运行只注册一组规则。夹具内原有 DNS 配置、规则和规则源保持一致。Mihomo 可以读取生成的配置。<a href="hook.log">接入验证日志</a> · <a href="hook-fixture.yaml">输入配置</a> · <a href="run-hook.sh">隔离脚本</a></li>
+<li>通过 LuCI 回归、IPK 构建和校验，以及 OpenWrt 用户空间内的安装、RPC 和卸载。<a href="luci.log">LuCI 日志</a> · <a href="build.log">构建日志</a> · <a href="packages.sha256">IPK 哈希</a> · <a href="packages.log">安装日志</a></li>
+</ul>
+<p>现网尚未升级。首次使用分类名单需要在 OpenClash 注册覆写命令并应用配置。手机实测需要验证目标流量已由 OpenClash 接管。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哔哩哔哩分类黑名单实机排查</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}a{color:#3153be}h2{margin-top:1.7rem}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>哔哩哔哩分类黑名单实机排查</h1>
+<h2>实机结果</h2>
+<p>设备处于在线状态，「视频」和「游戏及平台」黑名单已保存。导出规则包含设备当前来源 IPv4 和 <code>GEOSITE,bilibili</code>，动作是 <code>REJECT</code>。OpenClash 的自定义规则开关关闭，顶部和底部自定义规则文件、运行 YAML 和 Mihomo 规则接口均未发现该设备来源 IP 的规则。设备访问历史记录到哔哩哔哩下载流量。<a href="router.json">脱敏实机结果</a></p>
+<p>设备当前 IPv4 暂无对应的 DHCP 静态租约。OpenClash 开启了大陆 IP 绕过，且关闭 IPv6 代理。读取连接快照时没有活跃的哔哩哔哩连接。实机重新访问和导入后的命中未验收。</p>
+<h2>隔离复测</h2>
+<p>原样 Git 快照的分类导出与 Mihomo 回归通过。追加临时夹具后，Mihomo 拒绝测试来源访问 B 站网页、API 和视频 CDN，另一测试来源及无关域名仍可访问。首次夹具填写的回环地址被设备地址校验拒绝，后来改为文档专用 IP 复测。<a href="category-regression.log">回归日志</a> · <a href="first-fixture/export.log">首次夹具日志</a> · <a href="bilibili-export.log">导出日志</a> · <a href="exported-rules.yaml">合成规则</a> · <a href="proxy.log">代理日志</a></p>
+<p><a href="summary.json">版本、命令及机器可读摘要</a> · <a href="manifest.json">证据校验清单</a></p>
+</main>
+</body>
+</html>

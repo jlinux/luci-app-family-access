@@ -1,0 +1,56 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r2",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "28c7d9633a8ff2f063eecc227fa25133e6ba5d7b",
+      "scope": "实机 r2 接入版本，沿用前次部署依据。隔离复测的组合规则与实机结构相同，以文档专用来源 IP 代替真实地址。",
+      "previous_report": "../2026-11-30-28c7d96-02/summary.json"
+    }
+  ],
+  "environment": {
+    "openwrt": "25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "mihomo": "alpha-ge183c58 linux amd64",
+    "fixture": "python:3.14-alpine，隔离网络",
+    "mihomo_sha256": "ebbd0702397206d3e638bd965eddae981437da364b8211fb002bb9eed63bc5fd",
+    "live_geosite_sha256": "8805487d80a3ed1e9bdcb186f764805b84f86b84b5da81dac35b79aecdeadd4c",
+    "full_geosite_sha256": "c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01"
+  },
+  "commands": [
+    "实机读取 ubus status、OpenClash 日志与 GeoSite/SHA-256",
+    "nslookup <B 站域名> 127.0.0.1",
+    "nft get element inet fw4 china_ip_route / china_ip_route_pass",
+    "docker run --rm --network none --pull never <挂载实机内核、两份 GeoSite 数据及夹具> python:3.14-alpine python /fixture/reproduce.py"
+  ],
+  "passed": [
+    "时段内状态及实机缺少 douyin 分组定位",
+    "隔离同内核的两个对照得到一条有效规则",
+    "实机网页和 API 的 DNS 结果及绕过集合比对"
+  ],
+  "failed": [
+    "原组合规则在实机 GeoSite 中加载为零条",
+    "隔离夹具早期尝试未等规则源初始化，分别收到 404 或空对象。按规则源注册状态等待后重测"
+  ],
+  "not_run": [
+    "替换现网 GeoSite 或修改路由策略",
+    "手机端到端拦截"
+  ],
+  "redaction": {
+    "method": "仅保存实机策略类别、时区、错误分类和地址计数。真实设备标识和地址未归档。隔离配置使用文档专用地址。实机二进制和数据库仅保留哈希。",
+    "omitted_sets": 4
+  },
+  "evidence": [
+    "fixture.yaml",
+    "live-probes.sh",
+    "live.log",
+    "report.html",
+    "reproduce-first.log",
+    "reproduce-first.py",
+    "reproduce.log",
+    "reproduce.py",
+    "summary.json",
+    "manifest.json"
+  ]
+}

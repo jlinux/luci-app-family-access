@@ -1,0 +1,10 @@
+{
+  "archive": "openclash-before.tar.gz",
+  "bytes": 1442105,
+  "entries": 25,
+  "sha256": "16fb711e32cfd3910a6a460fb6f2766ab87fe753c3f6408455568f3daa908210",
+  "mode": "0600",
+  "storage": "本机私有目录",
+  "gzip_test": true,
+  "sha256_verified": true
+}

@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r4",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "8d6c8dd688b81b7dea7a7c42daa2100bce550962",
+      "scope": "已安装版本与上一轮相同，本轮复核设备状态和用户手机实测",
+      "previous_report": "../2026-11-30-8d6c8dd/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "client": "受管 Android 手机，家庭 Wi-Fi",
+    "policy_window": "17:00–23:00"
+  },
+  "commands": [
+    "SSH 运行实机只读复核脚本，检查 UBUS、nftables、Mihomo /providers/rules 与 /configs",
+    "用户在家庭 Wi-Fi 上检查 B 站视频列表与后半段播放"
+  ],
+  "passed": [
+    "用户确认视频列表无法加载，拖动进度后无法播放",
+    "路由器分类名单正常，Mihomo 加载 1 条规则，设备命中分类路由"
+  ],
+  "failed": [],
+  "not_run": [
+    "用户未报告断开 Wi-Fi 的对照",
+    "前次播放的数据来源未独立确认",
+    "此次逐条拒绝事件未在现有日志观察到"
+  ],
+  "redaction": {
+    "method": "设备标识、地址、认证信息和现网配置原件留在本机私有目录。公开证据仅保留用户结果、路由状态和计数。",
+    "withheld_classes": 4
+  },
+  "evidence": [
+    "phone.json",
+    "live-after-phone.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

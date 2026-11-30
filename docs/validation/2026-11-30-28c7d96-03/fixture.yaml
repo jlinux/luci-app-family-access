@@ -1,0 +1,12 @@
+mode: rule
+geodata-mode: true
+external-controller: 127.0.0.1:18090
+rule-providers:
+  family-access-schedule:
+    type: file
+    behavior: classical
+    format: yaml
+    path: ./policy.yaml
+rules:
+  - RULE-SET,family-access-schedule,REJECT
+  - MATCH,DIRECT

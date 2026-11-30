@@ -1,0 +1,4 @@
+ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux-musl]
+yaml=ok
+fileutils=ok
+tempfile=ok

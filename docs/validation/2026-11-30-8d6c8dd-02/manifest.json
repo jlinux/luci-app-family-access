@@ -1,0 +1,25 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "live-after-phone.log",
+      "bytes": 262,
+      "sha256": "4d5f35a93fcd226a4e3ed4fb9af67b097e25cec5bbf74674dd212a1109319579"
+    },
+    {
+      "path": "phone.json",
+      "bytes": 227,
+      "sha256": "661a04c82a7bac6881690138b736975351026721d70e16dd4800ead4dd1817af"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1140,
+      "sha256": "730c2000d69338cea00cd4630e1c23fa92de54876b59363278fe5f381bc3fc49"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1455,
+      "sha256": "d5d036d9891c7b6a3af022d0a602311e6f239469a351f74001490bac23399c90"
+    }
+  ]
+}

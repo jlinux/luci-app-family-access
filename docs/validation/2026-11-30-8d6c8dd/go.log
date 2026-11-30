@@ -1,0 +1,81 @@
+=== RUN   TestCategoryMatchAndRender
+--- PASS: TestCategoryMatchAndRender (0.00s)
+=== RUN   TestMihomoCategoryRules
+    categories_test.go:127: Mihomo parsed all selected groups in the full public GeoSite data
+    categories_test.go:269: The blacklist alone rejects the Bilibili site and static asset host while allowing unrelated traffic
+    categories_test.go:274: Mihomo updated source-scoped rules at schedule boundaries, on pause and on returning to record mode
+--- PASS: TestMihomoCategoryRules (1.44s)
+=== RUN   TestCategoryGeoSiteMissingGroupUsesCatalog
+--- PASS: TestCategoryGeoSiteMissingGroupUsesCatalog (0.00s)
+=== RUN   TestCategoryRouteSourcesAreScoped
+--- PASS: TestCategoryRouteSourcesAreScoped (0.00s)
+=== RUN   TestCategoryRulesWithRouterGeoSite
+--- PASS: TestCategoryRulesWithRouterGeoSite (4.38s)
+=== RUN   TestDNSAnswers
+--- PASS: TestDNSAnswers (0.00s)
+=== RUN   TestDNSTTLAndAmbiguity
+--- PASS: TestDNSTTLAndAmbiguity (0.00s)
+=== RUN   TestDNSGraceAndCacheEviction
+--- PASS: TestDNSGraceAndCacheEviction (0.02s)
+=== RUN   TestDNSAttributionFromNewFlows
+--- PASS: TestDNSAttributionFromNewFlows (0.00s)
+=== RUN   TestDNSCaptureOnBridge
+    dns_test.go:116: requires isolated bridge and dnsmasq
+--- SKIP: TestDNSCaptureOnBridge (0.00s)
+=== RUN   TestMappingsOutliveTrafficHistory
+--- PASS: TestMappingsOutliveTrafficHistory (0.21s)
+=== RUN   TestMappingExportAndClear
+--- PASS: TestMappingExportAndClear (0.00s)
+=== RUN   TestOvernightAndRecordMode
+--- PASS: TestOvernightAndRecordMode (0.00s)
+=== RUN   TestBidirectionalDeltas
+--- PASS: TestBidirectionalDeltas (0.00s)
+=== RUN   TestGeneratedRules
+--- PASS: TestGeneratedRules (0.00s)
+=== RUN   TestRouterTimezoneAndLocalDate
+--- PASS: TestRouterTimezoneAndLocalDate (0.00s)
+=== RUN   TestSaveKeepsExistingEnforceAndAllowsConfigRepair
+--- PASS: TestSaveKeepsExistingEnforceAndAllowsConfigRepair (0.00s)
+=== RUN   TestDeviceNoteRoundTripAndLegacyUpdates
+--- PASS: TestDeviceNoteRoundTripAndLegacyUpdates (0.00s)
+=== RUN   TestCorruptHistoryAndLegacyMigration
+--- PASS: TestCorruptHistoryAndLegacyMigration (0.00s)
+=== RUN   TestOwnershipChangeEstablishesNewBaseline
+--- PASS: TestOwnershipChangeEstablishesNewBaseline (0.00s)
+=== RUN   TestCommandOutputKeepsJSONSeparate
+--- PASS: TestCommandOutputKeepsJSONSeparate (0.00s)
+=== RUN   TestSplitHistoryMigrationAndSelectedDay
+--- PASS: TestSplitHistoryMigrationAndSelectedDay (0.00s)
+=== RUN   TestCatalogSyncAndMatching
+--- PASS: TestCatalogSyncAndMatching (0.00s)
+=== RUN   TestCatalogFallsBackToPinnedCommit
+--- PASS: TestCatalogFallsBackToPinnedCommit (0.00s)
+=== RUN   TestCatalogGroupCategories
+--- PASS: TestCatalogGroupCategories (0.00s)
+=== RUN   TestPublicRuleSources
+    subscriptions_test.go:198: requires access to the public upstream
+--- SKIP: TestPublicRuleSources (0.00s)
+=== RUN   TestAttributedTargetRequiresExactConnection
+--- PASS: TestAttributedTargetRequiresExactConnection (0.00s)
+=== RUN   TestTargetRecordingAndPaginationBeyondLegacyLimit
+--- PASS: TestTargetRecordingAndPaginationBeyondLegacyLimit (0.00s)
+=== RUN   TestControllerConfigLimitsToLocalListener
+--- PASS: TestControllerConfigLimitsToLocalListener (0.00s)
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate/unique
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate/kernel_collision
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate/proxy_collision
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate/UDP
+=== RUN   TestMissingProxyIPIsOnlyAUniqueTCPCandidate/different_known_destination
+--- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate (0.00s)
+    --- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate/unique (0.00s)
+    --- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate/kernel_collision (0.00s)
+    --- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate/proxy_collision (0.00s)
+    --- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate/UDP (0.00s)
+    --- PASS: TestMissingProxyIPIsOnlyAUniqueTCPCandidate/different_known_destination (0.00s)
+=== RUN   TestHistoricalDomainsEnrichOnlyBareTargets
+--- PASS: TestHistoricalDomainsEnrichOnlyBareTargets (0.00s)
+=== RUN   TestLastAccessFollowsIPTrafficAcrossSamples
+--- PASS: TestLastAccessFollowsIPTrafficAcrossSamples (0.00s)
+PASS
+ok  	family-access/cmd/family-accessd	7.100s

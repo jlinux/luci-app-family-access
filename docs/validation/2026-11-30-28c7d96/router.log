@@ -1,0 +1,15 @@
+25.12-SNAPSHOT
+x86/64
+ruby 3.4.9 (2026-03-11 revision 76cca827ab) +PRISM [x86_64-linux-gnu]
+Version: 0.47.156
+Depends: libc, dnsmasq-full, bash, curl, ca-bundle, ip-full, ruby, ruby-yaml, kmod-tun, unzip
+Version: 0.1.18-r2
+yaml=ok
+fileutils=missing
+tempfile=missing
+r1_failed_before_config_update=cannot load such file -- fileutils (LoadError)
+installed_hook_sha256=9ffbaaa73d166e3b60ede54921c53e74365fec67dcd90869bee537eea8c9677a
+r2_candidate_yaml_and_idempotence=ok
+overwrite_registration=absent
+active_yaml_family_rule_count=0
+probe_exit=0

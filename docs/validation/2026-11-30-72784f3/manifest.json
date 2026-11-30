@@ -1,0 +1,125 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 193,
+      "sha256": "c8fe6f2e24cc7b74e52ce111ae5838e7f1fd52499df0ed3ba12471503f089934"
+    },
+    {
+      "path": "build.log",
+      "bytes": 85,
+      "sha256": "68c4a0b6b3120daffcf003ebf2c2c72a2d14261d78d8d8b905cbd2d650a8bc4f"
+    },
+    {
+      "path": "exercise-mihomo.py",
+      "bytes": 2258,
+      "sha256": "b8469be7a646fffabbe284d5b46947ccfd24f5e1822637d989cf7e7bc7fabfa9"
+    },
+    {
+      "path": "exercise-routing-first.py",
+      "bytes": 2128,
+      "sha256": "ec45a4ed8e7bea0a1fc6190ea8cf13770e4e3337334512ab1f72410dfa08f017"
+    },
+    {
+      "path": "exercise-routing.py",
+      "bytes": 2144,
+      "sha256": "7f5ea890b662235dd1a2399ddd0e90b64a7703df189e62d98c77ca3a462327ec"
+    },
+    {
+      "path": "fixture.yaml",
+      "bytes": 256,
+      "sha256": "6a10bb89111db14eda744e8faf203ea230a8049f69c05b4604e2020d45290f92"
+    },
+    {
+      "path": "go.log",
+      "bytes": 4174,
+      "sha256": "9d46db1f2955302678a85b79bfab210bc03145f4e5cae2acf3bd8c1b5ed157dd"
+    },
+    {
+      "path": "install.log",
+      "bytes": 200,
+      "sha256": "e3ab1bcd4ffe595dca2e03c787e397ee1410d98421c0baaef6094a1ad387c60c"
+    },
+    {
+      "path": "lan.log",
+      "bytes": 411,
+      "sha256": "80f6bc01dd19aa054b7389fa121380dd9ec09afceb2ae589bcc889d83ebb142f"
+    },
+    {
+      "path": "live-after-phone.log",
+      "bytes": 262,
+      "sha256": "0cd98562d33254da981eb1d09c1fe6cb6f8eea5ecdeed3dc9fe0d2c407ae52e8"
+    },
+    {
+      "path": "live.log",
+      "bytes": 261,
+      "sha256": "e4d22ab26a7cd02b0bc091d9a0d1c4173435fd6b2022acbce81a37eaf0fac424"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 667,
+      "sha256": "37a0cabd737c5ee1068df98465911ebb5e1e46b84d3d4c22828a4f0a22220c10"
+    },
+    {
+      "path": "mihomo.log",
+      "bytes": 54,
+      "sha256": "1b42641a186d313b03a0b131a7645c8878e3dd64483064a96dc081fe1f17172f"
+    },
+    {
+      "path": "opkg-preview.log",
+      "bytes": 200,
+      "sha256": "a10d7452037726f4dcb4a302383bfa875db8ae96e28cadc84868869460e3bdb3"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 1864,
+      "sha256": "5dba8b81a32cdbb48c2c3da1b09a91fc547253ca59f79948e08827dbfde76818"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "85fb399458d00768fffd16f6342fbcd36583c32bce31f41b99fe19319d765b46"
+    },
+    {
+      "path": "payload.yaml",
+      "bytes": 2419,
+      "sha256": "66ab4bbb09daf176b358f242c90f0518a097477110df94e8f94a00de74c11f68"
+    },
+    {
+      "path": "phone.json",
+      "bytes": 158,
+      "sha256": "3e459c8f7df86f894d18953291ae4a5d0d09c4f18407d9ada461da805d769bfa"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2198,
+      "sha256": "6e82e4a036fc2338e0a3adf16c717c250a83ca98d88d0b54c8711c81af6c4c02"
+    },
+    {
+      "path": "routing-first.log",
+      "bytes": 194,
+      "sha256": "e40b0e87c950dff11251de5ae131b2f1fa71644094778b58b3254734e6dd4661"
+    },
+    {
+      "path": "routing.log",
+      "bytes": 139,
+      "sha256": "6b878fa497e1d58b9ec9346fb72a5e1d9473b7fb5d7901897f0ef366b03c2bf9"
+    },
+    {
+      "path": "routing.nft",
+      "bytes": 383,
+      "sha256": "d221e7cc0f9cf8dc661365dbe7a751b9bd4e326240422e7bd1690f4df96b9dde"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3430,
+      "sha256": "bcec55339007ca6851ded0652d2d8958e6bc1b84582a6e3d5556cd9e763d65c6"
+    },
+    {
+      "path": "vet.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

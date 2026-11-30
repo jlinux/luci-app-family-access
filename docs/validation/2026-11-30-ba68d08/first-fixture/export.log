@@ -1,0 +1,6 @@
+=== RUN   TestDiagnosticExportVideoDeny
+    diagnostic_bilibili_test.go:16: 请先保存设备的分类规则
+--- FAIL: TestDiagnosticExportVideoDeny (0.00s)
+FAIL
+FAIL	family-access/cmd/family-accessd	0.006s
+FAIL

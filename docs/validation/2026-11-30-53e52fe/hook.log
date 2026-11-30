@@ -1,0 +1,7 @@
+Syntax OK
+Idempotent hook, leading category rule, existing settings and empty runtime payload verified.
+time="2026-11-30T09:20:25.361429796Z" level=info msg="Start initial configuration in progress"
+time="2026-11-30T09:20:25.361532445Z" level=info msg="Geodata Loader mode: memconservative"
+time="2026-11-30T09:20:25.361540170Z" level=info msg="Geosite Matcher implementation: succinct"
+time="2026-11-30T09:20:25.361746138Z" level=info msg="Initial configuration complete, total time: 0ms"
+configuration file /tmp/openclash.yaml test is successful

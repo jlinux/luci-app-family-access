@@ -1,0 +1,13 @@
+mode: rule
+geodata-mode: true
+rules:
+  - DOMAIN,fixture.example,DIRECT
+  - MATCH,DIRECT
+rule-providers:
+  fixture-provider:
+    type: inline
+    behavior: domain
+    payload:
+      - fixture.example
+dns:
+  enable: false

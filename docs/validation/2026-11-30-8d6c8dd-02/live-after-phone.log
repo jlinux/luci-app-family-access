@@ -1,0 +1,10 @@
+vivo_category_active=true
+vivo_category_issue=none
+time_window=17:00–23:00
+vivo_ip_in_timed_route_set=true
+route_matches=83431
+vivo_ipv6_count=0
+mihomo_active_rule_count=1
+mihomo_rule_mode=true
+openclash_pid_and_config_match=true
+vivo_bilibili_reject_events=0

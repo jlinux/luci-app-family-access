@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B 站静态域名补充与实机部署</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>B 站静态域名补充与实机部署</h1>
+<p>实机运行 0.1.18-r3 时，用户关闭移动数据并报告仍可播放视频。Mihomo 连接记录显示，手机通过 TUN 从 <code>i2.bilistatic.cn</code> 下载数据并命中普通国内域名规则。OpenClash 和本地规则库的 B 站分组均缺少 <code>bilistatic.cn</code>。已观察的静态资源连接无法说明播放来自实时下载还是缓存。<a href="prior-observation.json">脱敏现场记录</a></p>
+<p>0.1.18-r4 将 <code>bilistatic.cn</code> 加入视频分类。使用实机 Mihomo 的隔离测试确认，纯视频和游戏黑名单拒绝 B 站网页与该静态域名，同一设备的不相关域名和对照设备仍可访问。Go 竞态检查、LuCI 回归、包构建与官方 OpenWrt 容器安装卸载均通过。实际被测 Git 快照为 <code>8d6c8dd688b81b7dea7a7c42daa2100bce550962</code>。<a href="go.log">Go 与 Mihomo 日志</a> · <a href="luci.log">LuCI 日志</a> · <a href="packages.log">包验收</a></p>
+<p>路由器已加载包含静态域名的一条名单。OpenClash 进程和配置与升级前一致。普通设备访问 B 站、国内外 HTTPS、DNS 和 LuCI 复测通过。部署前备份已校验。手机播放及断网对照待用户验证。<a href="live.log">实机状态</a> · <a href="lan.log">连通性</a> · <a href="backup.json">备份摘要</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

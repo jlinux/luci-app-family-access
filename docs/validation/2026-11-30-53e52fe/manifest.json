@@ -1,0 +1,80 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "build.log",
+      "bytes": 85,
+      "sha256": "db39b6305cff5b5b34b86c5b2fc9778b38120cd74447d09a5c3862e65ef59fad"
+    },
+    {
+      "path": "go.log",
+      "bytes": 3866,
+      "sha256": "42522e4ca4ba708f230135eb2ca16d53c91cb697b5501ad5977cb499068e1f8b"
+    },
+    {
+      "path": "hook-fixture.yaml",
+      "bytes": 220,
+      "sha256": "ea9b5ae882ab8019889bd18f15e8922d1c1fd15201068b4cf1637ab30f76a0c4"
+    },
+    {
+      "path": "hook.log",
+      "bytes": 548,
+      "sha256": "dc12c7bd9563e47563b95c2b59a57f1a4180d7994819670a91404af7601d195a"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 667,
+      "sha256": "37a0cabd737c5ee1068df98465911ebb5e1e46b84d3d4c22828a4f0a22220c10"
+    },
+    {
+      "path": "nft-first.log",
+      "bytes": 547,
+      "sha256": "9eaddc17a4c3ab0626af83ba0596615b1c3a9af7f634c7473c41b59e46275b8e"
+    },
+    {
+      "path": "nft.log",
+      "bytes": 294,
+      "sha256": "3c047146c20b6deb67155a9834a57d31fcfd45b9ccc555b725e745a9fe6ec96b"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 1864,
+      "sha256": "152e6fae1da90bcf50cdb3eec628b6a36445be2346ae3ce60f05a06ee2ba4b7b"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "d3e1065dbb29e79e49b7da6564bcc0cca75781947e9dc13ee6d11c63bca5ee45"
+    },
+    {
+      "path": "production.nft",
+      "bytes": 1096,
+      "sha256": "bb25f29b3f12505b1765990f8d35f77c7ecf9cb0e6e304a8d324157c688e5288"
+    },
+    {
+      "path": "production.nft.netdev",
+      "bytes": 2289,
+      "sha256": "953c6b19bec8ca479403dcda0723e52b0229600c8f9ae5a24a55179010a5f82e"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2293,
+      "sha256": "e1387c7e9770b123e5f8e903ce887bc1f4a4512e61af6f41bfa9e7d3f2edae67"
+    },
+    {
+      "path": "run-hook.sh",
+      "bytes": 1116,
+      "sha256": "50ea144d1ac4412c4f4a7b44b5413c567157aa0abd40d0c043cb16ebb62da98b"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2939,
+      "sha256": "01fe7ef74c701b0d7da36133e5f1a31841aff43894ebbf86b6ee2f8a18d5c8d8"
+    },
+    {
+      "path": "vet.log",
+      "bytes": 14,
+      "sha256": "7c0fb9e865bf6195a1c50e0a8dd776ae3f827e967ba5a165551636fbe51bcbf5"
+    }
+  ]
+}

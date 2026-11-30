@@ -1,0 +1,105 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "apply.sh",
+      "bytes": 878,
+      "sha256": "7470c009faf527e6bcfdb8145d962cae1096aeb365f0ff07f91e40516a1e31e9"
+    },
+    {
+      "path": "backup.json",
+      "bytes": 261,
+      "sha256": "6c1dcde2f8d67cb288c3713ba02e71fb0474c1729180c74323d12c09d5643e52"
+    },
+    {
+      "path": "compare-final.log",
+      "bytes": 283,
+      "sha256": "cfe97c5779bf55da1e422a6d41f0b469d861e5868acd1f1ee931ff21da5ae326"
+    },
+    {
+      "path": "compare-live.rb",
+      "bytes": 1457,
+      "sha256": "628fdf3c1ba8e35927f762e1b0fda56447a84ac78def5dc0f56f4f534dc61f57"
+    },
+    {
+      "path": "deployment-confirmed.log",
+      "bytes": 26,
+      "sha256": "2b915440de2ef4733403ec92fe968541937eb54fd91a4fca9572591150695abc"
+    },
+    {
+      "path": "first-attempt.log",
+      "bytes": 267,
+      "sha256": "dfac9f0a7900d0f393d6eebd11c81e254c20d26b776cf383094a3a2437990624"
+    },
+    {
+      "path": "health-after.log",
+      "bytes": 240,
+      "sha256": "dee2099d6ee61585ff7bbd448bef96eb7142960c091e981615ffaa6713b44c25"
+    },
+    {
+      "path": "health-before.log",
+      "bytes": 192,
+      "sha256": "4bdff96ce941d098487840e1da2a10f8af7c79ba4b5492f070e12aff85ec84dd"
+    },
+    {
+      "path": "health-final.log",
+      "bytes": 293,
+      "sha256": "df2625c772d07d239474a12d292cea978a45ca8aa778a521631dc58cb45de883"
+    },
+    {
+      "path": "health.sh",
+      "bytes": 2510,
+      "sha256": "328a6fcba32d91c3db357a39a46a39bdd5d19564e2bcd6872224bfe08f4c929c"
+    },
+    {
+      "path": "hook-block.sh",
+      "bytes": 334,
+      "sha256": "3fed140765ae86ab8070e196d46c1b31d25a50d1219abde92ded55ee4d8df40a"
+    },
+    {
+      "path": "lan-final.log",
+      "bytes": 411,
+      "sha256": "80f6bc01dd19aa054b7389fa121380dd9ec09afceb2ae589bcc889d83ebb142f"
+    },
+    {
+      "path": "preflight.log",
+      "bytes": 236,
+      "sha256": "f6d436e831297648bfc36672a1c95d5a3869e010e88d6e5dd348f7f6299dbea4"
+    },
+    {
+      "path": "provider-transition.log",
+      "bytes": 81,
+      "sha256": "ad3a3b234f41fe2e2ee985c62b91c446e7b5c8e81971f23d3b78eab93ef362e7"
+    },
+    {
+      "path": "provider-transition.sh",
+      "bytes": 1466,
+      "sha256": "54d68bc9f8a7bcc09b33edcbecba963e0023cf32ab6ec6cc1294ae096ce044e3"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2459,
+      "sha256": "161427d5b82d14377a3434a5acbba387e724c6ce85332ae7245de5cbfbc8507e"
+    },
+    {
+      "path": "retained.log",
+      "bytes": 184,
+      "sha256": "047597e2177a89c05aee69840d2c8d2a820b3fe1d5f2feacfd1ef236a245e158"
+    },
+    {
+      "path": "rollback.sh",
+      "bytes": 777,
+      "sha256": "be8352af1f0186d44b901d74ff8091de77841f3b9670bde9314049193193fed2"
+    },
+    {
+      "path": "stage2.log",
+      "bytes": 36,
+      "sha256": "383863046fe0f349db6e7b19e1ccc4f293d4d44f5619074f6fbb658bfdf39e86"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2397,
+      "sha256": "c78550b856e3735bd12858412d2a2c4e6a2b0c2554fd6c20d949c5ebe2091f39"
+    }
+  ]
+}

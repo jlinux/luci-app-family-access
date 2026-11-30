@@ -1,0 +1,6 @@
+{
+  "source": "用户实测回报",
+  "test": "受管手机访问哔哩哔哩",
+  "result": "无法访问，拦截成功",
+  "matching_log_observed": false
+}

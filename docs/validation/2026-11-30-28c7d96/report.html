@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenClash 接入脚本的 Ruby 依赖复盘</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">返回验证记录</a></nav>
+<main>
+<h1>OpenClash 接入脚本的 Ruby 依赖复盘</h1>
+<p>0.1.17-r2 实机部署时仍用手动导出分类规则。0.1.18-r1 首次引入 Ruby 接入脚本并加载 <code>yaml</code>、<code>fileutils</code> 和 <code>tempfile</code>。该版验收在 <code>ruby:3.4-alpine</code> 容器中运行脚本，三个库均可加载。OpenWrt 包安装测试只检查脚本文件可执行。<a href="../2026-11-30-8250447/report.html">旧版实机部署</a> · <a href="../2026-11-30-53e52fe/report.html">r1 验收报告</a> · <a href="alpine.log">本轮 Alpine 探测</a></p>
+<p>实机运行 OpenClash 0.47.156 和 OpenWrt Ruby 3.4.9。OpenClash 软件包声明依赖 <code>ruby</code> 和 <code>ruby-yaml</code>。逐个加载确认 <code>yaml</code> 可用，而 <code>fileutils</code> 和 <code>tempfile</code> 均缺失。运行原样 r1 脚本时，第一个缺失库 <code>fileutils</code> 触发 <code>LoadError</code>，生成配置未被写入。<a href="hook-r1.rb">r1 脚本</a> · <a href="router.log">实机探测日志</a></p>
+<p>路由器现装 0.1.18-r2，接入脚本哈希与本轮 Git 快照一致。该版以 Ruby 内建的文件和目录操作替代两个库。将脚本的两处现网路径改指临时目录后，用实机 Ruby 运行两次，确认只注册一次规则集并保留夹具配置。现网的 OpenClash 覆写脚本未注册接入命令，运行配置内对应规则条目为零。<a href="hook-r2.rb">r2 脚本</a> · <a href="fixture.yaml">配置夹具</a> · <a href="probe.sh">探测命令与路径覆盖</a></p>
+<p>临时探测首次调用了固件缺少的 <code>base64</code> 命令，改用 Ruby 的解码能力后重跑。<a href="router-first.log">首次日志</a> · <a href="probe-first.sh">首次脚本</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

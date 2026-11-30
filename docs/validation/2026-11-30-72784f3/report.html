@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.18-r3 分类名单修复与实机验收</title>
+<style>body{max-width:53rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.18-r3 分类名单修复与实机验收</h1>
+<p>实际被测 Git 快照 <code>72784f3f9de6296d0baba8d99e129e2d935592e3</code>。部署环境为 OpenWrt 25.12-SNAPSHOT、OpenClash 0.47.156。</p>
+<p>OpenClash 的 GeoSite 缺少 <code>douyin</code> 时，插件从已同步的本地应用规则库读取该组的域名规则。在路由器同版本 Mihomo 及 GeoSite 副本上，修复后的组合规则成功加载为 1 条。<a href="mihomo.log">Mihomo 复测</a> · <a href="payload.yaml">合成规则</a></p>
+<p>允许时段内，插件将启用了分类名单的受管设备的大陆 IPv4 TCP/UDP 交给 OpenClash TUN 检查。隔离 nftables 验证了来源范围、原有放行路径及撤回恢复。首次夹具统计也收到了其他输出包，限定测试端口后复测通过。<a href="routing-first.log">首次日志</a> · <a href="routing.log">复测日志</a></p>
+<p>现网升级后，Mihomo 加载 1 条名单，LuCI 状态无报错，nftables 记录了受管来源的转发命中。用户在允许时段内确认手机无法访问 B 站。逐条 <code>REJECT</code> 日志没有捕获这次访问。<a href="live-after-phone.log">实机状态</a> · <a href="phone.json">用户验收结果</a></p>
+<p>原 OpenClash 进程和配置核对通过。普通设备访问国内外 HTTPS 和 B 站均正常，DNS 与 LuCI 复测通过。已核验部署前备份和 r2 回退包。<a href="lan.log">连通性</a> · <a href="install.log">升级日志</a> · <a href="backup.json">备份摘要</a></p>
+<p><a href="go.log">Go 与 Mihomo 回归</a> · <a href="luci.log">LuCI 回归</a> · <a href="packages.log">隔离安装</a> · <a href="summary.json">机器可读摘要</a> · <a href="manifest.json">校验清单</a></p>
+</main>
+</body>
+</html>

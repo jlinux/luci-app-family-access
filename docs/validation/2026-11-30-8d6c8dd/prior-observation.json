@@ -1,0 +1,17 @@
+{
+  "version": "0.1.18-r3",
+  "user_report": "关闭移动数据并使用家庭 Wi-Fi 时仍可以播放视频",
+  "observed_connection": {
+    "host": "i2.bilistatic.cn",
+    "transport": "tcp",
+    "port": 443,
+    "inbound": "Tun",
+    "matched_rule": "DomainSuffix,cn",
+    "received_bytes_in_first_snapshot": 87863
+  },
+  "geosite": {
+    "router_bilibili_group_contains_bilistatic_cn": false,
+    "local_public_bilibili_group_contains_bilistatic_cn": false
+  },
+  "video_stream_attribution": "随后短时间采样未观察到足以归因的媒体下载，是否缓存或预加载待设备复测"
+}

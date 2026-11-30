@@ -1,0 +1,73 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r2",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "28c7d9633a8ff2f063eecc227fa25133e6ba5d7b",
+      "scope": "按接入脚本哈希核对的实机版本。生产覆写片段和符号链接是本轮部署配置",
+      "previous_report": "../2026-11-30-28c7d96/summary.json"
+    }
+  ],
+  "environment": {
+    "openwrt": "25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "family_access": "0.1.18-r2"
+  },
+  "commands": [
+    "tar -czf - -C / <OpenClash 和家庭上网管理配置>",
+    "gzip -t <backup>",
+    "sha256sum -c SHA256SUMS",
+    "sh -n <覆写脚本候选>",
+    "SAFE_PATHS=/usr/share/openclash:/etc/ssl /etc/openclash/clash -d /etc/openclash -t -f <候选配置>",
+    "/etc/init.d/openclash restart",
+    "nft -s list table inet fw4",
+    "Mihomo GET /configs、GET /rules、GET /providers/rules、PUT /providers/rules/family-access-schedule",
+    "dig UDP/TCP、curl HTTPS 和带认证代理、LuCI 登录"
+  ],
+  "passed": [
+    "备份核验",
+    "候选配置检查",
+    "首次部署回滚",
+    "修正规则文件路径后的现网接入",
+    "原代理配置与防火墙比对",
+    "DNS、LuCI 和 HTTPS 探测",
+    "实机规则集从 0 到 1 再到 0"
+  ],
+  "failed": [
+    "首次独立验证未携带 OpenClash 正常的 SAFE_PATHS",
+    "首次健康脚本误用实机缺少的 Ruby json 库",
+    "首次应用后 OpenClash 改写规则文件路径，导致规则集指向缺失文件。修正部署路径后重测通过"
+  ],
+  "not_run": [
+    "手机切到按时段上网并访问 B 站",
+    "路由器重启"
+  ],
+  "redaction": {
+    "method": "备份和运行配置原件保存在本机私有目录。公开日志只包含计数、路径类型及探测结果。脚本通过本机读取认证信息，证据不含认证值或请求头。",
+    "withheld_sets": 3
+  },
+  "evidence": [
+    "apply.sh",
+    "backup.json",
+    "compare-final.log",
+    "compare-live.rb",
+    "deployment-confirmed.log",
+    "first-attempt.log",
+    "health-after.log",
+    "health-before.log",
+    "health-final.log",
+    "health.sh",
+    "hook-block.sh",
+    "lan-final.log",
+    "preflight.log",
+    "provider-transition.log",
+    "provider-transition.sh",
+    "report.html",
+    "retained.log",
+    "rollback.sh",
+    "stage2.log",
+    "summary.json",
+    "manifest.json"
+  ]
+}

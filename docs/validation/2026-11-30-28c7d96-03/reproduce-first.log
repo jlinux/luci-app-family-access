@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/fixture/reproduce.py", line 59, in <module>
+    test("router_geosite_original_rule", "/geosite-router.dat", names, 0)
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/fixture/reproduce.py", line 33, in test
+    if "family-access-schedule" not in registered:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: argument of type 'NoneType' is not a container or iterable

@@ -1,0 +1,5 @@
+initial_core_config_check=failed_without_openclash_SAFE_PATHS
+initial_health_probe=failed_ruby_json_library_missing
+first_live_provider_path=./rule_provider/family-access-category-rules.yaml
+first_live_provider_path_missing=true
+first_attempt_rollback_completed=true

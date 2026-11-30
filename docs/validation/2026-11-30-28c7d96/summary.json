@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r2",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "28c7d9633a8ff2f063eecc227fa25133e6ba5d7b",
+      "scope": "临时 Git 验证快照，实机所装接入脚本哈希相同"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "53e52fee7fcd810a9a05abcd2225cac21877dfc7",
+      "scope": "本轮在目标 Ruby 中执行原样接入脚本",
+      "previous_report": "../2026-11-30-53e52fe/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "router_ruby": "3.4.9 x86_64-linux-gnu",
+    "alpine_ruby": "3.4.13 x86_64-linux-musl"
+  },
+  "commands": [
+    "docker run --rm --network none --pull never ruby:3.4-alpine ruby -e '<逐个加载三个库>'",
+    "SSH 读取 opkg status 与 OpenClash 注册状态，在临时目录执行探测脚本",
+    "ruby ./r1.rb r1.yaml",
+    "将 r2 的规则文件和链接重定向到临时路径，ruby ./r2.rb r2.yaml 执行两次并比对结果"
+  ],
+  "passed": [
+    "Alpine 对三个库的加载探测",
+    "实机对依赖缺失的定位",
+    "实机 r2 哈希核对和临时配置覆写测试"
+  ],
+  "failed": [
+    "实机原样 r1 在 require fileutils 处退出",
+    "首次探测夹具调用缺失的 base64 命令"
+  ],
+  "not_run": [
+    "修改现网 OpenClash 覆写脚本",
+    "重载现网 OpenClash 并核验手机访问"
+  ],
+  "redaction": {
+    "method": "仅保存版本、依赖、布尔值、计数、脚本哈希和合成配置。认证信息及现网配置内容未归档。",
+    "redacted_items": 0
+  },
+  "evidence": [
+    "alpine.log",
+    "fixture.yaml",
+    "hook-r1.rb",
+    "hook-r2.rb",
+    "probe-first.sh",
+    "probe.sh",
+    "report.html",
+    "router-first.log",
+    "router.log",
+    "summary.json",
+    "manifest.json"
+  ]
+}

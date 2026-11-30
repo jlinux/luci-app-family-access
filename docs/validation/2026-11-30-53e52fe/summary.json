@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r1",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "53e52fee7fcd810a9a05abcd2225cac21877dfc7",
+      "base_sha": "ba68d086268288202d43048ad487de93f22ac043",
+      "scope": "临时 Git 验证快照，主分支指针未移动"
+    }
+  ],
+  "environment": {
+    "host": "Linux amd64，Go 1.26.8，Node.js 24.21.0，Docker",
+    "router_fixture": "官方 OpenWrt 24.10.5 x86/64 rootfs，容器与隔离网络",
+    "mihomo": "Mihomo Meta 1.19.23 linux amd64",
+    "hook_fixture": "ruby:3.4-alpine，禁止外部网络",
+    "geosite_sha256": "c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01"
+  },
+  "commands": [
+    "git archive <tested_sha>",
+    "FAMILY_ACCESS_MIHOMO=/usr/bin/mihomo FAMILY_ACCESS_MIHOMO_GEOSITE=<公开 GeoSite> FAMILY_ACCESS_TEST_RULES=<测试规则输出> go -C native test -race -count=1 -v ./...",
+    "go -C native vet ./...",
+    "node --check native/luci/htdocs/luci-static/resources/view/family-access/overview.js",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <packages>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <官方 OpenWrt rootfs 夹具> <packages>",
+    "lab/run_native_rules.sh <生成的防火墙规则目录>",
+    "docker run --rm --network none --pull never <挂载脚本、GeoSite 和 Mihomo> ruby:3.4-alpine sh /evidence/run-hook.sh"
+  ],
+  "passed": [
+    "原样 Git 快照的 Go 竞态检查、静态检查和 LuCI 回归",
+    "Mihomo 文件规则集热更新，时段内拦截视频等分类，验证黑名单优先、白名单限制和其他设备通行",
+    "开始时刻、结束时刻、暂停及切回仅记录时，名单规则按预期启用和撤回",
+    "隔离 nftables 的 IPv4/IPv6 时段规则、在途连接、代理前拦截和撤回",
+    "OpenClash 覆写脚本重复运行无重复项，保留已有规则及设置，生成配置通过 Mihomo 检查",
+    "两个 IPK 的构建、哈希核验，以及官方 OpenWrt 容器安装、仅记录草稿的 RPC 和卸载"
+  ],
+  "failed": [
+    "首次调用 nftables 实验脚本时生成规则文件名与脚本预期不同。按夹具要求改用 production.nft 后重跑通过。两次测试使用同一 Git 快照和相同规则内容。"
+  ],
+  "not_run": [
+    "现网安装或 OpenClash 覆写接入",
+    "实机手机的 B 站拦截、旁路和模式切换"
+  ],
+  "redaction": {
+    "method": "归档只包含合成设备、测试地址及公开域名。未导入实机日志、登录信息或会话数据。",
+    "redacted_items": 0
+  },
+  "evidence": [
+    "build.log",
+    "go.log",
+    "hook-fixture.yaml",
+    "hook.log",
+    "luci.log",
+    "nft-first.log",
+    "nft.log",
+    "packages.log",
+    "packages.sha256",
+    "production.nft",
+    "production.nft.netdev",
+    "run-hook.sh",
+    "vet.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "ba68d086268288202d43048ad487de93f22ac043",
+      "scope": "本轮 Git 快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "82504471614737190193407bd1662e7023767a22",
+      "scope": "实机 0.1.17-r2 对应的历史部署依据，本轮查验现有配置",
+      "source": "../2026-11-30-8250447/summary.json"
+    }
+  ],
+  "environment": {
+    "live": "OpenWrt，家庭上网管理 0.1.17-r2，现有 OpenClash 配置",
+    "fixture": "Linux amd64，Go 1.26.8，Mihomo 1.19.23，Docker python:3.14-alpine，禁用外部网络",
+    "container_image_id": "sha256:9e9fde4d32eedce0b661d9ab91e826b62dddf28e928c230ec55f1866cac66b01",
+    "geosite": {
+      "source": "MetaCubeX/meta-rules-dat 的本机既有公开 GeoSite 数据副本",
+      "sha256": "c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01"
+    }
+  },
+  "commands": [
+    "git archive <本轮被测 SHA> | tar -x -C <临时目录>",
+    "FAMILY_ACCESS_MIHOMO=/usr/bin/mihomo FAMILY_ACCESS_MIHOMO_GEOSITE=<公开 geosite.dat> go -C native test -run '^Test(CategoryMatchAndExport|MihomoCategoryRules)$' -count=1 -v ./...",
+    "在 Git 快照的 Go 包内复制 diagnostic_bilibili_test.go，设置 FAMILY_ACCESS_EXPORTED_RULES=<输出>，运行 go -C native test -run '^TestDiagnosticExportVideoDeny$' -count=1 -v ./...",
+    "docker run --rm --network none --cap-add NET_ADMIN -v <证据目录>:/evidence:ro -v /usr/bin/mihomo:/mihomo:ro -v <公开 geosite.dat>:/geo.dat:ro python:3.14-alpine python /evidence/bilibili-proxy.py",
+    "登录 LuCI 并通过 SSH 读取 ubus call family-access status、category_rules、targets、OpenClash UCI 配置和运行 YAML，以及 Mihomo /rules 和 /connections"
+  ],
+  "passed": [
+    "原样 Git 快照的分类规则回归和 Mihomo 测试",
+    "临时追加探测夹具后从合成的 MAC 纳管设备导出视频黑名单",
+    "隔离代理拒绝名单来源访问 B 站网页、API 与视频 CDN，允许另一来源和无关域名",
+    "实机核验已保存名单、来源地址匹配，且 OpenClash 自定义规则关闭，Mihomo 运行规则缺少该来源地址"
+  ],
+  "failed": [
+    "首次探测夹具给 MAC 纳管设备填写回环地址，配置校验拒绝该夹具。改用文档地址后复测通过。"
+  ],
+  "not_run": [
+    "修改实机 OpenClash 或重启服务",
+    "手机重新发起请求并检查实时规则命中",
+    "针对该手机逐条核验大陆 IP 绕过路径"
+  ],
+  "redaction": {
+    "method": "实机通过本机认证文件登录，采集程序仅保留布尔值和计数。隔离日志和配置采用合成设备及公网服务的域名。",
+    "omitted": {
+      "credential_file": 1,
+      "luci_session": 1,
+      "controller_authorization_headers": 1,
+      "router_management_address": 1,
+      "device_identifier_sets": 1,
+      "raw_device_target_results": 3,
+      "raw_runtime_configuration_sets": 1
+    }
+  },
+  "evidence": [
+    "report.html",
+    "manifest.json",
+    "router.json",
+    "category-regression.log",
+    "bilibili-export.log",
+    "diagnostic_bilibili_test.go",
+    "exported-rules.yaml",
+    "bilibili-proxy.py",
+    "proxy.log",
+    "first-fixture/diagnostic_bilibili_test.go",
+    "first-fixture/export.log"
+  ]
+}

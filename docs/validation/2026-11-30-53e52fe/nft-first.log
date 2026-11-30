@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/lab/test_native_rules.py", line 111, in <module>
+    run()
+    ~~~^^
+  File "/lab/test_native_rules.py", line 44, in run
+    nft(router, "-c", "-f", "/generated/production.nft")
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/lab/test_policy.py", line 80, in nft
+    raise RuntimeError(f"nft {' '.join(args)}: {result.stderr.strip()}")
+RuntimeError: nft -c -f /generated/production.nft: internal:0:0-0: Error: Could not open file "/generated/production.nft": No such file or directory

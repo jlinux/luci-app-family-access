@@ -1,0 +1,4 @@
+router_geosite_original_rule: rule_count=0 expected=0
+time="2026-11-30T09:51:32.897544982Z" level=warning msg="parse classical rule [AND,((SRC-IP-CIDR,192.0.2.15/32),(OR,((GEOSITE,bilibili),(GEOSITE,douyin),(GEOSITE,douyu),(GEOSITE,huya),(GEOSITE,iqiyi),(GEOSITE,netflix),(GEOSITE,tiktok),(GEOSITE,youku),(GEOSITE,youtube),(GEOSITE,category-games))))] error: load GeoSite data error, failed to decode geodata file: GeoSite.dat, base error: list douyin not found in GeoSite.dat"
+router_geosite_without_missing_group: rule_count=1 expected=1
+full_public_geosite_original_rule: rule_count=1 expected=1

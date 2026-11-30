@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/fixture/exercise-routing.py", line 42, in <module>
+    assert counters()==[1,1,1],counters()
+           ^^^^^^^^^^^^^^^^^^^
+AssertionError: [1, 1, 4]

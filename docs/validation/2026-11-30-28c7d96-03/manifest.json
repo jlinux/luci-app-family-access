@@ -1,0 +1,50 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "fixture.yaml",
+      "bytes": 256,
+      "sha256": "6a10bb89111db14eda744e8faf203ea230a8049f69c05b4604e2020d45290f92"
+    },
+    {
+      "path": "live-probes.sh",
+      "bytes": 1212,
+      "sha256": "4c39293ceab2da00e178c06362f1be10824850c36e552a3cdf1d1a674675265e"
+    },
+    {
+      "path": "live.log",
+      "bytes": 544,
+      "sha256": "feeb7dd5b2ddf59e139a7b6f0c5dff4f4c44a96bc5890b69b0b4617987daf3cd"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1896,
+      "sha256": "90c286c7bded70bd978854f1d9d8cde3811a081a3233a8669d7804b9183b51f1"
+    },
+    {
+      "path": "reproduce-first.log",
+      "bytes": 456,
+      "sha256": "caff079585987d3529d08add83e56303f56d064420baa64cbb0ec90aa67f538d"
+    },
+    {
+      "path": "reproduce-first.py",
+      "bytes": 2428,
+      "sha256": "c8bf418c602fd15e40fe3fc67b002da84d86bdc12ee5b78edaab9a3eecc0f1a5"
+    },
+    {
+      "path": "reproduce.log",
+      "bytes": 599,
+      "sha256": "329e5cb374faf3683c620c3def636bb97d7f3eb22b0fcb7ee6863ef3ab08ddd0"
+    },
+    {
+      "path": "reproduce.py",
+      "bytes": 2616,
+      "sha256": "0baaa7892ea06bb2b55622d5c44df6ec6937e6574238ab7bc78cb98f6624fed5"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2238,
+      "sha256": "425f59e8c60d0daf66996032e3055c3e4554dbe9bd91205dc6db623caff9adc1"
+    }
+  ]
+}

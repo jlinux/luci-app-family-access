@@ -1,0 +1,66 @@
+time="2026-11-30T08:51:52.469073511Z" level=info msg="[TCP] 192.0.2.15:37531 --> www.bilibili.com:32913 match AND(((SrcIPCIDR,192.0.2.15/32) && (OR,((GeoSite,bilibili) || (GeoSite,douyin) || (GeoSite,douyu) || (GeoSite,huya) || (GeoSite,iqiyi) || (GeoSite,netflix) || (GeoSite,tiktok) || (GeoSite,youku) || (GeoSite,youtube))))) using REJECT"
+time="2026-11-30T08:51:52.470063796Z" level=info msg="[TCP] 192.0.2.15:35431 --> api.bilibili.com:32913 match AND(((SrcIPCIDR,192.0.2.15/32) && (OR,((GeoSite,bilibili) || (GeoSite,douyin) || (GeoSite,douyu) || (GeoSite,huya) || (GeoSite,iqiyi) || (GeoSite,netflix) || (GeoSite,tiktok) || (GeoSite,youku) || (GeoSite,youtube))))) using REJECT"
+time="2026-11-30T08:51:52.470607537Z" level=info msg="[TCP] 192.0.2.15:56037 --> upos-sz-mirrorcos.bilivideo.com:32913 match AND(((SrcIPCIDR,192.0.2.15/32) && (OR,((GeoSite,bilibili) || (GeoSite,douyin) || (GeoSite,douyu) || (GeoSite,huya) || (GeoSite,iqiyi) || (GeoSite,netflix) || (GeoSite,tiktok) || (GeoSite,youku) || (GeoSite,youtube))))) using REJECT"
+time="2026-11-30T08:51:52.471302441Z" level=info msg="[TCP] 192.0.2.15:56277 --> unrelated.example:32913 match Match using DIRECT"
+time="2026-11-30T08:51:52.472994383Z" level=info msg="[TCP] 192.0.2.16:42101 --> www.bilibili.com:32913 match Match using DIRECT"
+time="2026-11-30T08:51:52.473847763Z" level=info msg="[TCP] 192.0.2.16:60397 --> api.bilibili.com:32913 match Match using DIRECT"
+time="2026-11-30T08:51:52.474752623Z" level=info msg="[TCP] 192.0.2.16:35937 --> upos-sz-mirrorcos.bilivideo.com:32913 match Match using DIRECT"
+time="2026-11-30T08:51:52.475698773Z" level=info msg="[TCP] 192.0.2.16:33239 --> unrelated.example:32913 match Match using DIRECT"
+[
+  {
+    "source": "192.0.2.15",
+    "host": "www.bilibili.com",
+    "fixture_reached": false,
+    "expected_reached": false,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.15",
+    "host": "api.bilibili.com",
+    "fixture_reached": false,
+    "expected_reached": false,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.15",
+    "host": "upos-sz-mirrorcos.bilivideo.com",
+    "fixture_reached": false,
+    "expected_reached": false,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.15",
+    "host": "unrelated.example",
+    "fixture_reached": true,
+    "expected_reached": true,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.16",
+    "host": "www.bilibili.com",
+    "fixture_reached": true,
+    "expected_reached": true,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.16",
+    "host": "api.bilibili.com",
+    "fixture_reached": true,
+    "expected_reached": true,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.16",
+    "host": "upos-sz-mirrorcos.bilivideo.com",
+    "fixture_reached": true,
+    "expected_reached": true,
+    "passed": true
+  },
+  {
+    "source": "192.0.2.16",
+    "host": "unrelated.example",
+    "fixture_reached": true,
+    "expected_reached": true,
+    "passed": true
+  }
+]

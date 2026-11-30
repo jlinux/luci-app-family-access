@@ -1,0 +1,89 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.18-r3",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "72784f3f9de6296d0baba8d99e129e2d935592e3",
+      "scope": "实际构建、自动化测试及实机安装的 Git 快照"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "28c7d9633a8ff2f063eecc227fa25133e6ba5d7b",
+      "scope": "r2 预留回退包，重建后已对照实机备份核验后端二进制",
+      "previous_report": "../2026-11-30-28c7d96-02/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "mihomo": "alpha-ge183c58",
+    "router_geosite_sha256": "8805487d80a3ed1e9bdcb186f764805b84f86b84b5da81dac35b79aecdeadd4c",
+    "public_geosite_sha256": "c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01",
+    "isolated": "官方 OpenWrt 24.10.5 x86/64 rootfs 与 Docker 隔离网络"
+  },
+  "commands": [
+    "git archive <实际 SHA>",
+    "go -C native test -race -count=1 -v ./...（含两套 GeoSite 及生成的验证规则）",
+    "go -C native vet ./...",
+    "node --check <LuCI 视图>",
+    "node lab/check_luci_settings.mjs",
+    "./native/build.sh <输出目录>",
+    "sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <OpenWrt rootfs> <输出目录>",
+    "docker run --network none <挂载夹具> python:3.14-alpine python /fixture/exercise-mihomo.py",
+    "docker run --network none --cap-add NET_ADMIN <挂载夹具和宿主 nftables> python:3.14-alpine python /fixture/exercise-routing.py",
+    "opkg --noaction install <两个 IPK>",
+    "opkg install <两个 IPK>",
+    "实机读取 ubus 状态、Mihomo 规则源、nftables 计数器及配置比对，复测 DNS、HTTPS 和 LuCI"
+  ],
+  "passed": [
+    "GeoSite 分组缺失时使用本地应用规则库",
+    "实机 Mihomo 及原 GeoSite 副本加载修复产物",
+    "隔离 nftables 的受管来源、普通设备、放行目的及清空恢复",
+    "包构建与校验、容器装卸、Go 和 LuCI 回归",
+    "实机升级、运行规则加载、受管设备 IPv4 转发命中、OpenClash 进程及配置核验",
+    "普通设备正常访问国内外 HTTPS 与 B 站，DNS 和 LuCI 正常",
+    "用户在受管手机上确认 B 站已被拦截"
+  ],
+  "failed": [
+    "首次隔离路由夹具的计数包含其他输出包，限制为测试 UDP 端口后复测通过",
+    "实机日志未捕获该次手机访问的逐条 REJECT 记录，手机验证采信用户回报"
+  ],
+  "not_run": [
+    "实机跨越 23:00 时段边界",
+    "实机 IPv6 名单拦截",
+    "实机降级及重启回归"
+  ],
+  "redaction": {
+    "method": "实际地址、设备标识、运行配置哈希及认证信息仅在私有目录处理。归档使用计数、版本和合成地址。未复制路由器二进制及数据库。",
+    "withheld_classes": 5
+  },
+  "evidence": [
+    "backup.json",
+    "build.log",
+    "exercise-mihomo.py",
+    "exercise-routing-first.py",
+    "exercise-routing.py",
+    "fixture.yaml",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live-after-phone.log",
+    "live.log",
+    "luci.log",
+    "mihomo.log",
+    "opkg-preview.log",
+    "packages.log",
+    "packages.sha256",
+    "payload.yaml",
+    "phone.json",
+    "routing-first.log",
+    "routing.log",
+    "routing.nft",
+    "vet.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}
