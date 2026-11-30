@@ -158,17 +158,16 @@ type dnsCandidates struct {
 	overflow time.Time
 }
 
+const dnsGrace = metricsInterval
+
 func (c *dnsCandidates) add(host string, now, expiry time.Time) {
-	if !expiry.After(now) {
-		return
-	}
 	slot := -1
 	for i, evidence := range c.names {
 		if evidence.name == host {
 			slot = i
 			break
 		}
-		if slot < 0 && !evidence.expiry.After(now) {
+		if slot < 0 && !evidence.expiry.Add(dnsGrace).After(now) {
 			slot = i
 		}
 	}
@@ -180,13 +179,17 @@ func (c *dnsCandidates) add(host string, now, expiry time.Time) {
 }
 
 func (c *dnsCandidates) label(now time.Time) string {
-	if c.overflow.After(now) {
+	return c.labelWithin(now, 0)
+}
+
+func (c *dnsCandidates) labelWithin(now time.Time, grace time.Duration) string {
+	if !c.overflow.IsZero() && c.overflow.Add(grace).After(now) {
 		return ""
 	}
 	var names [4]string
 	n := 0
 	for _, evidence := range c.names {
-		if !evidence.seen.After(now) && evidence.expiry.After(now) {
+		if !evidence.seen.After(now) && evidence.name != "" && evidence.expiry.Add(grace).After(now) {
 			names[n] = evidence.name
 			n++
 		}

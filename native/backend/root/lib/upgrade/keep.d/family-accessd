@@ -5,3 +5,6 @@
 /etc/family-access/domain-map.json
 /etc/family-access/subscriptions.json
 /etc/family-access/rules/
+/etc/family-access/usage-summary.json
+/etc/family-access/usage-days/
+/etc/family-access/domain-map.db

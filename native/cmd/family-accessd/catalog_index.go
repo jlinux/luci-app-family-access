@@ -32,6 +32,7 @@ type geoGroup struct {
 }
 
 type geoCatalog struct {
+	Format   int       `json:"format,omitempty"`
 	SiteHash string    `json:"site_hash"`
 	IPHash   string    `json:"ip_hash"`
 	Updated  time.Time `json:"updated"`
@@ -136,7 +137,7 @@ func prefixIndexKey(prefix netip.Prefix) []byte {
 	return append([]byte{byte(len(addr)), byte(prefix.Bits())}, addr...)
 }
 
-func indexGeoGroup(tx *bolt.Tx, id string, entries [][]byte, ip, inverse bool, meta *geoCatalog) error {
+func indexGeoGroup(tx *bolt.Tx, id string, entries [][]byte, ip, inverse bool, meta *geoCatalog, regions *geoRegions) error {
 	groups := tx.Bucket(catalogGroups)
 	row := geoGroup{ID: id}
 	if raw := groups.Get([]byte(id)); raw != nil {
@@ -163,8 +164,13 @@ func indexGeoGroup(tx *bolt.Tx, id string, entries [][]byte, ip, inverse bool, m
 			if inverse {
 				continue
 			}
+			prefix := netip.PrefixFrom(addr, int(record.kind))
+			if regionCode(id) {
+				regions.add(id, prefix)
+				continue
+			}
 			bucket = tx.Bucket(catalogPrefixes)
-			key = prefixIndexKey(netip.PrefixFrom(addr, int(record.kind)))
+			key = prefixIndexKey(prefix)
 		} else {
 			if record.kind > 3 || len(record.value) == 0 || len(record.value) > 4096 || bytes.IndexByte(record.value, 0) >= 0 {
 				return fmt.Errorf("无效的域名规则")
@@ -192,6 +198,13 @@ func indexGeoGroup(tx *bolt.Tx, id string, entries [][]byte, ip, inverse bool, m
 
 func buildGeoCatalog(ctx context.Context, output string, site, ip []byte, meta geoCatalog) (geoCatalog, error) {
 	dir := filepath.Dir(output)
+	// The packed regions use fewer bytes than their input records; the domain index
+	// needs additional B+ tree pages. Check free blocks before growing a new file.
+	estimate := uint64(len(site))*5 + uint64(len(ip))*2
+	if err := checkCatalogSpace(dir, estimate); err != nil {
+		return meta, err
+	}
+	meta.Format = catalogFormat
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return meta, err
 	}
@@ -209,13 +222,14 @@ func buildGeoCatalog(ctx context.Context, output string, site, ip []byte, meta g
 		return meta, err
 	}
 	err = db.Update(func(tx *bolt.Tx) error {
-		for _, name := range [][]byte{catalogGroups, catalogDomains, catalogPrefixes, catalogPatterns, catalogMetadata} {
+		for _, name := range [][]byte{catalogGroups, catalogDomains, catalogPrefixes, catalogPatterns, catalogMetadata, catalogRegions} {
 			if _, err := tx.CreateBucket(name); err != nil {
 				return err
 			}
 		}
 		return nil
 	})
+	var regions geoRegions
 	for _, catalog := range []struct {
 		raw []byte
 		ip  bool
@@ -224,10 +238,16 @@ func buildGeoCatalog(ctx context.Context, output string, site, ip []byte, meta g
 			break
 		}
 		err = walkGeo(ctx, catalog.raw, func(id string, entries [][]byte, inverse bool) error {
+			if err := checkCatalogSpace(dir, uint64(len(entries))*128+catalogChunk); err != nil {
+				return err
+			}
 			return db.Update(func(tx *bolt.Tx) error {
-				return indexGeoGroup(tx, id, entries, catalog.ip, inverse, &meta)
+				return indexGeoGroup(tx, id, entries, catalog.ip, inverse, &meta, &regions)
 			})
 		})
+	}
+	if err == nil {
+		err = regions.write(db, dir)
 	}
 	if err == nil {
 		err = db.Update(func(tx *bolt.Tx) error {
@@ -375,12 +395,17 @@ func (m geoMatcher) matchIP(host string) (string, []string) {
 		return "", nil
 	}
 	bucket := m.tx.Bucket(catalogPrefixes)
+	regions := m.tx.Bucket(catalogRegions)
 	var countries []string
 	for bits := addr.BitLen(); bits > 0; bits-- {
-		ids := geoNames(bucket, prefixIndexKey(netip.PrefixFrom(addr, bits)))
+		prefix := netip.PrefixFrom(addr, bits)
+		ids := geoNames(bucket, prefixIndexKey(prefix))
+		if regions != nil && len(countries) < 3 {
+			countries = lookupRegions(regions, prefix, countries)
+		}
 		var services []string
 		for _, id := range ids {
-			if len(id) == 2 || broadGeoGroup(id) {
+			if broadGeoGroup(id) {
 				if len(countries) < 3 {
 					countries = append(countries, strings.ToUpper(id))
 				}

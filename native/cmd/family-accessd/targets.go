@@ -203,22 +203,18 @@ func (p paths) targetDetails(input io.Reader) (targetPage, error) {
 		return targetPage{}, fmt.Errorf("日期格式无效")
 	}
 
-	var days []day
-	if err := readJSON(filepath.Join(p.runtime, "usage.json"), &days); err != nil {
+	entry, err := p.targetDay(request.Day)
+	if err != nil {
 		return targetPage{}, err
 	}
 	var groups map[string]string
 	if err := readJSON(p.groupsPath(), &groups); err != nil {
 		return targetPage{}, fmt.Errorf("应用分组无法读取")
 	}
-	index := slices.IndexFunc(days, func(d day) bool { return d.Date == request.Day })
-	if index >= 0 {
-		rules, closeRules := p.activeRules()
-		defer closeRules()
-		details := days[index].Targets[id]
-		return paginateTargets(details, days[index].LastAccess[id], groups, request.Page, request.Query, rules, p.historicalDomains(details, days)), nil
-	}
-	return paginateTargets(nil, nil, groups, request.Page, request.Query, nil, nil), nil
+	rules, closeRules := p.activeRules()
+	defer closeRules()
+	details := entry.Targets[id]
+	return paginateTargets(details, entry.LastAccess[id], groups, request.Page, request.Query, rules, p.historicalDomains(details, []day{entry})), nil
 }
 
 func (p paths) groupDomain(input io.Reader) error {

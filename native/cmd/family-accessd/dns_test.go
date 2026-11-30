@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"container/list"
 	"encoding/hex"
 	"fmt"
 	"net"
@@ -51,6 +52,33 @@ func TestDNSTTLAndAmbiguity(t *testing.T) {
 	}
 	if got := entries.label(now.Add(time.Minute)); got != "" {
 		t.Fatalf("expired candidate %q", got)
+	}
+}
+
+func TestDNSGraceAndCacheEviction(t *testing.T) {
+	now := time.Now()
+	var entries dnsCandidates
+	entries.add("fresh.example", now, now.Add(time.Minute))
+	entries.add("zero.example", now, now)
+	if got := entries.labelWithin(now.Add(time.Second), dnsGrace); got != "fresh.example,zero.example" {
+		t.Fatalf("zero TTL and valid evidence: %q", got)
+	}
+	if got := entries.labelWithin(now.Add(dnsGrace), dnsGrace); got != "fresh.example" {
+		t.Fatalf("expired grace window: %q", got)
+	}
+	listener := dnsListener{cache: make(map[dnsKey]*list.Element)}
+	for i := range maxDNSAddresses + 1 {
+		ip := netip.AddrFrom4([4]byte{198, 18, byte(i >> 8), byte(i)})
+		listener.remember(dnsKey{"device", ip}, "fixture.example", now, time.Second)
+	}
+	if len(listener.cache) != maxDNSAddresses || listener.evictions != 1 ||
+		listener.candidate("device", netip.MustParseAddr("198.18.0.0"), now) != "" ||
+		listener.candidate("device", netip.MustParseAddr("198.18.32.0"), now) != "fixture.example" {
+		t.Fatal("full cache did not evict the oldest observation")
+	}
+	listener.update(nil, nil, config{Devices: []policy{{ID: "device"}}}, now.Add(time.Second+dnsGrace))
+	if len(listener.cache) != 0 || listener.recent.Len() != 0 {
+		t.Fatal("expired DNS entries were retained")
 	}
 }
 
@@ -121,16 +149,13 @@ func TestDNSCaptureOnBridge(t *testing.T) {
 		}
 	}
 	now := time.Now()
-	s.collectDNSMappings(now)
+	s.collectDNSMappings()
 	p := testPaths(t)
 	if err := s.mappings.checkpoint(p, now); err != nil {
 		t.Fatal(err)
 	}
-	var stored domainMappings
-	if err := readJSON(p.mappingPath(), &stored); err != nil {
-		t.Fatal(err)
-	}
-	if len(stored) != 3 || stored["alpha.example|198.51.100.80"].Sources != mappingDNS {
-		t.Fatalf("expected only managed DNS pairs in persistent history, got %+v", stored)
+	page, err := p.mappingDetails(strings.NewReader(`{}`))
+	if err != nil || page.Total != 3 || page.Rows[0].Domain != "alpha.example" || page.Rows[0].Sources != mappingDNS {
+		t.Fatalf("expected only managed DNS pairs in persistent history, got %+v, %v", page, err)
 	}
 }

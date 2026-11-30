@@ -7,6 +7,8 @@ const status = rpc.declare({ object: 'family-access', method: 'status' });
 const targets = rpc.declare({ object: 'family-access', method: 'targets', params: ['id', 'day', 'page', 'query'] });
 const exportCategoryRules = rpc.declare({ object: 'family-access', method: 'category_rules', params: ['id'] });
 const mappings = rpc.declare({ object: 'family-access', method: 'mappings', params: ['page', 'query'] });
+const exportMappings = rpc.declare({ object: 'family-access', method: 'mapping_export', params: ['after'] });
+const clearMappings = rpc.declare({ object: 'family-access', method: 'mapping_clear' });
 const subscriptions = rpc.declare({ object: 'family-access', method: 'subscriptions', params: ['page', 'query'] });
 const changeSubscription = rpc.declare({ object: 'family-access', method: 'subscription_change', params: ['id', 'action'] });
 const groupDomain = rpc.declare({ object: 'family-access', method: 'group', params: ['domain', 'group'] });
@@ -211,6 +213,9 @@ return view.extend({
                     live.dns_capture === 'unavailable' ? '当前无法采集 LAN DNS 应答。' : '',
                 live.domain_source ? '可读取 OpenClash 连接。' : ''
             ].filter(Boolean).join(' ') || '当前记录目标 IP。'),
+            live.dns_cache_evictions || live.dns_observations_dropped ? E('p', { class: 'alert-message warning' },
+                '本次 DNS 采集期间，缓存满时淘汰 ' + (live.dns_cache_evictions || 0) +
+                ' 条旧地址，丢弃 ' + (live.dns_observations_dropped || 0) + ' 条待归档应答。') : '',
             history.length ? table(['日期', '设备', '上行', '下行', '记录'], history) : E('p', '等待纳管设备产生可采集的流量。')
         ]));
     },
@@ -359,16 +364,73 @@ return view.extend({
             query = filter.value.trim();
             return load();
         };
+        const exportButton = E('button', {
+            type: 'button', class: 'btn cbi-button', click: async () => {
+                exportButton.disabled = clearButton.disabled = true;
+                exportButton.textContent = '正在导出…';
+                try {
+                    const chunks = ['['];
+                    let cursor = '';
+                    do {
+                        const result = await exportMappings(cursor);
+                        if (!result.ok)
+                            throw new Error(result.error || '导出历史域名映射失败');
+                        if (result.rows.length)
+                            chunks.push((cursor ? ',\n' : '\n') + result.rows.map(row => JSON.stringify(row)).join(',\n'));
+                        cursor = result.next;
+                    } while (cursor);
+                    chunks.push('\n]\n');
+                    const url = URL.createObjectURL(new Blob(chunks, { type: 'application/json' }));
+                    const link = E('a', { href: url, download: 'family-access-domain-mappings.json' });
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                } catch (error) {
+                    ui.addNotification(null, E('p', error.message), 'error');
+                } finally {
+                    exportButton.disabled = clearButton.disabled = false;
+                    exportButton.textContent = '导出 JSON';
+                }
+            }
+        }, '导出 JSON');
+        const clearButton = E('button', {
+            type: 'button', class: 'btn cbi-button', click: () => {
+                const confirm = E('button', {
+                    type: 'button', class: 'btn cbi-button-negative', click: async () => {
+                        confirm.disabled = true;
+                        try {
+                            const result = await clearMappings();
+                            if (!result.ok)
+                                throw new Error(result.error || '清空历史域名映射失败');
+                            ui.hideModal();
+                            await load();
+                        } catch (error) {
+                            confirm.disabled = false;
+                            ui.addNotification(null, E('p', error.message), 'error');
+                        }
+                    }
+                }, '确认清空');
+                ui.showModal('清空历史域名映射', [
+                    E('p', '将清空当前全局映射。访问明细和升级前的备份文件仍保存在路由器上。后续流量会重新积累映射。'),
+                    E('div', { class: 'right cbi-page-actions' }, [
+                        E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '取消'), confirm
+                    ])
+                ]);
+            }
+        }, '清空映射');
         this.panel.replaceChildren(
             E('nav', { class: 'fa-toolbar', 'aria-label': '历史域名映射页面' }, [
                 E('a', { class: 'fa-back', href: '#' }, '← 设备列表'),
                 E('button', { type: 'button', class: 'btn cbi-button', click: () => this.refresh() }, '刷新数据')
             ]),
             section('历史域名映射', [
+                E('p', '全局映射会长期保留，包含受管设备收到的 DNS 应答。'),
                 issue ? E('p', { class: 'alert-message warning' }, issue) : '',
                 E('form', { submit: search, class: 'fa-filters' }, [
                     filter,
-                    E('button', { type: 'submit', class: 'btn cbi-button' }, '搜索')
+                    E('button', { type: 'submit', class: 'btn cbi-button' }, '搜索'),
+                    exportButton, clearButton
                 ]),
                 list
             ])
@@ -589,6 +651,9 @@ return view.extend({
                 throw new Error(result.error || '导出失败');
             ui.showModal('分类规则 · OpenClash', [
                 E('p', '把规则项合并到 OpenClash 的顶部自定义规则。已导入的规则由 OpenClash 执行，更新或撤销时也在 OpenClash 操作。'),
+                E('p', { class: 'alert-message warning' }, '分类规则只覆盖 OpenClash 接管的连接。大陆 IP 绕过、直连例外或未接管的 IPv6 可能使部分视频、游戏等连接绕过名单。'),
+                result.whitelist ? E('p', { class: 'alert-message warning' },
+                    '白名单会拒绝 OpenClash 接管的其他分类。应用登录、消息推送和系统更新可能受到影响。') : '',
                 E('textarea', { class: 'cbi-input-text', readonly: '', rows: '8', 'aria-label': '可复制的分类规则' }, result.yaml),
                 E('div', { class: 'right cbi-page-actions' }, [
                     E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '关闭')

@@ -141,7 +141,9 @@ func (p paths) exportCategoryRules(input io.Reader) (any, error) {
 		for i, rule := range rules {
 			rules[i] = "  - '" + rule + "'"
 		}
-		return map[string]any{"ok": true, "yaml": "rules:\n" + strings.Join(rules, "\n") + "\n"}, nil
+		return map[string]any{
+			"ok": true, "yaml": "rules:\n" + strings.Join(rules, "\n") + "\n", "whitelist": len(rule.Categories.Allow) > 0,
+		}, nil
 	}
 	return nil, fmt.Errorf("请先保存设备的分类规则")
 }

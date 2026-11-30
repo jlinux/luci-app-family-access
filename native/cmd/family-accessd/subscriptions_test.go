@@ -111,11 +111,24 @@ func TestCatalogGroupCategories(t *testing.T) {
 	for _, id := range []string{"youtube", "category-games", "khanacademy", "google-play", "telegram"} {
 		sites = groupField(sites, id, domain)
 	}
-	ip := groupField(nil, "cn", bytesField(nil, 1, []byte{192, 0, 2, 0}))
+	ip := groupField(nil, "cn",
+		numField(bytesField(nil, 1, []byte{192, 0, 2, 0}), 2, 24),
+		numField(bytesField(nil, 1, netip.MustParseAddr("2001:db8:1::").AsSlice()), 2, 48))
 	if _, err := buildGeoCatalog(context.Background(), p.catalogPath(), sites, ip, geoCatalog{}); err != nil {
 		t.Fatal(err)
 	}
 
+	if err := writeJSON(p.subscriptionsPath(), subscriptionSettings{catalogID: true}, true); err != nil {
+		t.Fatal(err)
+	}
+	matcher, close := p.activeRules()
+	defer close()
+	for _, addr := range []string{"192.0.2.123", "2001:db8:1::5"} {
+		hint, _ := matcher.matchIP(addr)
+		if hint != "GeoIP CN" {
+			t.Fatalf("%s region = %q", addr, hint)
+		}
+	}
 	out, err := p.subscriptions(strings.NewReader("{\"query\":\"\"}"))
 	if err != nil || out.Total != 6 {
 		t.Fatalf("loading catalog: total %d, %v", out.Total, err)

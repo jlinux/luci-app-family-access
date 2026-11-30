@@ -10,6 +10,10 @@ const calls = [];
 let targetResponse;
 let mappingResponse;
 let subscriptionResponse;
+let modal;
+let downloaded;
+let exportPages = [];
+const urls = new Map();
 const preferences = new Map();
 function element(tag, attrs, children) {
     if (attrs == null || typeof attrs !== "object" || Array.isArray(attrs) || attrs.tag) {
@@ -21,6 +25,8 @@ function element(tag, attrs, children) {
         textContent: "", hidden: attrs.hidden != null,
         appendChild(child) { this.children.push(child); },
         replaceChildren(...children) { this.children = children; },
+        click() { downloaded = { filename: this.attrs.download, blob: urls.get(this.attrs.href) }; },
+        remove() {},
         addEventListener(type, listener) { this[type] = listener; },
         querySelector(selector) {
             if (selector === ".fa-managed-filter input")
@@ -32,6 +38,17 @@ function element(tag, attrs, children) {
 }
 const view = runInNewContext("(() => {" + source + "\n})()", {
     E: element,
+    Blob,
+    URL: {
+        createObjectURL(blob) {
+            const url = "blob:fixture";
+            urls.set(url, blob);
+            return url;
+        },
+        revokeObjectURL(url) { urls.delete(url); },
+    },
+    document: { body: { appendChild() {} } },
+    setTimeout: callback => callback(),
     L: { url: (...parts) => "/" + parts.join("/") },
     location: { pathname: "/family-access", search: "" },
     localStorage: { setItem(key, value) { preferences.set(key, value); } },
@@ -44,6 +61,10 @@ const view = runInNewContext("(() => {" + source + "\n})()", {
                     return Promise.resolve(targetResponse);
                 if (method === "mappings" && mappingResponse)
                     return Promise.resolve(mappingResponse);
+                if (method === "mapping_export")
+                    return Promise.resolve(exportPages.shift());
+                if (method === "category_rules")
+                    return Promise.resolve({ ok: true, whitelist: true, yaml: "rules: []" });
                 if (method === "subscriptions" && subscriptionResponse)
                     return Promise.resolve(subscriptionResponse);
                 return Promise.resolve({ ok: true, state: {}, policies: [], usage: [] });
@@ -51,6 +72,8 @@ const view = runInNewContext("(() => {" + source + "\n})()", {
         },
     },
     ui: {
+        showModal(title, children) { modal = element("dialog", { title }, children); },
+        hideModal() { modal = undefined; },
         addNotification(...args) { throw Error(String(args)); },
     },
 });
@@ -193,6 +216,24 @@ assert(find(view.panel, node => node.tag === "a" && node.children.includes("← 
 for (const text of ["archived.example", "2026-10-01", "连接匹配、DNS 应答"])
     assert(find(view.panel, node => node.tag === "td" && node.children.includes(text)));
 console.log("LuCI historical mappings show old domain, address, date and sources");
+
+exportPages = [
+    { ok: true, rows: mappingResponse.rows, next: "cursor" },
+    { ok: true, rows: [{ ...mappingResponse.rows[0], domain: "other.example" }], next: "" }
+];
+await find(view.panel, node => node.tag === "button" && node.children.includes("导出 JSON")).attrs.click();
+assert.deepEqual(calls.slice(-2), [["mapping_export", ""], ["mapping_export", "cursor"]]);
+assert.equal(downloaded.filename, "family-access-domain-mappings.json");
+assert.deepEqual(JSON.parse(await downloaded.blob.text()).map(row => row.domain), ["archived.example", "other.example"]);
+find(view.panel, node => node.tag === "button" && node.children.includes("清空映射")).attrs.click();
+assert.equal(modal.attrs.title, "清空历史域名映射");
+await find(modal, node => node.tag === "button" && node.children.includes("确认清空")).attrs.click();
+assert.equal(calls.at(-2)[0], "mapping_clear");
+assert.equal(modal, undefined);
+await view.showCategoryRules(existing.id);
+assert(find(modal, node => node.tag === "p" && node.children.some(text => text.includes("大陆 IP 绕过"))));
+assert(find(modal, node => node.tag === "p" && node.children.some(text => text.includes("消息推送"))));
+console.log("LuCI exports all mapping pages, confirms clearing and explains category rule coverage");
 
 subscriptionResponse = {
     ok: true, enabled: true, source: "https://github.com/MetaCubeX/meta-rules-dat",

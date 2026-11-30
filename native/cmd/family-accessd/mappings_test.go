@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-	"os"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,12 +18,12 @@ func TestMappingsOutliveTrafficHistory(t *testing.T) {
 	const later = "2026-11-30"
 	at := time.Date(2026, 11, 30, 19, 0, 0, 0, time.UTC)
 	var archive mappingArchive
-	archive.importHistory([]day{
+	archive.legacyHistory = []day{
 		{Date: old, Targets: map[string]map[string]usage{
 			device: {"video.example|" + address: {Upload: 15}, "?player.example|" + address: {Download: 70}},
 			other:  {"~video.example|" + address: {Upload: 1}},
 		}},
-	})
+	}
 	archive.observe("video.example", address, later, mappingDNS)
 	archive.observe("edge.example", address, old, mappingDNS)
 	// The old per-device files can outlive all traffic records.
@@ -34,9 +34,6 @@ func TestMappingsOutliveTrafficHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := writeJSON(second, domainMappings{edge: {old, mappingPortCandidate}}, true); err != nil {
-		t.Fatal(err)
-	}
-	if err := archive.importDeviceMappings(p); err != nil {
 		t.Fatal(err)
 	}
 	if err := archive.checkpoint(p, at); err != nil {
@@ -65,27 +62,81 @@ func TestMappingsOutliveTrafficHistory(t *testing.T) {
 		t.Fatalf("mapping RPC payload %s, %v", encoded, err)
 	}
 
-	// Failed durable writes preserve pending mappings as well as the original file.
-	path := p.mappingPath()
-	saveFixture(t, path, "[broken")
-	archive.observe("new.example", address, later, mappingDNS)
-	if err := archive.checkpoint(p, at.Add(time.Hour)); err == nil || len(archive.pending) != 1 {
-		t.Fatalf("lost a pending mapping on write failure, %v", err)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil || string(data) != "[broken" {
-		t.Fatalf("unreadable archive was overwritten with %s, %v", data, err)
-	}
-	if _, err := quarantine(path); err != nil {
+	// Failed durable writes preserve both the pending mappings and the indexed history.
+	locked, err := p.openMappingDB(true)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := archive.checkpoint(p, at.Add(2*time.Hour)); err != nil {
+	archive.observe("new.example", address, later, mappingDNS)
+	writeErr := archive.checkpoint(p, at.Add(2*time.Hour))
+	locked.Close()
+	if writeErr == nil || len(archive.pending) != 1 {
+		t.Fatalf("lost a pending mapping on write failure, %v", writeErr)
+	}
+	page, err = p.mappingDetails(strings.NewReader(`{}`))
+	if err != nil || page.Total != 3 {
+		t.Fatalf("archive changed after failed write: %+v, %v", page, err)
+	}
+	if err := archive.checkpoint(p, at.Add(3*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if len(archive.pending) != 0 {
 		t.Fatal("durably written mappings remained pending")
 	}
-	if _, err := os.Stat(path); err != nil {
-		t.Fatal("expected persisted mapping file after retry")
+	page, err = p.mappingDetails(strings.NewReader(`{"query":"new.example"}`))
+	if err != nil || page.Total != 1 {
+		t.Fatalf("mapping missing after retry: %+v, %v", page, err)
+	}
+}
+
+func TestMappingExportAndClear(t *testing.T) {
+	p := testPaths(t)
+	const date = "2026-11-30"
+	const address = "198.51.100.80"
+	if err := writeJSON(p.mappingPath(), domainMappings{"legacy.example|" + address: {date, mappingDNS}}, true); err != nil {
+		t.Fatal(err)
+	}
+	var archive mappingArchive
+	now := time.Now()
+	for i := range 100 {
+		archive.observe(fmt.Sprintf("host-%03d.example", i), address, date, mappingConnection)
+	}
+	if err := archive.checkpoint(p, now); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := p.exportMappings(strings.NewReader(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := raw.(map[string]any)
+	if len(first["rows"].([]mappingRow)) != 100 || first["next"] == "" {
+		t.Fatalf("export did not paginate")
+	}
+	request, _ := json.Marshal(map[string]any{"after": first["next"]})
+	raw, err = p.exportMappings(strings.NewReader(string(request)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := raw.(map[string]any)
+	if rows := second["rows"].([]mappingRow); len(rows) != 1 || rows[0].Domain != "legacy.example" || second["next"] != "" {
+		t.Fatalf("export missed the migrated mapping: %+v", second)
+	}
+	archive.observe("same.example", address, date, mappingDNS)
+	if _, err := p.clearMappings(); err != nil {
+		t.Fatal(err)
+	}
+	archive.observe("same.example", address, date, mappingConnection)
+	if err := archive.checkpoint(p, now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	restarted := mappingArchive{legacyHistory: []day{{Date: date, Targets: map[string]map[string]usage{
+		"device": {"legacy.example|" + address: {Upload: 50}},
+	}}}}
+	if err := restarted.checkpoint(p, now.Add(2*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	page, err := p.mappingDetails(strings.NewReader(`{}`))
+	if err != nil || page.Total != 1 || page.Rows[0].Sources != mappingConnection {
+		t.Fatalf("cleared observations resurfaced: %+v, %v", page, err)
 	}
 }

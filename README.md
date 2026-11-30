@@ -2,7 +2,7 @@
 
 OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上网管理** 进入，沿用现有 LuCI 登录。
 
-## 0.1.16-r2 功能
+## 0.1.17-r1 功能
 
 - 结合 LAN 邻居表和 DHCP 租约发现设备。通过 MAC 或固定 IP 纳管。
 - 默认仅记录。按设备、日期浏览最近 7 天的目标 IP、可识别域名与上下行流量，每页 50 条，可搜索及归入应用分组。
@@ -11,17 +11,17 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 
 流量统计来自定期采样的 conntrack 字节数。短连接和部分卸载流量可能漏计。检测到流量加速或本机代理时，0.1.4 可以在已确认的无 VLAN virtio LAN 网桥上执行时段规则。其他加速拓扑保持仅记录。插件通过同机 OpenClash 的连接接口识别域名。协议、源与目标地址及端口都相符时显示「连接匹配」。如果接口缺少目标 IP，仅在两边都只有一条对应的 TCP 连接时显示「可能域名」。明确匹配的域名可归入应用分组，用于流量汇总。访问记录按域名和 IP 展示。
 
-0.1.6 在 LAN 上被动读取路由器发给受管设备的 UDP DNS 应答，支持 A、AAAA 与 CNAME。DNS 解析缓存有 TTL 和大小上限。新看到的连接可标为「DNS 候选」，共享 IP 会列出多个候选。采集在旁路运行，原始报文仅在内存处理，DNS 与 OpenClash 按现有配置运行。设备详情按日期显示采样字节中连接匹配、候选与未识别的比例。加密 DNS、仅使用 IP 的连接、旧记录及早于采集建立的连接可能仍然只有 IP。
+0.1.6 在 LAN 上被动读取路由器发给受管设备的 UDP DNS 应答，支持 A、AAAA 与 CNAME。DNS 缓存满时淘汰最久未观察到的地址，首页显示淘汰和待归档应答丢弃次数。DNS TTL 到期后最多延长一个 12 秒采样周期，只用于候选。新看到的连接可标为「DNS 候选」，共享 IP 会列出多个候选。采集在旁路运行，原始报文仅在内存处理，DNS 与 OpenClash 按现有配置运行。设备详情按日期显示采样字节中连接匹配、候选与未识别的比例。加密 DNS、仅使用 IP 的连接、旧记录及早于采集建立的连接可能仍然只有 IP。
 
-0.1.8 在路由器上全局保存受管设备观察到的 IP 和域名关系。升级会合并旧版按设备保存的映射和现存流量记录。同一个 IP 与域名组合只保存一次，合并来源并保留最近记录日。同一 IP 对应的不同域名会分别保留。插件首页的「历史域名映射」支持按 IP 或域名查找。全局映射批量保存到 `/etc/family-access/domain-map.json`。实时域名判断使用有效 DNS 证据和当前连接。
+全局 IP 和域名映射保存在 `/etc/family-access/domain-map.db`，归档包含受管设备收到的 DNS 应答。映射增量写入，同一 IP 和域名只保存一条并合并来源。升级会导入旧全局映射、按设备保存的映射及现存流量记录。映射长期保留，可从首页「历史域名映射」搜索、导出 JSON 或清空当前归档。清空后仍保留访问明细和升级前的旧档案，后续采集会重新积累映射。
 
-设备访问明细会按目标 IP 查询全局历史映射及最近的连接记录。已有域名证据以「历史域名候选」显示，可直接按域名搜索。历史候选可能来自同一 IP 上的其他服务，只有当前记录的连接级证据参与确认归组和域名覆盖率。
+设备访问明细按目标 IP 查询全局档案及所选日期的连接记录。共享 IP 的历史名称显示为「历史域名候选」。当前记录的连接级证据用于确认归组和计算已匹配域名覆盖率。
 
 ## 应用规则订阅
 
 在插件首页打开「应用规则订阅」，可同步 MetaCubeX 发布的完整 GeoSite 和 GeoIP 目录。启用后每 24 小时检查，支持立即同步。升级时已有任一订阅启用的设备会自动开始整库同步。通过 jsDelivr 或 GitHub Raw 下载，校验两个数据文件后再原子替换索引。失败后每 10 分钟重试，匹配继续使用上次成功的缓存。
 
-应用规则库显示各规则分组对应的插件分类，可按分组、分类、域名或 IP 查找。设备记录中，可信域名唯一命中的应用参加汇总，手工分组优先。DNS 推断、纯 IP 网段和重叠规则均显示候选。GeoIP 含国家和网络归属等分类。查到 GeoIP 网段可以提供线索；同一地址可能被多个服务共用。索引会独立存放在路由器上，首次构建后约占 103 MiB，固件升级后会重新同步索引。[上游规则与许可](https://github.com/MetaCubeX/meta-rules-dat)
+应用规则库显示各规则分组对应的插件分类，可按分组、分类、域名或 IP 查找。设备记录中，可信域名唯一命中的应用参加汇总，手工分组优先。DNS 推断、纯 IP 网段和重叠规则均显示候选。GeoIP 含国家和网络归属等分类。查到 GeoIP 网段可以提供线索；同一地址可能被多个服务共用。索引以紧凑格式保存国家和地区网段。构建时先检查剩余空间并为系统预留 24 MiB，生成新索引直到完成才替换旧索引。空间不足时保留上次成功的索引。固件升级后会重新同步索引。[上游规则与许可](https://github.com/MetaCubeX/meta-rules-dat)
 
 ## 分类与名单
 
@@ -29,7 +29,7 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 
 设备设置中的分类规则可选白名单和黑名单。黑名单先判断，有白名单时，其余分类与未匹配的流量在 OpenClash 中拒绝。纯黑名单只拒绝命中分类。按 MAC 纳管的设备可先在「网络 → DHCP/DNS → 静态租约」保留专属固定 IP，再填入分类规则。固定 IP 纳管直接使用该地址。
 
-保存后，从设备详情点「导出分类规则」。在 OpenClash 中，将导出的列表项合并到**顶部自定义规则**的 `rules` 列表，应用前先检查配置。OpenClash 负责执行它接管的流量。插件的每周时段仍由插件执行。已导出的规则更新、停用和删除均在 OpenClash 操作。白名单涉及的登录、更新或共享 CDN 域名可能需要额外放行。[OpenClash 自定义规则实现](https://github.com/vernesong/OpenClash/blob/master/luci-app-openclash/root/usr/share/openclash/yml_rules_change.sh)
+保存后，从设备详情点「导出分类规则」。在 OpenClash 中，将导出的列表项合并到**顶部自定义规则**的 `rules` 列表，应用前先检查配置。分类规则只对 OpenClash 接管的流量生效。大陆 IP 绕过、直连例外及未接管的 IPv6 可能绕过分类规则。插件的每周时段仍由插件执行。已导出的规则更新、停用和删除均在 OpenClash 操作。白名单可能影响应用登录、消息推送、系统更新和共享 CDN。[OpenClash 自定义规则实现](https://github.com/vernesong/OpenClash/blob/master/luci-app-openclash/root/usr/share/openclash/yml_rules_change.sh)
 
 ## 构建与安装
 
@@ -47,10 +47,10 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 在路由器执行以下命令。
 
 ```sh
-opkg --noaction install /tmp/family-accessd_0.1.16-r2_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.16-r2_all.ipk
-opkg install /tmp/family-accessd_0.1.16-r2_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.16-r2_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.17-r1_all.ipk
+opkg install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.17-r1_all.ipk
 ```
 
 ## 使用与撤回
@@ -66,7 +66,7 @@ opkg remove luci-app-family-access
 opkg remove family-accessd
 ```
 
-设置和流量历史位于 `/etc/family-access/`，通过 OpenWrt 的保留配置升级机制保留。0.1.0 的旧流量文件首次启动时会迁移。流量约每 10 分钟及正常停止时落盘，突然断电可能丢失上次落盘后的记录。
+设置和流量历史位于 `/etc/family-access/`，通过 OpenWrt 的保留配置升级机制保留。升级后将流量明细迁移为按天保存，详情查询只读取所选日期。旧 `/etc/family-access/usage.json` 保留为升级前快照。流量约每 10 分钟及正常停止时落盘，突然断电可能丢失上次落盘后的记录。
 
 时段与日统计使用路由器时区。OpenWrt 配置的 IANA 时区支持夏令时。仅有 POSIX 时区时，支持固定偏移，例如 `CST-8`。界面显示路由器时间与时区，无法识别时暂缓执行规则。
 
@@ -81,6 +81,6 @@ opkg remove family-accessd
 | OpenWrt 24.10.5 dnsmasq 与隔离 Linux 网桥 | 0.1.6 的 IPv4/IPv6 UDP DNS、共享 IP 多候选、未纳管设备排除等 |
 | Chromium | 合成数据 Demo、设备与 App 操作、模式切换及流量汇总 |
 
-设备详情页在 OpenWrt 的 Argon 2.4.3 主题上通过桌面和移动布局验收。时段规则在 OpenClash TUN 与流量加速开启的无 VLAN virtio 网桥上有单设备实测。0.1.6 的实机域名覆盖率、长期运行、硬件卸载计量和其他架构仍待验收。[公开测试记录](docs/validation/index.html)
+设备详情页在 OpenWrt 的 Argon 2.4.3 主题上通过桌面和移动布局验收。时段规则在 OpenClash TUN 与流量加速开启的无 VLAN virtio 网桥上有单设备实测。0.1.17-r1 的迁移和包安装在上述隔离环境验证。实机长期运行、硬件卸载计量和其他架构仍待验收。[公开测试记录](docs/validation/index.html)
 
 本地可直接打开 [demo.html](demo.html)。需要局域网预览时，将环境变量 `FAMILY_ACCESS_PREVIEW_HOST` 设为开发机的局域网 IP，再运行 `node lab/preview_server.mjs 8816`。[开发与部署文档](docs/development.html)

@@ -137,7 +137,7 @@ func (p paths) refreshCatalog(ctx context.Context, client *http.Client, now time
 		if err == nil {
 			ipHash, err = catalogHash(ctx, client, mirror.url, "geoip.dat")
 		}
-		if err == nil && siteHash == old.SiteHash && ipHash == old.IPHash {
+		if err == nil && siteHash == old.SiteHash && ipHash == old.IPHash && old.Format == catalogFormat {
 			result.Source = mirror.name
 			return result
 		}
@@ -160,7 +160,12 @@ func (p paths) refreshCatalog(ctx context.Context, client *http.Client, now time
 			return result
 		}
 		fmt.Fprintln(os.Stderr, "构建应用规则索引:", err)
-		issues = append(issues, mirror.name+" 规则索引构建失败")
+		var space catalogSpaceError
+		if errors.As(err, &space) {
+			issues = append(issues, space.Error())
+		} else {
+			issues = append(issues, mirror.name+" 规则索引构建失败")
+		}
 		break
 	}
 	result.Error = strings.Join(issues, "；")

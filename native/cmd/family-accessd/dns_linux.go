@@ -1,6 +1,7 @@
 package main
 
 import (
+	"container/list"
 	"encoding/binary"
 	"net"
 	"net/netip"
@@ -19,16 +20,23 @@ type resolvedDomain struct {
 	address netip.Addr
 }
 
+type dnsEntry struct {
+	key   dnsKey
+	names dnsCandidates
+}
+
 type dnsListener struct {
 	file *os.File
 	done chan struct{}
 
-	mu       sync.Mutex
-	sources  map[netip.Addr]bool
-	owners   map[string]string
-	macs     map[[6]byte]string
-	cache    map[dnsKey]*dnsCandidates
-	observed map[resolvedDomain]struct{}
+	mu                 sync.Mutex
+	sources            map[netip.Addr]bool
+	owners             map[string]string
+	macs               map[[6]byte]string
+	cache              map[dnsKey]*list.Element
+	observed           map[resolvedDomain]time.Time
+	recent             list.List
+	evictions, dropped uint64
 }
 
 // Filter Ethernet frames before they reach Go. Only locally sent UDP/53
@@ -86,7 +94,7 @@ func listenDNS(index int) (*dnsListener, error) {
 	}
 	listener := &dnsListener{
 		file: os.NewFile(uintptr(fd), "lan-dns"), done: make(chan struct{}),
-		cache: make(map[dnsKey]*dnsCandidates), observed: make(map[resolvedDomain]struct{}),
+		cache: make(map[dnsKey]*list.Element), observed: make(map[resolvedDomain]time.Time),
 	}
 	go listener.read()
 	return listener, nil
@@ -165,23 +173,34 @@ func (d *dnsListener) observe(frame []byte, now time.Time) {
 	}
 	host, answers := dnsAnswers(packet)
 	for _, answer := range answers {
-		if len(d.observed) < maxDNSAddresses {
-			d.observed[resolvedDomain{host, answer.address}] = struct{}{}
+		item := resolvedDomain{host, answer.address}
+		if _, known := d.observed[item]; known || len(d.observed) < maxDNSAddresses {
+			d.observed[item] = now
+		} else {
+			d.dropped++
 		}
-		if answer.ttl <= 0 {
-			continue
-		}
-		key := dnsKey{owner, answer.address}
-		entry := d.cache[key]
-		if entry == nil {
-			if len(d.cache) >= maxDNSAddresses {
-				break
-			}
-			entry = &dnsCandidates{}
-			d.cache[key] = entry
-		}
-		entry.add(host, now, now.Add(answer.ttl))
+		d.remember(dnsKey{owner, answer.address}, host, now, answer.ttl)
 	}
+}
+
+func (d *dnsListener) forget(element *list.Element) {
+	delete(d.cache, element.Value.(*dnsEntry).key)
+	d.recent.Remove(element)
+}
+
+func (d *dnsListener) remember(key dnsKey, host string, now time.Time, ttl time.Duration) {
+	element := d.cache[key]
+	if element == nil {
+		if len(d.cache) >= maxDNSAddresses {
+			d.forget(d.recent.Back())
+			d.evictions++
+		}
+		element = d.recent.PushFront(&dnsEntry{key: key})
+		d.cache[key] = element
+	} else {
+		d.recent.MoveToFront(element)
+	}
+	element.Value.(*dnsEntry).names.add(host, now, now.Add(ttl))
 }
 
 func (d *dnsListener) update(sources map[netip.Addr]bool, owners map[string]string, cfg config, now time.Time) {
@@ -196,21 +215,19 @@ func (d *dnsListener) update(sources map[netip.Addr]bool, owners map[string]stri
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.sources, d.owners, d.macs = sources, owners, macs
-	for key, entry := range d.cache {
+	for key, element := range d.cache {
+		entry := &element.Value.(*dnsEntry).names
 		if !managed[key.device] {
-			delete(d.cache, key)
-			continue
-		}
-		if entry.overflow.After(now) {
+			d.forget(element)
 			continue
 		}
 		for i, item := range entry.names {
-			if !item.expiry.After(now) {
+			if !item.expiry.Add(dnsGrace).After(now) {
 				entry.names[i] = dnsEvidence{}
 			}
 		}
-		if entry.names == ([4]dnsEvidence{}) {
-			delete(d.cache, key)
+		if !entry.overflow.Add(dnsGrace).After(now) && entry.names == ([4]dnsEvidence{}) {
+			d.forget(element)
 		}
 	}
 }
@@ -219,12 +236,12 @@ func (d *dnsListener) candidate(device string, address netip.Addr, now time.Time
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if recent := d.cache[dnsKey{device, address}]; recent != nil {
-		return recent.label(now)
+		return recent.Value.(*dnsEntry).names.labelWithin(now, dnsGrace)
 	}
 	return ""
 }
 
-func (s *sampler) collectDNSMappings(now time.Time) {
+func (s *sampler) collectDNSMappings() {
 	if s.dns == nil {
 		return
 	}
@@ -234,14 +251,13 @@ func (s *sampler) collectDNSMappings(now time.Time) {
 		s.dns.mu.Unlock()
 		return
 	}
-	s.dns.observed = make(map[resolvedDomain]struct{})
+	s.dns.observed = make(map[resolvedDomain]time.Time)
 	s.dns.mu.Unlock()
-	if s.location != nil {
-		now = now.In(s.location)
-	}
-	date := now.Format(time.DateOnly)
-	for item := range observed {
-		s.mappings.observe(item.domain, item.address.String(), date, mappingDNS)
+	for item, seen := range observed {
+		if s.location != nil {
+			seen = seen.In(s.location)
+		}
+		s.mappings.observeAt(item.domain, item.address.String(), seen.Format(time.DateOnly), mappingDNS, seen)
 	}
 }
 
@@ -249,7 +265,7 @@ func (s *sampler) stopDNS() {
 	if s.dns != nil {
 		s.dns.file.Close()
 		<-s.dns.done
-		s.collectDNSMappings(time.Now())
+		s.collectDNSMappings()
 		s.dns = nil
 	}
 }
@@ -267,7 +283,7 @@ func (s *sampler) updateDNS(index int, sources map[netip.Addr]bool, owners map[s
 	if s.dns != nil {
 		select {
 		case <-s.dns.done:
-			s.collectDNSMappings(now)
+			s.collectDNSMappings()
 			s.dns = nil
 		default:
 		}

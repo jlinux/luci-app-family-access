@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -36,6 +37,8 @@ type sampler struct {
 	storageBlocked    bool
 	previous          map[string]counterSample
 	days              []day
+	dirtyDays         map[string]bool
+	publishDays       map[string]bool
 	flush             time.Time
 	sampled           time.Time
 	dirty             bool
@@ -72,13 +75,16 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 	s.previous, s.previousOwners = current, owners
 	s.sampled = now
 	today := now.Format(time.DateOnly)
-	if len(s.days) == 0 || s.days[len(s.days)-1].Date != today {
+	index := slices.IndexFunc(s.days, func(entry day) bool { return entry.Date == today })
+	if index < 0 {
 		s.days = append(s.days, day{Date: today, Devices: make(map[string]usage)})
 		cutoff := now.AddDate(0, 0, -6).Format(time.DateOnly)
 		s.days = slices.DeleteFunc(s.days, func(old day) bool { return old.Date < cutoff })
-		s.dirty = true
+		s.markHistoryChanged(today)
+		slices.SortFunc(s.days, func(a, b day) int { return strings.Compare(a.Date, b.Date) })
+		index = slices.IndexFunc(s.days, func(entry day) bool { return entry.Date == today })
 	}
-	currentDay := &s.days[len(s.days)-1]
+	currentDay := &s.days[index]
 	if currentDay.Devices == nil {
 		currentDay.Devices = make(map[string]usage)
 	}
@@ -106,10 +112,9 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 		}
 		lastAccess[increment.address] = max(lastAccess[increment.address], now.Unix())
 		s.mappings.record(increment.target, today)
-		s.dirty = true
 	}
-	if s.dirty {
-		s.published = false
+	if len(increments) != 0 {
+		s.markHistoryChanged(today)
 	}
 	return nil
 }
@@ -157,8 +162,13 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	if lanErr == nil && cfgErr == nil {
 		owners = ownerMap(status.Devices, cfg.config, prefixes)
 	}
-	s.collectDNSMappings(now)
+	s.collectDNSMappings()
 	status.DNSCapture = s.updateDNS(index, hosts, owners, cfg.config, now)
+	if s.dns != nil {
+		s.dns.mu.Lock()
+		status.DNSEvictions, status.DNSDropped = s.dns.evictions, s.dns.dropped
+		s.dns.mu.Unlock()
+	}
 	if status.CanEnforce && slices.ContainsFunc(cfg.Devices, func(rule policy) bool { return rule.Mode == "enforce" }) {
 		batch, active := renderRules(iface, prefixes, owners, cfg.config, now, hooks)
 		if len(active) > 0 || *hasRules {
@@ -199,18 +209,9 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 		status.Issue = "流量历史暂时无法保存"
 	}
 	if !s.published {
-		if err := p.publish("usage", s.days); err != nil {
+		if err := s.publishHistory(p); err != nil {
 			return err
 		}
-		overview := append([]day(nil), s.days...)
-		for i := range overview {
-			overview[i].Targets = nil
-			overview[i].LastAccess = nil
-		}
-		if err := p.publish("usage-summary", overview); err != nil {
-			return err
-		}
-		s.published = true
 	}
 	status.DomainSource = s.domainSource
 	return p.publish("status", status)
@@ -219,12 +220,9 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 func (p paths) run() error {
 	s := sampler{}
 	s.loadHistory(p, legacyUsagePath)
-	s.mappings.importHistory(s.days)
-	var migrationIssue string
-	if err := s.mappings.importDeviceMappings(p); err != nil {
-		migrationIssue = "部分旧版域名映射无法导入，原文件已保留"
-	}
-	s.mappingIssue = migrationIssue
+	// Capture startup history before the rolling traffic window can remove older data.
+	s.mappings.legacyHistory = slices.Clone(s.days)
+	s.saveMappings(p, time.Now())
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	rulesDone := make(chan struct{})
@@ -240,12 +238,7 @@ func (p paths) run() error {
 			fmt.Fprintln(os.Stderr, err)
 		}
 		// Persist on the sampling thread, outside the policy lock.
-		now := time.Now()
-		if len(s.mappings.pending) == 0 {
-			s.mappingIssue = migrationIssue
-		} else if err := s.mappings.checkpoint(p, now); err != nil {
-			s.mappingIssue = "域名映射暂时无法保存"
-		}
+		s.saveMappings(p, time.Now())
 		select {
 		case <-ctx.Done():
 		case <-ticker.C:
@@ -258,6 +251,17 @@ func (p paths) run() error {
 	err := errors.Join(p.clear(), s.mappings.checkpoint(p, now), s.checkpoint(p, now))
 	<-rulesDone
 	return err
+}
+
+func (s *sampler) saveMappings(p paths, now time.Time) {
+	if err := s.mappings.checkpoint(p, now); err != nil {
+		s.mappingIssue = "域名映射暂时无法保存"
+	} else if s.mappings.migrated {
+		s.mappingIssue = ""
+		if s.mappings.migrationIssue != nil {
+			s.mappingIssue = "部分旧版域名映射无法导入，原文件已保留"
+		}
+	}
 }
 
 func (p paths) clear() error {
@@ -280,6 +284,7 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			status.CanEnforce = false
 			status.Reason = "采集服务尚未启动或暂时不可用"
 			status.DNSCapture = ""
+			status.DNSEvictions, status.DNSDropped = 0, 0
 			status.DomainSource = false
 			status.Active = []string{}
 		}
@@ -309,6 +314,10 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		return p.exportCategoryRules(input)
 	case "mappings":
 		return p.mappingDetails(input)
+	case "mapping_export":
+		return p.exportMappings(input)
+	case "mapping_clear":
+		return p.clearMappings()
 	case "subscriptions":
 		return p.subscriptions(input)
 	case "subscription_change":
@@ -417,7 +426,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "clear":
 		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"category_rules":{"id":"String"},"mappings":{"page":32,"query":"String"},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"category_rules":{"id":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
 		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {

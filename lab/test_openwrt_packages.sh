@@ -28,7 +28,16 @@ opkg --noaction install /tmp/family-*.ipk /tmp/luci-app-family-*.ipk
 uci -q delete system.@system[0].zonename || true
 printf "%s\n" CST-8 > /tmp/TZ
 mkdir -p /etc/family-access
-printf "%s\n" "{broken" > /etc/family-access/usage.json
+cat > /etc/family-access/usage.json <<\HISTORICAL
+[{"date":"2026-10-01","devices":{},"targets":{"02:00:00:00:00:99":{"historical.example|198.51.100.80":{"upload":1,"download":0}}}}]
+HISTORICAL
+mkdir -p /etc/family-access/domains
+cat > /etc/family-access/domains/02:00:00:00:00:98.json <<\OLDMAP
+{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-02","sources":1}}
+OLDMAP
+cat > /etc/family-access/domains/02:00:00:00:00:99.json <<\OLDMAP
+{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-03","sources":2}}
+OLDMAP
 opkg install /tmp/family-*.ipk /tmp/luci-app-family-*.ipk
 test -s /www/luci-static/resources/view/family-access/overview.js
 test -s /usr/share/luci/menu.d/luci-app-family-access.json
@@ -44,7 +53,6 @@ ubus call family-access subscriptions "{\"page\":0,\"query\":\"\"}" | jsonfilter
 ubus call family-access subscription_change "{\"id\":\"catalog\",\"action\":\"disable\"}" | jsonfilter -e "@.ok" | grep -x true
 ubus call family-access subscriptions "{\"page\":0,\"query\":\"\"}" | jsonfilter -e "@.enabled" | grep -x false
 ubus call family-access status | jsonfilter -e "@.state.updated" | grep -E "\+08:00$"
-test -f /etc/family-access/usage.json.corrupt-*
 grep -Fx /etc/family-access/settings.json /lib/upgrade/keep.d/family-accessd
 grep -Fx /etc/family-access/usage.json /lib/upgrade/keep.d/family-accessd
 
@@ -64,25 +72,9 @@ test -n "$revision"
 ubus call family-access repair "{\"revision\":\"$revision\",\"index\":-1}" | jsonfilter -e "@.ok" | grep -x true
 test -f /etc/family-access/settings.json.corrupt-*
 ubus call family-access change "$rule" | jsonfilter -e "@.ok" | grep -x true
-printf "%s\n" "[]" > /etc/family-access/usage.json
-
-# Seed old traffic and two old per-device archives, then restart the actual daemon.
-/etc/init.d/family-accessd stop
-sleep 1
-cat > /etc/family-access/usage.json <<\HISTORICAL
-[{"date":"2026-10-01","devices":{},"targets":{"02:00:00:00:00:99":{"historical.example|198.51.100.80":{"upload":1,"download":0}}}}]
-HISTORICAL
-mkdir -p /etc/family-access/domains
-cat > /etc/family-access/domains/02:00:00:00:00:98.json <<\OLDMAP
-{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-02","sources":1}}
-OLDMAP
-cat > /etc/family-access/domains/02:00:00:00:00:99.json <<\OLDMAP
-{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-03","sources":2}}
-OLDMAP
-/etc/init.d/family-accessd start
 mapping="{\"page\":0,\"query\":\"historical.example\"}"
 for attempt in 1 2 3 4 5; do
-    test -s /etc/family-access/domain-map.json && break
+    test -s /etc/family-access/domain-map.db && break
     sleep 1
 done
 ubus call family-access mappings "$mapping" | jsonfilter -e "@.rows[0].last_seen" | grep -Fx 2026-10-01
@@ -90,16 +82,21 @@ merged=$(ubus call family-access mappings "{\"page\":0,\"query\":\"rolled-out.ex
 test "$(printf "%s\n" "$merged" | jsonfilter -e "@.total")" = 1
 test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].sources")" = 3
 test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].last_seen")" = 2026-10-03
-/etc/init.d/family-accessd stop
-sleep 1
-printf "%s\n" "[]" > /etc/family-access/usage.json
-/etc/init.d/family-accessd start
-sleep 1
-ubus call family-access mappings "$mapping" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
-sysupgrade -l | grep -Fx /etc/family-access/domain-map.json
-printf "%s\n" "Global mappings migrated, merged across devices, and retained by sysupgrade"
+ubus call family-access targets "{\"id\":\"02:00:00:00:00:99\",\"day\":\"2026-10-01\"}" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
+ubus call family-access mapping_export "{\"after\":\"\"}" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
+sysupgrade -l | grep -Fx /etc/family-access/domain-map.db
+sysupgrade -l | grep -Fx /etc/family-access/usage-summary.json
+sysupgrade -l | grep -Fx /etc/family-access/usage-days/2026-10-01.json
 sysupgrade -l | grep -Fx /etc/family-access/settings.json
 sysupgrade -l | grep -Fx /etc/family-access/usage.json
+ubus call family-access mapping_clear "{}" | jsonfilter -e "@.ok" | grep -Fx true
+/etc/init.d/family-accessd stop
+sleep 1
+/etc/init.d/family-accessd start
+sleep 1
+ubus call family-access mappings "$mapping" | jsonfilter -e "@.total" | grep -Fx 0
+ubus call family-access targets "{\"id\":\"02:00:00:00:00:99\",\"day\":\"2026-10-01\"}" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
+printf "%s\n" "Global mapping migration, export, clear, restart and sysupgrade retention passed"
 opkg remove luci-app-family-access
 opkg remove family-accessd
 test -s /etc/family-access/settings.json

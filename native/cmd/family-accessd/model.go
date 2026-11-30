@@ -68,6 +68,8 @@ type health struct {
 	Reason       string   `json:"reason"`
 	DomainSource bool     `json:"domain_source"`
 	DNSCapture   string   `json:"dns_capture,omitempty"`
+	DNSEvictions uint64   `json:"dns_cache_evictions,omitempty"`
+	DNSDropped   uint64   `json:"dns_observations_dropped,omitempty"`
 	Accounting   string   `json:"accounting"`
 	Active       []string `json:"active"`
 	Timezone     string   `json:"timezone,omitempty"`

@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.16-r2 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.17-r1 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -46,7 +46,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <thead><tr><th scope="col">软件包</th><th scope="col">实现</th><th scope="col">安装位置</th></tr></thead>
 <tbody>
 <tr><th scope="row"><code>luci-app-family-access</code><br><small>架构 all</small></th><td>LuCI 的 <code>view</code>、<code>form</code> 和 <code>rpc</code>。实现在线设备、访问流量、应用分组，以及设备纳管模式。沿用 LuCI 会话。</td><td><code>/www/luci-static/resources/view/family-access/</code><br><code>/usr/share/luci/menu.d/luci-app-family-access.json</code><br><code>/usr/share/rpcd/acl.d/luci-app-family-access.json</code></td></tr>
-<tr><th scope="row"><code>family-accessd</code><br><small>架构 x86_64</small></th><td>由 <code>procd</code> 管理的静态 Go 后端。以原生 rpcd exec 插件暴露 ubus RPC，通过 OpenWrt 的邻居表、DHCP 租约和 conntrack 读取设备与流量，使用 nftables 更新自有表。首版用有界、原子替换的 JSON 文件保存配置和按天汇总。</td><td><code>/usr/sbin/family-accessd</code><br><code>/etc/init.d/family-accessd</code><br><code>/etc/family-access/settings.json</code><br><code>/etc/family-access/usage.json</code> 为此机的持久化路径</td></tr>
+<tr><th scope="row"><code>family-accessd</code><br><small>架构 x86_64</small></th><td>由 <code>procd</code> 管理的静态 Go 后端。以原生 rpcd exec 插件暴露 ubus RPC，通过 OpenWrt 的邻居表、DHCP 租约和 conntrack 读取设备与流量，使用 nftables 更新自有表。配置和流量使用原子替换的 JSON 文件，明细按天保存。全局域名归档使用 bbolt 增量写入。</td><td><code>/usr/sbin/family-accessd</code><br><code>/etc/init.d/family-accessd</code><br><code>/etc/family-access/settings.json</code><br><code>/etc/family-access/usage-summary.json</code><br><code>/etc/family-access/usage-days/</code><br><code>/etc/family-access/domain-map.db</code></td></tr>
 </tbody>
 </table></div>
 <p>LuCI 菜单以 <code>admin/services/family-access</code> 注册页面。rpcd ACL 分配设备列表、流量和状态查询，以及修改设备模式、保存分组和提交策略的权限。后端校验 MAC、IP、域名、时段和配置版本。配置和历史写入私有目录，前端通过 ubus RPC 查询。0.1.4 对访问目标分页，域名归属使用同机 OpenClash 活动连接的协议、地址与端口。应用分组用于流量汇总，分类白名单和黑名单可以导出为 OpenClash 自定义规则。</p>
@@ -96,21 +96,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.16-r2_x86_64.ipk' \
-    &lt; family-accessd_0.1.16-r2_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.16-r2_all.ipk' \
-    &lt; luci-app-family-access_0.1.16-r2_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.17-r1_x86_64.ipk' \
+    &lt; family-accessd_0.1.17-r1_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.17-r1_all.ipk' \
+    &lt; luci-app-family-access_0.1.17-r1_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.16-r2_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.16-r2_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.16-r2_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.16-r2_all.ipk
+sha256sum /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.17-r1_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.17-r1_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.16-r2_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.16-r2_all.ipk
+opkg install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.17-r1_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>

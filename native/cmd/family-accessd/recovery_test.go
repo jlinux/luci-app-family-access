@@ -158,7 +158,7 @@ func TestCorruptHistoryAndLegacyMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	var migrated []day
-	if err := readJSON(p.usage, &migrated); err != nil || len(migrated) != 1 || migrated[0].Devices["device"].Download != 60 {
+	if err := readJSON(p.historySummaryPath(), &migrated); err != nil || len(migrated) != 1 || migrated[0].Devices["device"].Download != 60 {
 		t.Fatalf("migration: %+v %v", migrated, err)
 	}
 }
@@ -189,5 +189,46 @@ func TestCommandOutputKeepsJSONSeparate(t *testing.T) {
 	data, err := commandOutput("sh", "-c", `printf 'warning\n' >&2; printf '{"ok":true}\n'`)
 	if err != nil || !json.Valid(data) {
 		t.Fatalf("mixed command streams: %s %v", data, err)
+	}
+}
+
+func TestSplitHistoryMigrationAndSelectedDay(t *testing.T) {
+	p := testPaths(t)
+	const id = "02:00:00:00:00:99"
+	const first = "2026-11-29"
+	const second = "2026-11-30"
+	saveFixture(t, p.usage, `[{"date":"`+first+`","devices":{"`+id+`":{"upload":13,"download":34}},
+		"targets":{"`+id+`":{"192.0.2.10":{"upload":8,"download":20},"192.0.2.20":{"upload":5,"download":14}}},
+		"last_access":{"`+id+`":{"192.0.2.10":100,"192.0.2.20":200}}},
+		{"date":"`+second+`","devices":{"`+id+`":{"upload":3,"download":5}}}]`)
+	var s sampler
+	s.loadHistory(p, "")
+	if err := s.checkpoint(p, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.publishHistory(p); err != nil {
+		t.Fatal(err)
+	}
+	saveFixture(t, dayPath(p.runtime, second), `{broken`)
+	request := `{"id":"` + id + `","day":"` + first + `"}`
+	page, err := p.targetDetails(strings.NewReader(request))
+	if err != nil || len(page.Rows) != 2 ||
+		page.Rows[0].Address != "192.0.2.20" || page.Rows[0].Download != 14 {
+		t.Fatalf("selected day or last-access ordering failed: %+v, %v", page, err)
+	}
+	var summary []day
+	if err := readJSON(p.historySummaryPath(), &summary); err != nil ||
+		len(summary) != 2 || summary[0].Targets != nil || summary[0].Devices[id] != (usage{13, 34}) {
+		t.Fatalf("invalid compact summary: %+v, %v", summary, err)
+	}
+	var legacy []day
+	if err := readJSON(p.usage, &legacy); err != nil || len(legacy[0].Targets[id]) != 2 {
+		t.Fatal("upgrade discarded the original daily records")
+	}
+	saveFixture(t, dayPath(filepath.Dir(p.usage), "2026-12-01"), `{"date":"2026-12-01","devices":{}}`)
+	var restored sampler
+	restored.loadHistory(p, "")
+	if len(restored.days) != 3 || restored.days[2].Date != "2026-12-01" || len(restored.days[0].Targets[id]) != 2 {
+		t.Fatalf("daily checkpoint restart recovery failed: %+v", restored.days)
 	}
 }
