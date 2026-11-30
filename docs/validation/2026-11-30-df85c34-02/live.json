@@ -1,0 +1,33 @@
+{
+  "versions": [
+    "family-accessd - 0.1.19-r4",
+    "luci-app-family-access - 0.1.19-r4",
+    "luci-app-openclash - 0.47.156"
+  ],
+  "router_release": {
+    "distribution": "Jerry-Gateway",
+    "version": "25.12-SNAPSHOT",
+    "target": "x86/64"
+  },
+  "verified_comparisons": {
+    "openclash_pid": true,
+    "config_sha256": true,
+    "overwrite_sha256": true,
+    "settings_sha256": true
+  },
+  "all_policies_preserved": true,
+  "all_local_categories_preserved": true,
+  "service_running": true,
+  "vivo_category_active": true,
+  "category_issue_present": false,
+  "payload_equals_pre_upgrade": true,
+  "provider_rule_count": 1,
+  "fqnovelvod_in_loaded_payload": false,
+  "fqnovelvod_local_category_present": false,
+  "fqnovelvod_source_query": {
+    "rows": 4,
+    "site_row_present": true,
+    "target_clues": 6
+  },
+  "frontend_sha256_matches": true
+}

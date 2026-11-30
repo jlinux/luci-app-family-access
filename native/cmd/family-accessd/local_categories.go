@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"io"
 	"regexp"
@@ -109,6 +110,53 @@ func categoryDefinitions(local map[string]localCategory) []trafficCategory {
 	}
 	slices.SortFunc(custom, func(a, b trafficCategory) int { return strings.Compare(a.Name, b.Name) })
 	return append(out, custom...)
+}
+
+func validateSharedCategoryDeny(ids []string, local map[string]localCategory) error {
+	if len(ids) > len(trafficCategories)+maxLocalCategories {
+		return fmt.Errorf("共享黑名单分类数量无效")
+	}
+	for _, id := range ids {
+		if !categoryExists(id, local) {
+			return fmt.Errorf("共享黑名单包含不存在的分类")
+		}
+	}
+	slices.Sort(ids)
+	return nil
+}
+
+func (p paths) setSharedCategoryDeny(input io.Reader) (any, error) {
+	var req struct {
+		Categories string `json:"categories"`
+		Revision   string `json:"revision"`
+	}
+	if err := decodeInput(input, &req); err != nil {
+		return nil, err
+	}
+	var ids []string
+	if err := json.Unmarshal([]byte(req.Categories), &ids); err != nil || ids == nil {
+		return nil, fmt.Errorf("请选择有效的共享黑名单分类")
+	}
+	release, err := p.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	cfg, err := p.configData()
+	if err != nil {
+		return nil, err
+	}
+	if cfg.Revision != req.Revision {
+		return nil, fmt.Errorf("配置已变更，请刷新后重试")
+	}
+	if err := validateSharedCategoryDeny(ids, cfg.LocalCategories); err != nil {
+		return nil, err
+	}
+	cfg.SharedCategoryDeny = slices.Compact(ids)
+	if err := p.writeConfig(cfg); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
 }
 
 type categoryEdit struct {
@@ -273,7 +321,16 @@ func (p paths) editLocalCategory(input io.Reader, save bool) (any, error) {
 	classifier := sourceClassifier{local: cfg.LocalCategories, domains: domains.domains, cache: map[string]sourceClassification{}}
 	matching := classifier.classify(observed).categories
 	for i, rule := range cfg.Devices {
-		if rule.Categories == nil {
+		var allow, deny []string
+		hasWindow := rule.Mode == "enforce" && len(rule.Windows) != 0
+		if hasWindow {
+			deny = cfg.SharedCategoryDeny
+		}
+		if rule.Categories != nil {
+			allow = rule.Categories.Allow
+			deny = append(slices.Clone(deny), rule.Categories.Deny...)
+		}
+		if len(allow)+len(deny) == 0 {
 			continue
 		}
 		mode := rule.Mode
@@ -282,19 +339,19 @@ func (p paths) editLocalCategory(input io.Reader, save bool) (any, error) {
 		}
 		appendImpact := func(category, change string) {
 			list := ""
-			if slices.Contains(rule.Categories.Deny, category) {
+			if slices.Contains(deny, category) {
 				list = "deny"
-			} else if slices.Contains(rule.Categories.Allow, category) {
+			} else if slices.Contains(allow, category) {
 				list = "allow"
 			}
 			if list == "" {
 				return
 			}
-			emptyWhitelist := list == "allow" && len(rule.Categories.Allow) > 0 &&
-				!slices.ContainsFunc(rule.Categories.Allow, func(id string) bool {
+			emptyWhitelist := list == "allow" && len(allow) > 0 &&
+				!slices.ContainsFunc(allow, func(id string) bool {
 					return builtInCategory(id) || cfg.LocalCategories[id].domainCount() > 0
 				})
-			if change != "remove" && slices.ContainsFunc(matching, func(id string) bool { return slices.Contains(rule.Categories.Deny, id) }) {
+			if change != "remove" && slices.ContainsFunc(matching, func(id string) bool { return slices.Contains(deny, id) }) {
 				list = "deny"
 			}
 			affected = append(affected, categoryImpact{rule.Name, list, mode, i == deviceIndex && firstAllowed, change, emptyWhitelist})
@@ -316,5 +373,7 @@ func (p paths) editLocalCategory(input io.Reader, save bool) (any, error) {
 			return nil, err
 		}
 	}
-	return map[string]any{"ok": true, "revision": cfg.Revision, "affected": affected, "name": name, "domain": domain}, nil
+	return map[string]any{"ok": true, "revision": cfg.Revision, "affected": affected, "name": name, "domain": domain,
+		"shared_blacklist":      slices.Contains(cfg.SharedCategoryDeny, id),
+		"from_shared_blacklist": req.FromCategory != id && slices.Contains(cfg.SharedCategoryDeny, req.FromCategory)}, nil
 }

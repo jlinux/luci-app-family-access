@@ -148,6 +148,50 @@ func TestHistoricalDomainsEnrichOnlyBareTargets(t *testing.T) {
 	}
 }
 
+func TestTargetGroupsSumTrafficAndKeepEvidence(t *testing.T) {
+	details := map[string]usage{
+		"one.fqnovelvod.com|198.51.100.1":                       {Upload: 1, Download: 10},
+		"two.fqnovelvod.com|198.51.100.2":                       {Upload: 2, Download: 20},
+		"?three.fqnovelvod.com|198.51.100.2":                    {Upload: 3, Download: 30},
+		"~four.fqnovelvod.com,five.fqnovelvod.com|198.51.100.3": {Upload: 4, Download: 40},
+		"~six.fqnovelvod.com,another.example|198.51.100.4":      {Download: 50},
+		"198.51.100.4":                       {Download: 60},
+		"198.51.100.5":                       {Download: 70},
+		"foo.notfqnovelvod.com|198.51.100.6": {Download: 80},
+		"a.first.github.io|198.51.100.7":     {Download: 90},
+		"a.second.github.io|198.51.100.7":    {Download: 100},
+	}
+	lastAccess := map[string]int64{"198.51.100.1": 4, "198.51.100.3": 10}
+	history := map[string][]mappingRow{"198.51.100.5": {{Domain: "historic.fqnovelvod.com"}}}
+	build := func(query string, view targetView) targetPage {
+		return buildTargetPage(details, lastAccess, nil, 0, query, nil, history, view)
+	}
+	all := build("", targetView{grouped: true})
+	if all.Total != 6 || len(all.Groups) != 6 || all.Groups[0].Key != "site:fqnovelvod.com" ||
+		all.Coverage.Matched.Download != 300 || all.Coverage.Candidate.Download != 120 || all.Coverage.Unknown.Download != 130 {
+		t.Fatalf("incorrect groups or daily coverage: %+v", all)
+	}
+	site := all.Groups[0]
+	if site.Download != 100 || site.Upload != 10 || site.AddressCount != 3 || site.LastAccess != 10 ||
+		site.Coverage.Matched.Download != 30 || site.Coverage.Candidate.Download != 70 {
+		t.Fatalf("incorrect site totals: %+v", site)
+	}
+	if result := build("*.FQNOVELVOD.COM.", targetView{grouped: true}); result.Total != 3 || result.Groups[0] != site {
+		t.Fatalf("site search failed to distinguish candidates, history and nearby names: %+v", result)
+	}
+	if result := build("198.51.100.1", targetView{grouped: true}); result.Total != 1 || result.Groups[0] != site {
+		t.Fatalf("IP search did not return the whole matching site: %+v", result)
+	}
+	siteRows := build("", targetView{key: site.Key})
+	if len(siteRows.Rows) != 4 || siteRows.Total != 4 || !siteRows.Rows[0].Inferred || len(siteRows.Rows[0].DNS) != 2 {
+		t.Fatalf("site drill down lost its evidence: %+v", siteRows)
+	}
+	ipRows := build("", targetView{key: "ip:198.51.100.4"})
+	if len(ipRows.Rows) != 2 || ipRows.Coverage.Candidate.Download != 50 || ipRows.Coverage.Unknown.Download != 60 {
+		t.Fatalf("IP drill down lost separated candidate and unknown records: %+v", ipRows)
+	}
+}
+
 func TestLastAccessFollowsIPTrafficAcrossSamples(t *testing.T) {
 	p := testPaths(t)
 	start := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)

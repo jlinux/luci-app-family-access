@@ -1,0 +1,85 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 228,
+      "sha256": "1efa4db77833d397f8cb683d6a6570cb621ce1cca19943bbda59c1d4cf6ff26e"
+    },
+    {
+      "path": "browser-first.log",
+      "bytes": 185,
+      "sha256": "746b94210e6166144993ad5318e4925a53a5166927b4e7744340f591c05758ea"
+    },
+    {
+      "path": "browser.json",
+      "bytes": 161,
+      "sha256": "b5f0f024907b5a44c9989e207513ad11fb5289aa99cef5a3090f4b0e8702fa03"
+    },
+    {
+      "path": "build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "checksums.log",
+      "bytes": 85,
+      "sha256": "ff18358522574de928fd3dbc07b5233c9c667a19a80ff41614aa7aa84977021c"
+    },
+    {
+      "path": "go.log",
+      "bytes": 5316,
+      "sha256": "fb204fd744c2735250ff05c8692a7a47b53be36fbae0091c04c43ca1889acc57"
+    },
+    {
+      "path": "install.log",
+      "bytes": 200,
+      "sha256": "ee0c0e8cd559a775545d8110fcaac7403ee87577bae735f8b0843874952b6ab6"
+    },
+    {
+      "path": "lan.log",
+      "bytes": 260,
+      "sha256": "c25c1a0a2ad8c0eb9082d22739be07433b00d78a069ff852c642dd374a257a43"
+    },
+    {
+      "path": "live.json",
+      "bytes": 627,
+      "sha256": "f9ed08310891ab29dc4853d114a42c1a3382249853ca52842a8c675175c24f6a"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 923,
+      "sha256": "3f18aad9b7e435ecbb005a59ee280c1524effb101046ec83353b1ea8a750728e"
+    },
+    {
+      "path": "packages.log",
+      "bytes": 2705,
+      "sha256": "28c0170cf121662a14763dd53350492322b9463fbfd7f3b7d6ee0560c3979a6e"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "89f0e5dbf1283643c384917c05d32a2569d218f8e4021446ecc785344027dda5"
+    },
+    {
+      "path": "preview.log",
+      "bytes": 200,
+      "sha256": "047d91a1a2c9ba06f3db1f34e8b6086492e071990ff9bf9a9573502d5477e102"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1635,
+      "sha256": "6fe47692054e002a88553783742efc727471696f9386a03ca630778708662137"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 3759,
+      "sha256": "c931bab52cf98147bf70cdd4ac8b526fcd59dfdf9964154ecea3a447ce975493"
+    },
+    {
+      "path": "vet.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  ]
+}

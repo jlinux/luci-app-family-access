@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 )
 
@@ -34,9 +35,10 @@ func (p paths) configData() (configState, error) {
 	}
 	cfg.Revision = fmt.Sprintf("%x", sha256.Sum256(data))
 	var stored struct {
-		Devices         []json.RawMessage        `json:"devices"`
-		Quarantined     []json.RawMessage        `json:"quarantined"`
-		LocalCategories map[string]localCategory `json:"local_categories"`
+		Devices            []json.RawMessage        `json:"devices"`
+		Quarantined        []json.RawMessage        `json:"quarantined"`
+		LocalCategories    map[string]localCategory `json:"local_categories"`
+		SharedCategoryDeny []string                 `json:"shared_category_deny"`
 	}
 	if err := json.Unmarshal(data, &stored); err != nil || stored.Devices == nil {
 		cfg.Broken = true
@@ -48,6 +50,11 @@ func (p paths) configData() (configState, error) {
 		return cfg, err
 	}
 	cfg.LocalCategories = stored.LocalCategories
+	if err := validateSharedCategoryDeny(stored.SharedCategoryDeny, cfg.LocalCategories); err != nil {
+		cfg.Broken = true
+		return cfg, err
+	}
+	cfg.SharedCategoryDeny = slices.Compact(stored.SharedCategoryDeny)
 	seen := map[string]bool{}
 	for _, raw := range stored.Devices {
 		var rule policy
@@ -84,12 +91,14 @@ func (p paths) configData() (configState, error) {
 
 func (p paths) writeConfig(cfg configState) error {
 	var stored struct {
-		Devices         []policy                 `json:"devices"`
-		Quarantined     []json.RawMessage        `json:"quarantined,omitempty"`
-		LocalCategories map[string]localCategory `json:"local_categories,omitempty"`
+		Devices            []policy                 `json:"devices"`
+		Quarantined        []json.RawMessage        `json:"quarantined,omitempty"`
+		LocalCategories    map[string]localCategory `json:"local_categories,omitempty"`
+		SharedCategoryDeny []string                 `json:"shared_category_deny,omitempty"`
 	}
 	stored.Devices = cfg.Devices
 	stored.LocalCategories = cfg.LocalCategories
+	stored.SharedCategoryDeny = cfg.SharedCategoryDeny
 	if stored.Devices == nil {
 		stored.Devices = []policy{}
 	}

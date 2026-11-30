@@ -42,13 +42,51 @@ type targetPage struct {
 	Size     int            `json:"page_size"`
 	Apps     []targetRow    `json:"apps"`
 	Coverage domainCoverage `json:"coverage"`
+	Groups   []targetGroup  `json:"groups,omitempty"`
+}
+
+type targetGroup struct {
+	Key          string         `json:"key"`
+	Name         string         `json:"name"`
+	AddressCount int            `json:"address_count"`
+	LastAccess   int64          `json:"last_access,omitempty"`
+	Coverage     domainCoverage `json:"coverage"`
+	usage
+}
+
+type targetGroupTotals struct {
+	targetGroup
+	addresses map[string]struct{}
+	matched   bool
+}
+
+func (row targetRow) sourceKey() (key, name string) {
+	if row.Inferred && row.Domain != "" {
+		return sourceKey("", []string{row.Domain}, row.Address)
+	}
+	return sourceKey(row.Domain, row.DNS, row.Address)
+}
+
+type targetView struct {
+	grouped bool
+	key     string
 }
 
 func paginateTargets(details map[string]usage, lastAccess map[string]int64, groups map[string]string, page int, query string, rules ruleMatcher, historical map[string][]mappingRow) targetPage {
+	return buildTargetPage(details, lastAccess, groups, page, query, rules, historical, targetView{})
+}
+
+func buildTargetPage(details map[string]usage, lastAccess map[string]int64, groups map[string]string, page int, query string, rules ruleMatcher, historical map[string][]mappingRow, view targetView) targetPage {
 	out := targetPage{OK: true, Rows: []targetRow{}, Apps: []targetRow{}, Size: targetPageSize}
 	var rows []targetRow
 	apps := map[string]usage{}
+	totals := map[string]*targetGroupTotals{}
 	query = strings.ToLower(strings.TrimSpace(query))
+	if view.grouped {
+		query = strings.TrimSuffix(strings.TrimPrefix(query, "*."), ".")
+	}
+	searchDomain := view.grouped && domainName(query) != ""
+	matchesDomain := func(host string) bool { return host == query || siteDomain(host) == query }
 	matcher, _ := rules.(interface{ matchCategories([]string) []string })
 	for key, counts := range details {
 		host, addr, ok := strings.Cut(key, "|")
@@ -62,16 +100,29 @@ func paginateTargets(details map[string]usage, lastAccess map[string]int64, grou
 			row.Domain, row.Inferred = "", true
 			row.DNS = strings.Split(label, ",")
 		}
-		bucket := &out.Coverage.Unknown
-		if row.Inferred {
-			bucket = &out.Coverage.Candidate
-		} else if row.Domain != "" {
-			bucket = &out.Coverage.Matched
+		var group *targetGroupTotals
+		if view.grouped || view.key != "" {
+			groupKey, name := row.sourceKey()
+			if view.key != "" && view.key != groupKey {
+				continue
+			}
+			if view.grouped {
+				group = totals[groupKey]
+				if group == nil {
+					group = &targetGroupTotals{targetGroup: targetGroup{Key: groupKey, Name: name}, addresses: map[string]struct{}{}}
+					totals[groupKey] = group
+				}
+				group.addresses[addr] = struct{}{}
+				group.LastAccess = max(group.LastAccess, row.LastAccess)
+				group.Upload += counts.Upload
+				group.Download += counts.Download
+				addTargetCoverage(&group.Coverage, row)
+			}
 		}
-		bucket.Upload += counts.Upload
-		bucket.Download += counts.Download
+		addTargetCoverage(&out.Coverage, row)
 		app := ""
 		searchNames := label
+		domainMatch := searchDomain && (matchesDomain(row.Domain) || slices.ContainsFunc(row.DNS, matchesDomain))
 		if row.Inferred {
 			names := row.DNS
 			if row.Domain != "" {
@@ -97,6 +148,7 @@ func paginateTargets(details map[string]usage, lastAccess map[string]int64, grou
 			allNames := make([]string, 0, len(suggestions))
 			for _, suggestion := range suggestions {
 				allNames = append(allNames, suggestion.Domain)
+				domainMatch = domainMatch || (searchDomain && matchesDomain(suggestion.Domain))
 			}
 			searchNames = strings.Join(allNames, " ")
 			if query != "" && len(suggestions) > targetHistoryLimit {
@@ -123,14 +175,26 @@ func paginateTargets(details map[string]usage, lastAccess map[string]int64, grou
 				}
 			}
 		}
-		if !strings.Contains(strings.ToLower(addr+" "+searchNames+" "+app+" "+row.AppHint+" "+strings.Join(row.Categories, " ")), query) {
+		matches := strings.Contains(strings.ToLower(addr+" "+searchNames+" "+app+" "+row.AppHint+" "+strings.Join(row.Categories, " ")), query)
+		if searchDomain {
+			matches = domainMatch || (group != nil && group.Name == query)
+		}
+		if group != nil {
+			group.matched = group.matched || matches
+		}
+		if !matches {
 			continue
 		}
 		row.Group = app
-		rows = append(rows, row)
+		if !view.grouped {
+			rows = append(rows, row)
+		}
 		if app != "" {
 			addUsage(apps, app, counts)
 		}
+	}
+	if view.grouped {
+		setTargetGroups(&out, totals, page)
 	}
 	sort.Slice(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]
@@ -151,8 +215,10 @@ func paginateTargets(details map[string]usage, lastAccess map[string]int64, grou
 		}
 		return slices.Compare(a.DNS, b.DNS) < 0
 	})
-	out.Total = len(rows)
-	if page >= 0 && page <= len(rows)/targetPageSize {
+	if !view.grouped {
+		out.Total = len(rows)
+	}
+	if !view.grouped && page >= 0 && page <= len(rows)/targetPageSize {
 		start := page * targetPageSize
 		out.Rows = append(out.Rows, rows[start:min(start+targetPageSize, len(rows))]...)
 	}
@@ -161,6 +227,42 @@ func paginateTargets(details map[string]usage, lastAccess map[string]int64, grou
 	}
 	sort.Slice(out.Apps, func(i, j int) bool { return out.Apps[i].Group < out.Apps[j].Group })
 	return out
+}
+
+func addTargetCoverage(coverage *domainCoverage, row targetRow) {
+	bucket := &coverage.Unknown
+	if row.Inferred {
+		bucket = &coverage.Candidate
+	} else if row.Domain != "" {
+		bucket = &coverage.Matched
+	}
+	bucket.Upload += row.Upload
+	bucket.Download += row.Download
+}
+
+func setTargetGroups(out *targetPage, totals map[string]*targetGroupTotals, page int) {
+	var groups []targetGroup
+	for _, group := range totals {
+		if group.matched {
+			group.AddressCount = len(group.addresses)
+			groups = append(groups, group.targetGroup)
+		}
+	}
+	sort.Slice(groups, func(i, j int) bool {
+		a, b := groups[i], groups[j]
+		if a.LastAccess != b.LastAccess {
+			return a.LastAccess > b.LastAccess
+		}
+		if a.Upload+a.Download != b.Upload+b.Download {
+			return a.Upload+a.Download > b.Upload+b.Download
+		}
+		return a.Key < b.Key
+	})
+	out.Total = len(groups)
+	if page >= 0 && page <= len(groups)/targetPageSize {
+		start := page * targetPageSize
+		out.Groups = groups[start:min(start+targetPageSize, len(groups))]
+	}
 }
 
 func applicationHints(names []string, rules ruleMatcher) string {
@@ -187,10 +289,12 @@ func (p paths) groupsPath() string {
 
 func (p paths) targetDetails(input io.Reader) (targetPage, error) {
 	var request struct {
-		ID    string `json:"id"`
-		Day   string `json:"day"`
-		Page  int    `json:"page"`
-		Query string `json:"query"`
+		ID          string `json:"id"`
+		Day         string `json:"day"`
+		Page        int    `json:"page"`
+		Query       string `json:"query"`
+		Grouped     bool   `json:"grouped"`
+		TargetGroup string `json:"target_group"`
 	}
 	if err := decodeInput(input, &request); err != nil {
 		return targetPage{}, err
@@ -214,7 +318,8 @@ func (p paths) targetDetails(input io.Reader) (targetPage, error) {
 	rules, closeRules := p.activeRules()
 	defer closeRules()
 	details := entry.Targets[id]
-	return paginateTargets(details, entry.LastAccess[id], groups, request.Page, request.Query, rules, p.historicalDomains(details, []day{entry})), nil
+	view := targetView{grouped: request.Grouped && request.TargetGroup == "", key: request.TargetGroup}
+	return buildTargetPage(details, entry.LastAccess[id], groups, request.Page, request.Query, rules, p.historicalDomains(details, []day{entry}), view), nil
 }
 
 func (p paths) groupDomain(input io.Reader) error {

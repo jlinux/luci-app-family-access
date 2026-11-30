@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r5 共享黑名单验证记录</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r5 共享黑名单验证记录</h1>
+<p>2026-11-30 从 Git 源码快照 <code>0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b</code> 导出并运行测试，使用 Go 1.26.8、Node 24.21.0、隔离 OpenWrt 24.10.5 和 Mihomo alpha-ge183c58。</p>
+<ul>
+<li>两台时段设备继承同一共享分类。设备白名单包含该分类时，Mihomo 仍拦截它。切回仅记录后，该设备可以访问。</li>
+<li>新增的时段设备及路由器新确认的 IPv4 和 IPv6 地址都可以生成共享规则。旧 IP 转给仅记录设备后，共享规则移除该地址。</li>
+<li>LuCI 验证了共享分类的选择、保存和归类弹窗。隔离 OpenWrt 里校验了安装、共享名单保存与撤回、修订版本检查和卸载。</li>
+</ul>
+<p>两个 IPK 已构建并校验。现网部署和手机端访问未执行。网桥 DNS 采集与上游规则源测试未执行。</p>
+<ul>
+<li><a href="go.log">Go 与 Mihomo 测试</a> · <a href="vet.log">Go 静态检查</a> · <a href="luci.log">LuCI 回归</a></li>
+<li><a href="build.log">构建输出</a> · <a href="checksums.log">包校验</a> · <a href="packages.sha256">包摘要</a> · <a href="packages.log">OpenWrt 安装与 RPC</a></li>
+<li><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></li>
+</ul>
+</main>
+</body>
+</html>

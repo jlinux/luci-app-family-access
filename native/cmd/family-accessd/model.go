@@ -38,8 +38,9 @@ type policy struct {
 }
 
 type config struct {
-	Devices         []policy                 `json:"devices"`
-	LocalCategories map[string]localCategory `json:"local_categories,omitempty"`
+	Devices            []policy                 `json:"devices"`
+	LocalCategories    map[string]localCategory `json:"local_categories,omitempty"`
+	SharedCategoryDeny []string                 `json:"shared_category_deny,omitempty"`
 }
 
 type device struct {
@@ -64,24 +65,25 @@ type day struct {
 }
 
 type health struct {
-	LAN             string   `json:"lan"`
-	Devices         []device `json:"devices"`
-	Updated         string   `json:"updated"`
-	CanEnforce      bool     `json:"can_enforce"`
-	Reason          string   `json:"reason"`
-	DomainSource    bool     `json:"domain_source"`
-	DNSCapture      string   `json:"dns_capture,omitempty"`
-	DNSEvictions    uint64   `json:"dns_cache_evictions,omitempty"`
-	DNSDropped      uint64   `json:"dns_observations_dropped,omitempty"`
-	Accounting      string   `json:"accounting"`
-	Active          []string `json:"active"`
-	Timezone        string   `json:"timezone,omitempty"`
-	HistoryIssue    string   `json:"history_issue,omitempty"`
-	MappingIssue    string   `json:"mapping_issue,omitempty"`
-	Issue           string   `json:"issue,omitempty"`
-	CategoryActive  []string `json:"category_active,omitempty"`
-	CategoryAddress []string `json:"category_address,omitempty"`
-	CategoryIssue   string   `json:"category_issue,omitempty"`
+	LAN                string   `json:"lan"`
+	Devices            []device `json:"devices"`
+	Updated            string   `json:"updated"`
+	CanEnforce         bool     `json:"can_enforce"`
+	Reason             string   `json:"reason"`
+	DomainSource       bool     `json:"domain_source"`
+	DNSCapture         string   `json:"dns_capture,omitempty"`
+	DNSEvictions       uint64   `json:"dns_cache_evictions,omitempty"`
+	DNSDropped         uint64   `json:"dns_observations_dropped,omitempty"`
+	Accounting         string   `json:"accounting"`
+	Active             []string `json:"active"`
+	Timezone           string   `json:"timezone,omitempty"`
+	HistoryIssue       string   `json:"history_issue,omitempty"`
+	MappingIssue       string   `json:"mapping_issue,omitempty"`
+	Issue              string   `json:"issue,omitempty"`
+	CategoryActive     []string `json:"category_active,omitempty"`
+	CategoryAddress    []string `json:"category_address,omitempty"`
+	CategoryIssue      string   `json:"category_issue,omitempty"`
+	sharedCategoryDeny map[string][]string
 }
 
 type paths struct {

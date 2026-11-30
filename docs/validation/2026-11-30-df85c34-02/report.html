@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r4 实机部署记录</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r4 实机部署记录</h1>
+<p>2026-11-30 在 OpenWrt 25.12-SNAPSHOT x86/64 安装 <code>df85c34c4bc6de3eaed66809ffcfb5fde23fe820</code> 对应的两个软件包。安装前保存家庭上网管理配置和历史、OpenClash 配置及 0.1.19-r3 回退包，校验包和备份后完成 opkg 预演。<a href="backup.json">备份校验</a> · <a href="stage.log">上传检查</a> · <a href="preview.log">预演</a> · <a href="install.log">安装</a></p>
+<p>升级后 OpenClash 进程、运行配置、自定义覆写脚本及分类规则与升级前一致。用户配置中的设备策略和全局分类域名逐项相同。vivo 的分类名单处于执行状态，OpenClash 已加载一条规则。<a href="live.json">实机对照</a></p>
+<p>浏览器登录 LuCI 并核验「分类域名」和「放行来源」，站点搜索可找到 <code>fqnovelvod.com</code>。两轮设备配置都没有该分类域名，搜索来自观察记录。局域网的路由器 UDP/TCP DNS 和三个 HTTPS 目标均通过。<a href="browser.json">浏览器验收</a> · <a href="lan.log">联网检查</a></p>
+<p>「分类域名」读取全局配置。每台设备选择自己的白名单和黑名单分类，已引用该分类的设备按各自的允许时段执行。现场只有一台受管设备，本轮没有改动分类和设备名单，也没有执行手机播放验收。<a href="../../development.html">开发与部署</a></p>
+<p>部署包复用上轮测试产物。首次脚本对黑名单内容和尾部换行使用了错误的比较条件，使用路由器的实际配置和原始字节重新核对后通过。<a href="../2026-11-30-df85c34/report.html">上轮构建与隔离验证</a> · <a href="checks-first.log">首次检查记录</a> · <a href="summary.json">摘要</a> · <a href="manifest.json">清单</a></p>
+</main>
+</body>
+</html>

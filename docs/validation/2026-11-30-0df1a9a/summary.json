@@ -1,0 +1,95 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r5",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b",
+      "scope": "有完整源码的 Git 工作树快照，由 git commit-tree 创建"
+    }
+  ],
+  "environment": {
+    "host": "Linux x86_64",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "openwrt_fixture": "OpenWrt 24.10.5 x86/64",
+    "container_network": "none",
+    "mihomo": "alpha-ge183c58"
+  },
+  "commands": [
+    {
+      "command": "git archive 0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b | tar -xf - -C <独立目录>",
+      "exit_code": 0
+    },
+    {
+      "command": "go -C native test -race -count=1 -v ./...",
+      "environment": [
+        "FAMILY_ACCESS_MIHOMO=<Mihomo>",
+        "FAMILY_ACCESS_MIHOMO_GEOSITE=<公开完整 GeoSite>",
+        "FAMILY_ACCESS_ROUTER_GEOSITE=<路由器 GeoSite 副本>"
+      ],
+      "exit_code": 0,
+      "evidence": "go.log"
+    },
+    {
+      "command": "go -C native vet ./...",
+      "exit_code": 0,
+      "evidence": "vet.log"
+    },
+    {
+      "command": "node --check <LuCI overview.js> && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "exit_code": 0,
+      "evidence": "build.log"
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "exit_code": 0,
+      "evidence": "checksums.log"
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 夹具目录> <输出目录>",
+      "exit_code": 0,
+      "evidence": "packages.log"
+    }
+  ],
+  "passed": [
+    "多个时段设备自动继承共享黑名单",
+    "仅记录、时段结束及 IP 已重新分配时撤回相应来源规则",
+    "已有白名单和共享黑名单冲突时优先拦截",
+    "没有设备自定义分类/IP 时按设备识别出的地址生成规则",
+    "LuCI 独立设置与复用分类、归类对话框无需编辑设备 IP",
+    "隔离 OpenWrt 装卸、UBUS 发布与保存及撤回共享名单，过期配置版本拒绝",
+    "双包构建与 SHA-256 校验"
+  ],
+  "failed": [],
+  "development_attempt": [
+    "归档快照创建前，LuCI 夹具的变量名重复导致语法检查失败。改名后通过并归档正式运行日志。"
+  ],
+  "not_run": [
+    "现网路由器部署、手机端访问",
+    "依赖网桥环境的 TestDNSCaptureOnBridge",
+    "访问上游规则服务的 TestPublicRuleSources"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "只归档合成环境的测试日志和 IPK 校验值。夹具及 IPK 二进制留在本机。",
+    "redacted_lines": 0
+  },
+  "evidence": [
+    "report.html",
+    "summary.json",
+    "manifest.json",
+    "go.log",
+    "vet.log",
+    "luci.log",
+    "build.log",
+    "checksums.log",
+    "packages.log",
+    "packages.sha256"
+  ]
+}

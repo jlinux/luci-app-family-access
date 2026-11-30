@@ -1,0 +1,134 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r6",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "5de1deb239943a5c45f772491f8eb8f8afb4e549",
+      "scope": "本轮安装和验证"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "df85c34c4bc6de3eaed66809ffcfb5fde23fe820",
+      "scope": "升级前对照和回退版本",
+      "source": "../2026-11-30-df85c34-02/summary.json"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b",
+      "scope": "修复前版本的隔离测试及实机结果，导入",
+      "source": "../2026-11-30-0df1a9a-02/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "isolated_fixture": "OpenWrt 24.10.5 x86/64"
+  },
+  "commands": [
+    {
+      "command": "备份路由器设置及历史、检查两个新版和两个回退包的 SHA-256",
+      "evidence": [
+        "backup.json",
+        "packages.sha256"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": "opkg --noaction install <两个 IPK>",
+      "evidence": "preview.log",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg install <两个 IPK>",
+      "evidence": "install.log",
+      "exit_code": 0
+    },
+    {
+      "command": "ubus status、规则提供者计数、比较运行规则与配置以及实机前端文件 SHA-256",
+      "evidence": "live.json",
+      "exit_code": 0
+    },
+    {
+      "command": "dig 与 curl 检查局域网 DNS 和 HTTPS",
+      "evidence": "lan.log",
+      "exit_code": 0
+    },
+    {
+      "command": "Playwright 实机 LuCI 打开共享黑名单",
+      "evidence": "browser.json",
+      "exit_code": 0
+    },
+    {
+      "command": "git archive 5de1deb239943a5c45f772491f8eb8f8afb4e549"
+    },
+    {
+      "command": "go -C native test -race -count=1 -v ./...，使用 Mihomo 和 GeoSite 夹具",
+      "evidence": "go.log",
+      "exit_code": 0
+    },
+    {
+      "command": "go -C native vet ./...",
+      "evidence": "vet.log",
+      "exit_code": 0
+    },
+    {
+      "command": "node --check <LuCI JS> && node lab/check_luci_settings.mjs",
+      "evidence": "luci.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "evidence": "build.log",
+      "exit_code": 0
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "evidence": "checksums.log",
+      "exit_code": 0
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <隔离夹具> <输出目录>",
+      "evidence": "packages.log",
+      "exit_code": 0
+    }
+  ],
+  "passed": [
+    "两个包安装、实机后端和 UBUS、vivo 原有分类名单、OpenClash 运行状态及局域网 DNS 与 HTTPS",
+    "五个共享黑名单选项出现在实机弹窗",
+    "Go、LuCI 与隔离安装测试"
+  ],
+  "failed": [
+    "首次浏览器关闭弹窗判定超时，改用 LuCI 的弹窗状态后通过"
+  ],
+  "not_run": [
+    "现网设置共享分类的保存与拦截",
+    "手机端播放验证",
+    "依赖网桥的 DNS 采集测试和依赖上游的规则源测试"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "仅归档包版本、计数、对照标志与脱敏日志。原始配置、路由地址、设备标识、实际进程号及认证留在私有目录。",
+    "excluded_classes": 6
+  },
+  "evidence": [
+    "backup.json",
+    "browser-first.log",
+    "browser.json",
+    "build.log",
+    "checksums.log",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.json",
+    "luci.log",
+    "manifest.json",
+    "packages.log",
+    "packages.sha256",
+    "preview.log",
+    "report.html",
+    "summary.json",
+    "vet.log"
+  ]
+}

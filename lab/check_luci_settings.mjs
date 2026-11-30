@@ -208,6 +208,23 @@ assert(find(view.panel, node => node.tag === "small" && node.children.includes("
 assert(!find(view.panel, node => node.tag === "button" && node.children.includes("归组")));
 console.log("LuCI labels historical domain candidates and GeoIP regions separately");
 
+const targetDetails = targetResponse;
+const groupCoverage = { matched: { upload: 0, download: 0 }, candidate: { upload: 0, download: 0 }, unknown: { upload: 10, download: 20 } };
+const targetGroup = { key: "ip:203.0.113.10", name: "203.0.113.10", address_count: 1, upload: 10, download: 20, coverage: groupCoverage };
+targetResponse = { ok: true, total: 1, page_size: 50, apps: [], rows: [], groups: [targetGroup], coverage: groupCoverage };
+await view.showDevice(online);
+assert.equal(calls.at(-1)[5], true);
+const openTarget = find(view.panel, node => node.tag === "button" && node.children.includes("203.0.113.10"));
+targetResponse = targetDetails;
+await openTarget.attrs.click();
+assert.deepEqual(calls.at(-1).slice(5), [false, targetGroup.key]);
+assert(find(view.panel, node => node.tag === "td" && node.children.includes("archived.example")));
+targetResponse = { ok: true, total: 1, page_size: 50, apps: [], rows: [], groups: [targetGroup], coverage: groupCoverage };
+await find(view.panel, node => node.tag === "button" && node.children.includes("返回汇总")).attrs.click();
+assert.equal(calls.at(-1)[5], true);
+assert(find(view.panel, node => node.tag === "button" && node.children.includes("203.0.113.10")));
+console.log("LuCI opens the paginated records from the target group and returns to the summary");
+
 mappingResponse = {
     ok: true, total: 1, page_size: 50,
     rows: [{ address: "198.51.100.80", domain: "archived.example", last_seen: "2026-10-01", sources: 3 }]
@@ -284,7 +301,9 @@ sourceResponse = {
         { name: "fqnovelvod.com", candidates: ["v13-reading-video.fqnovelvod.com"], connections: 1, download: 50, uncovered: 50, first: 1796020100, last: 1796020200 }],
     history_matches: [{ matched_domain: "v13-reading-video.fqnovelvod.com", evidence: "dns", address: "192.0.2.30", download: 50 }],
 };
-view.overview = { ...overview, categories: [{ id: "video", name: "视频" }], state: { ...overview.state, updated: "2026-11-30T18:30:00+08:00" } };
+view.overview = { ...overview, revision: "shared-fixture", shared_category_deny: ["video"],
+    categories: [{ id: "video", name: "视频" }, { id: "games", name: "游戏及平台" }],
+    state: { ...overview.state, updated: "2026-11-30T18:30:00+08:00" } };
 view.showDevice(online, "2026-11-30", "sources");
 await new Promise(resolve => setImmediate(resolve));
 assert(find(view.panel, node => node.tag === "a" && node.attrs["aria-current"] === "page" && node.children.includes("放行来源")));
@@ -293,7 +312,10 @@ const candidate = find(view.panel, node => node.tag === "details" && find(node, 
 assert(candidate && !find(candidate, node => node.tag === "button" && node.children.includes("加入分类")));
 assert(find(view.panel, node => node.tag === "li" && node.children.some(text => typeof text === "string" && text.includes("v13-reading-video.fqnovelvod.com · DNS 候选"))));
 find(media, node => node.tag === "button" && node.children.includes("加入分类")).attrs.click();
-find(modal, node => node.attrs["aria-label"] === "分类").value = "video";
+const sourceCategory = find(modal, node => node.attrs["aria-label"] === "分类");
+assert(find(sourceCategory, node => node.tag === "option" && node.children.includes("视频 · 共享黑名单")));
+sourceCategory.value = "video";
+assert(!find(modal, node => node.tag === "label" && node.children.includes("设备固定 IP ")));
 const scope = find(modal, node => node.attrs["aria-label"] === "域名范围");
 assert(find(scope, node => node.tag === "option" && node.children.includes("仅 4b19a02d-9.sjxydc.com")));
 assert(find(scope, node => node.tag === "option" && node.children.includes("sjxydc.com 及其子域名")));
@@ -306,6 +328,7 @@ await confirm.attrs.click({ currentTarget: confirm });
 assert.equal(calls.at(-1)[0], "category_edit");
 assert.equal(calls.at(-1).at(-1), "fixture-revision");
 assert.equal(calls.at(-1)[9], true);
+assert.deepEqual(calls.at(-1).slice(6,8), ["",""]);
 console.log("LuCI source tab groups by site, defaults to the site rule and preserves candidate evidence");
 
 
@@ -324,3 +347,15 @@ assert.equal(find(modal, node => node.attrs["aria-label"] === "域名").value, "
 await find(modal, node => node.tag === "button" && node.children.includes("预览影响")).attrs.click();
 assert.deepEqual(calls.at(-1).slice(10,14), [true,"video","media.example",false]);
 console.log("LuCI category domains tab supports manual add and editing the original domain and category");
+
+find(view.panel, node => node.tag === "button" && node.children.includes("设置共享黑名单")).attrs.click();
+const sharedVideo = find(find(modal, node => node.tag === "label" && node.children.includes("视频")), node => node.tag === "input");
+const sharedGames = find(find(modal, node => node.tag === "label" && node.children.includes("游戏及平台")), node => node.tag === "input");
+assert.equal(sharedVideo.checked, true);
+assert.equal(sharedGames.checked, false);
+sharedVideo.checked = false;
+sharedGames.checked = true;
+const saveShared = find(modal, node => node.tag === "button" && node.children.includes("保存共享黑名单"));
+await saveShared.attrs.click({ currentTarget: saveShared });
+assert.deepEqual(calls.at(-1), ["shared_category_deny_change", '["games"]', "shared-fixture"]);
+console.log("LuCI saves an explicit, revision-bound selection for the shared blacklist");

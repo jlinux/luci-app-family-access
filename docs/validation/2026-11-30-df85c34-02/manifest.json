@@ -1,0 +1,60 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 228,
+      "sha256": "748aa75d12ae9ef2790cb04102ceb1fda602f8c52f4568d052434c6b68818275"
+    },
+    {
+      "path": "browser.json",
+      "bytes": 177,
+      "sha256": "4e39625b9e3a532d56e6ff27da9be602849321f3a18c8315480c221a870e1b87"
+    },
+    {
+      "path": "checks-first.log",
+      "bytes": 339,
+      "sha256": "f43284ae4a905d1ddc3e66ca9353b3b36552661039bcfd05de03b1e5f50c6a8e"
+    },
+    {
+      "path": "install.log",
+      "bytes": 200,
+      "sha256": "1fe4465c23a4328db00521fd69c2976f3c5fb39aebb46584703d899f72e4ac63"
+    },
+    {
+      "path": "lan.log",
+      "bytes": 260,
+      "sha256": "c25c1a0a2ad8c0eb9082d22739be07433b00d78a069ff852c642dd374a257a43"
+    },
+    {
+      "path": "live.json",
+      "bytes": 862,
+      "sha256": "e3857a61aed0f203215e1fe6cda77ce123c17f9e4e63f6be7015fdec05811ae4"
+    },
+    {
+      "path": "packages.sha256",
+      "bytes": 209,
+      "sha256": "951d99ae1c03194a6a523a674c08ce53028450eabd52aea733603d68a347a0be"
+    },
+    {
+      "path": "preview.log",
+      "bytes": 200,
+      "sha256": "8f3784b2041c05cad9f9061ca7f0449e7bdc6768acf9a4134f1d90112ef53a3a"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2270,
+      "sha256": "4b162a4a9030a4866b96636a154de4a1ac0d131a7288c0c2b01c21cfccfa865b"
+    },
+    {
+      "path": "stage.log",
+      "bytes": 98,
+      "sha256": "b8e6eed04fcaa973f081c92d7cbd10183402105f93bb86d57a91aadac0c4d1db"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2934,
+      "sha256": "9bff341008acc951a556fcb44945336c45a540394fe21d77feec137453183277"
+    }
+  ]
+}

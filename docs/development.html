@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.19-r4 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.19-r7 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -82,6 +82,8 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <article class="box">
 <h2 id="scheduled-categories">分类规则与时段规则</h2>
 <p>「放行来源」按设备开启，复用连接采样，每日按站点域名汇总，同一站点的子域名和不同 IP 合并计数。只有 IP 或候选横跨多个站点时按 IP 汇总。连接数是采样观察值。域名归类预览列出引用该分类的设备。确认保存后，所选域名范围参与既有分类名单和时段规则，默认使用站点域名后缀，也支持精确域名。本地归类随设备设置备份，独立于订阅数据。「分类域名」标签页支持手动添加、编辑、改归其他分类和删除。放行来源搜索可同时查看访问目标中的历史域名和 DNS 候选。<a href="video-source-review.html">功能方案</a></p>
+<p>在「分类域名 → 设置共享黑名单」选择适用于所有按时段管理设备的分类。设备在允许上网时段内继承共享规则，共享黑名单优先于设备白名单。路由器使用已识别的设备 IP 生成 OpenClash 来源匹配。每台设备可在设备设置中管理自己的名单及固定 IP。</p>
+
 <p>「仅记录」保留分类名单和时段草稿。「按时段上网」至少需要一个允许时段。时段内先判断黑名单，再判断白名单。已配置白名单时，未匹配分类的流量由 OpenClash 拒绝。只有黑名单时，其他流量按原代理规则继续判断。时段外和暂停期间由 nftables 限制设备上网。</p>
 <p>在 OpenClash 的自定义覆写脚本中添加下面的命令并应用配置。命令会在生成的代理配置中注册家庭上网管理的文件规则集。首条规则将命中名单的连接交给 <code>REJECT</code>。插件按时段热更新该规则集，切换时段无须重启 OpenClash。曾手动导入设备分类规则的环境需要从 OpenClash 的自定义规则中移除那些旧条目。</p>
 <pre><code>[ ! -x /usr/libexec/family-access-openclash ] || /usr/libexec/family-access-openclash "$1"</code></pre>
@@ -100,21 +102,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.19-r4_x86_64.ipk' \
-    &lt; family-accessd_0.1.19-r4_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.19-r4_all.ipk' \
-    &lt; luci-app-family-access_0.1.19-r4_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.19-r7_x86_64.ipk' \
+    &lt; family-accessd_0.1.19-r7_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.19-r7_all.ipk' \
+    &lt; luci-app-family-access_0.1.19-r7_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.19-r4_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.19-r4_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.19-r4_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.19-r4_all.ipk
+sha256sum /tmp/family-accessd_0.1.19-r7_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.19-r7_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.19-r7_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.19-r7_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.19-r4_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.19-r4_all.ipk
+opkg install /tmp/family-accessd_0.1.19-r7_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.19-r7_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>

@@ -28,6 +28,32 @@ rules:
   - MATCH,DIRECT
 `
 
+func TestSharedCategoryDenyFollowsOwnedAddresses(t *testing.T) {
+	const category = "local-0000000000000001"
+	windows := []window{{Days: []int{1}, Start: "19:00", End: "21:00"}}
+	device := policy{ID: "02:00:00:00:00:15", Mode: "enforce", Windows: windows, Categories: &categoryPolicy{
+		Deny: []string{category}, Addresses: []string{"192.0.2.15"},
+	}}
+	added := policy{ID: "02:00:00:00:00:16", Mode: "enforce", Windows: windows}
+	record := policy{ID: "02:00:00:00:00:17", Mode: "record", Windows: windows}
+	cfg := config{Devices: []policy{device, added, record}, SharedCategoryDeny: []string{category}, LocalCategories: map[string]localCategory{
+		category: {Name: "Fixture", DomainSuffixes: []string{"media.example"}},
+	}}
+	owners := map[string]string{
+		"192.0.2.15": record.ID, "192.0.2.20": device.ID, "192.0.2.21": added.ID, "2001:db8::15": device.ID,
+	}
+	now := time.Date(2026, 11, 30, 20, 0, 0, 0, time.UTC)
+	scheduled := categorySchedule(cfg, owners, now, nil)
+	if len(scheduled.active) != 2 || len(scheduled.bySource) != 3 || len(scheduled.addressIssue) != 1 ||
+		scheduled.bySource["192.0.2.15"] != "" || scheduled.bySource["192.0.2.20"] == "" ||
+		scheduled.bySource["192.0.2.21"] == "" || scheduled.bySource["2001:db8::15"] == "" {
+		t.Fatalf("incorrect inherited sources: %+v", scheduled)
+	}
+	if scheduled := categorySchedule(cfg, owners, now.Add(time.Hour), nil); len(scheduled.rules) != 0 {
+		t.Fatalf("shared rules active outside the window: %+v", scheduled)
+	}
+}
+
 func TestCategoryMatchAndRender(t *testing.T) {
 	p := testPaths(t)
 	rule := policy{ID: "192.0.2.15", Name: "Fixture", Mode: "record", Categories: &categoryPolicy{
@@ -296,4 +322,26 @@ func TestMihomoCategoryRules(t *testing.T) {
 	})
 	t.Log("Exact and site suffix rules blocked one device and allowed another")
 	t.Log("Mihomo updated source-scoped rules at schedule boundaries, on pause and on returning to record mode")
+
+	// The first device inherits without a per-device list, while the second
+	// explicitly allows the same category. Shared denial must win for both.
+	withCustom.SharedCategoryDeny = []string{categoryID}
+	withCustom.Devices[0].Categories = nil
+	scheduled = categorySchedule(withCustom, owners, now, nil)
+	if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
+		t.Fatal(err)
+	}
+	checkProxy("shared blacklist", func(source, host string) bool {
+		matches := host == "other.example" || host == "sjxydc.com" || host == "changed.sjxydc.com"
+		return source == "127.0.0.2" && !matches
+	})
+	withCustom.Devices[1].Mode = "record"
+	scheduled = categorySchedule(withCustom, owners, now, nil)
+	if err := enforcer.reconcile(providerPaths, controller, categoryPayload(scheduled.rules), len(scheduled.rules)); err != nil {
+		t.Fatal(err)
+	}
+	checkProxy("shared blacklist in record mode", func(source, host string) bool {
+		return source == "127.0.0.3" || (host != "other.example" && host != "sjxydc.com" && host != "changed.sjxydc.com")
+	})
+	t.Log("Shared denial inherited automatically, took priority over a device whitelist, and left record mode unrestricted")
 }

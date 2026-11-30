@@ -9,7 +9,8 @@ const observeChange = rpc.declare({ object: 'family-access', method: 'observe_ch
 const categoryEditParams = ['device', 'day', 'category', 'name', 'domain', 'action', 'address', 'remove', 'suffix', 'manual', 'from_category', 'from_domain', 'from_suffix', 'revision'];
 const categoryPreview = rpc.declare({ object: 'family-access', method: 'category_preview', params: categoryEditParams });
 const categoryEdit = rpc.declare({ object: 'family-access', method: 'category_edit', params: categoryEditParams });
-const targets = rpc.declare({ object: 'family-access', method: 'targets', params: ['id', 'day', 'page', 'query'] });
+const sharedCategoryDenyChange = rpc.declare({ object: 'family-access', method: 'shared_category_deny_change', params: ['categories', 'revision'] });
+const targets = rpc.declare({ object: 'family-access', method: 'targets', params: ['id', 'day', 'page', 'query', 'grouped', 'target_group'] });
 const mappings = rpc.declare({ object: 'family-access', method: 'mappings', params: ['page', 'query'] });
 const exportMappings = rpc.declare({ object: 'family-access', method: 'mapping_export', params: ['after'] });
 const clearMappings = rpc.declare({ object: 'family-access', method: 'mapping_clear' });
@@ -84,7 +85,7 @@ function categoryStatus(policy, live) {
     if (active)
         return live.category_issue || (addressIssue ? '分类名单已对匹配的固定 IP 生效，请核对其余地址。' : '分类名单已生效。');
     if (addressIssue)
-        return '当前设备地址与名单中的固定 IP 不匹配。';
+        return '尚未确认分类名单适用的设备 IP。';
     return live.category_issue || '等待分类名单同步。';
 }
 
@@ -127,6 +128,13 @@ return view.extend({
         const id = route.get('device');
         if (this.overview.ok && route.get('view') === 'subscriptions')
             return this.showSubscriptions();
+        if (this.overview.ok && route.get('view') === 'category-domains')
+            return this.panel.replaceChildren(
+                E('nav', { class: 'fa-toolbar', 'aria-label': '分类域名页面' }, [
+                    E('a', { class: 'fa-back', href: '#' }, '← 设备列表')
+                ]),
+                this.categoryDomainPanel()
+            );
         if (this.overview.ok && (route.get('view') === 'mappings' || route.get('day') === 'mappings'))
             return this.showMappings(route.get('query') || '');
         if (id && this.overview.ok)
@@ -220,6 +228,8 @@ return view.extend({
                 E('a', { class: 'btn cbi-button', href: '#view=mappings' }, '历史域名映射'),
                 ' ',
                 E('a', { class: 'btn cbi-button', href: '#view=subscriptions' }, '应用规则订阅'),
+                ' ',
+                E('a', { class: 'btn cbi-button', href: '#view=category-domains' }, '分类域名'),
                 ' ',
                 E('button', {
                     type: 'button', class: 'btn cbi-button',
@@ -469,6 +479,8 @@ return view.extend({
         const date = dates.includes(requestedDay) ? requestedDay : dates[0];
         const device = (live.devices || []).find(item => item.id === id);
         const policy = (response.policies || []).find(item => item.id === id);
+        const sharedCategories = policy?.mode === 'enforce' && policy.windows?.length && response.shared_category_deny?.length;
+        const hasCategoryRules = Boolean(policy?.categories || sharedCategories);
         const name = policy?.name || device?.name || id;
         const showingSources = Boolean(policy && tab === 'sources');
         const showingCategories = Boolean(policy && tab === 'category-domains');
@@ -501,8 +513,8 @@ return view.extend({
                     policy.paused ? '暂停期间禁止通过路由器上网。' : '只在允许时段内通过路由器上网。'),
                 policy?.note ? E('p', { class: 'fa-device-note' }, policy.note) : '',
                 windows.length ? E('ul', { class: 'fa-windows' }, windows) : '',
-                policy?.categories ? E('p', { class: 'fa-muted' }, categoryStatus(policy, live)) : '',
-                policy?.categories ? E('button', {
+                hasCategoryRules ? E('p', { class: 'fa-muted' }, categoryStatus(policy, live)) : '',
+                hasCategoryRules ? E('button', {
                     type: 'button', class: 'btn cbi-button', click: () => this.showCategorySetup()
                 }, 'OpenClash 接入说明') : '',
                 E('button', {
@@ -528,22 +540,22 @@ return view.extend({
         const list = E('div', { 'aria-live': 'polite' }, E('p', '正在读取访问记录…'));
         let query = '';
         let request = 0;
-        const load = async (page = 0) => {
+        const load = async (page = 0, group = null, returnPage = 0) => {
             const number = ++request;
             try {
-                const result = await targets(id, date, page, query);
+                const result = await targets(id, date, page, group ? '' : query, !group, group?.key || '');
                 if (number !== request)
                     return;
                 if (!result.ok)
                     throw new Error(result.error || '访问记录读取失败');
                 const pageCount = Math.max(1, Math.ceil(result.total / result.page_size));
                 if (page >= pageCount) {
-                    await load(pageCount - 1);
+                    await load(pageCount - 1, group, returnPage);
                     return;
                 }
-                if (!query)
+                if (!group && !query)
                     targetCount.textContent = String(result.total);
-                if (result.coverage) {
+                if (!group && result.coverage) {
                     const { matched, candidate, unknown } = result.coverage;
                     const percent = (value, sum) => (100 * value / sum).toFixed(1) + '%';
                     const line = (direction, label) => {
@@ -556,7 +568,22 @@ return view.extend({
                         line('upload', '上行'), line('download', '下行')
                     ]));
                 }
-                const pagination = pageActions(page, pageCount, result.total, load);
+                const pagination = pageActions(page, pageCount, result.total, next => load(next, group, returnPage));
+                const groupRows = (result.groups || []).map(item => {
+                    const evidence = [['matched', '连接匹配'], ['candidate', '域名候选'], ['unknown', '未识别']]
+                        .filter(([key]) => item.coverage[key].upload || item.coverage[key].download)
+                        .map(([, label]) => label).join('、');
+                    return E('tr', { class: 'tr' }, [
+                        E('td', { class: 'td' }, [
+                            E('button', { type: 'button', class: 'btn', click: () => load(0, item, page) },
+                                item.name === 'other' ? '旧版合并记录' : item.name),
+                            evidence ? E('small', { class: 'fa-domain-source' }, evidence) : ''
+                        ]),
+                        td(item.name === 'other' ? '—' : item.address_count),
+                        td(item.last_access ? new Date(item.last_access * 1000).toLocaleString() : '—'),
+                        td(size(item.upload)), td(size(item.download))
+                    ]);
+                });
                 const rows = result.rows.map(row =>
                     E('tr', { class: 'tr' }, [
                         E('td', { class: 'td' }, row.dns?.length ? [
@@ -590,15 +617,21 @@ return view.extend({
                             type: 'button', class: 'btn cbi-button',
                             click: () => this.editDomainGroup(row, async () => {
                                 ui.hideModal();
-                                await load(page);
+                                await load(page, group, returnPage);
                             })
                         }, '归组') : '—')
                     ]));
                 const apps = result.apps.map(app => E('tr', { class: 'tr' },
                     [td(app.group), td(size(app.upload)), td(size(app.download))]));
                 list.replaceChildren(
-                    ...(apps.length ? [E('h4', '按应用汇总'), table(['应用分组', '上行', '下行'], apps)] : []),
-                    rows.length ? table(['域名', '目标 IP', '最后访问', '应用分组', '分类', '上行', '下行', '操作'], rows) : E('p', '没有匹配的访问记录。'),
+                    ...(group ? [E('div', { class: 'fa-toolbar' }, [
+                        E('button', { type: 'button', class: 'btn', click: () => load(returnPage) }, '返回汇总'),
+                        E('h4', group.name === 'other' ? '旧版合并记录' : group.name)
+                    ])] : []),
+                    ...(!group && apps.length ? [E('h4', '按应用汇总'), table(['应用分组', '上行', '下行'], apps)] : []),
+                    groupRows.length ? table(['站点或 IP', 'IP 数', '最后访问', '上行', '下行'], groupRows) :
+                        rows.length ? table(['域名', '目标 IP', '最后访问', '应用分组', '分类', '上行', '下行', '操作'], rows) :
+                            E('p', '没有匹配的访问记录。'),
                     pagination
                 );
             } catch (error) {
@@ -633,7 +666,7 @@ return view.extend({
                 this.deviceTab(id, date, 'category-domains', '分类域名', showingCategories)
             ]) : '',
             E('div', { class: 'fa-columns' }, [
-                showingCategories ? this.categoryDomainPanel() : showingSources ? this.sourcePanel(policy, device, date, datesInput) : section('访问目标', [
+                showingCategories ? this.categoryDomainPanel() : showingSources ? this.sourcePanel(policy, date, datesInput) : section('访问目标', [
                     E('form', { submit: search, class: 'fa-filters' }, [
                         E('label', ['查看 ', datesInput]),
                         E('label', ['搜索 ', filter]),
@@ -657,7 +690,7 @@ return view.extend({
         return E('a', { href: '#' + route, 'aria-current': selected ? 'page' : null }, label);
     },
 
-    sourcePanel(policy, device, date, datesInput) {
+    sourcePanel(policy, date, datesInput) {
         const list = E('div', { 'aria-live': 'polite' });
         const filter = E('select', { class: 'cbi-input-select', 'aria-label': '来源筛选' }, [
             E('option', { value: 'pending' }, '未覆盖与待确认'),
@@ -696,7 +729,7 @@ return view.extend({
                         row.current_categories?.length ? E('p', '本地归类 ' + row.current_categories.join('、')) : '', E('ul', [
                         ...(row.domains || []).map(domain => E('li', [domain, ' ',
                             E('button', { type: 'button', class: 'btn', click: () =>
-                                this.selectSourceCategory(policy, device, date, domain, row.site_domains?.[domain]) }, '加入分类')])),
+                                this.selectSourceCategory(policy, date, domain, row.site_domains?.[domain]) }, '加入分类')])),
                         ...(row.candidates || []).map(domain => E('li', domain + ' · 域名候选')),
                         ...(row.ips || []).map(ip => E('li', ip))
                     ]), E('small', '首次 ' + new Date(row.first * 1000).toLocaleTimeString() +
@@ -754,6 +787,8 @@ return view.extend({
     },
 
     categoryDomainPanel() {
+        const shared = this.overview.shared_category_deny || [];
+        const sharedNames = (this.overview.categories || []).filter(item => shared.includes(item.id)).map(item => item.name);
         const rows = [];
         for (const category of this.overview.categories || []) {
             const local = (this.overview.local_categories || {})[category.id];
@@ -774,8 +809,45 @@ return view.extend({
             }
         }
         return section('分类域名', [
+            E('div', { class: 'fa-toolbar' }, [
+                E('strong', '所有按时段管理的设备'),
+                E('span', sharedNames.length ? sharedNames.join('、') : '未启用共享黑名单'),
+                E('button', { type: 'button', class: 'btn cbi-button', click: () => this.editSharedCategoryDeny() }, '设置共享黑名单')
+            ]),
             E('button', { type: 'button', class: 'btn cbi-button cbi-button-action', click: () => this.editCategoryDomain() }, '添加域名'),
             rows.length ? table(['域名', '范围', '分类', '操作'], rows) : E('p', '暂无本地分类域名。')
+        ]);
+    },
+
+    editSharedCategoryDeny() {
+        const { categories, revision, shared_category_deny: shared } = this.overview;
+        const options = (categories || []).map(category => ({
+            id: category.id,
+            name: category.name,
+            field: E('input', { type: 'checkbox', checked: shared?.includes(category.id) ? '' : null })
+        }));
+        const save = async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                const ids = options.filter(option => option.field.checked).map(option => option.id);
+                const result = await sharedCategoryDenyChange(JSON.stringify(ids), revision);
+                if (!result.ok)
+                    throw new Error(result.error);
+                ui.hideModal();
+                await this.refresh();
+            } catch (error) {
+                ui.addNotification(null, E('p', error.message), 'error');
+                button.disabled = false;
+            }
+        };
+        ui.showModal('共享黑名单', [
+            E('p', '所选分类适用于现有和以后纳管的时段设备，在各自的允许上网时段内执行。共享黑名单优先于设备白名单。'),
+            E('ul', options.map(({ name, field }) => E('li', [E('label', [field, ' ', name])]))),
+            E('div', { class: 'right cbi-page-actions' }, [
+                E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '取消'),
+                E('button', { type: 'button', class: 'btn cbi-button-positive', click: save }, '保存共享黑名单')
+            ])
         ]);
     },
 
@@ -806,10 +878,12 @@ return view.extend({
         ]);
     },
 
-    selectSourceCategory(policy, device, date, domain, site) {
+    selectSourceCategory(policy, date, domain, site) {
+        const shared = this.overview.shared_category_deny || [];
         const category = E('select', { class: 'cbi-input-select', 'aria-label': '分类' }, [
             E('option', { value: '' }, '新建分类'),
-            ...(this.overview.categories || []).map(item => E('option', { value: item.id }, item.name))
+            ...(this.overview.categories || []).map(item => E('option', { value: item.id },
+                item.name + (shared.includes(item.id) ? ' · 共享黑名单' : '')))
         ]);
         const scope = E('select', { class: 'cbi-input-select', 'aria-label': '域名范围' }, [
             site ? E('option', { value: 'suffix' }, site + ' 及其子域名') : '',
@@ -819,20 +893,12 @@ return view.extend({
         const name = E('input', { class: 'cbi-input-text', maxlength: 60 });
         const nameField = E('label', ['新分类名称 ', name]);
         category.addEventListener('change', () => { nameField.hidden = Boolean(category.value); });
-        const action = E('select', { class: 'cbi-input-select' }, [
-            E('option', { value: '' }, '沿用已设置的名单'),
-            E('option', { value: 'allow' }, '本设备加入白名单'),
-            E('option', { value: 'deny' }, '本设备加入黑名单')
-        ]);
-        const address = E('input', { class: 'cbi-input-text', value: (policy.categories?.addresses || device?.ips || []).join(', ') });
-        const addressField = E('label', { hidden: '' }, ['设备固定 IP ', address]);
-        action.addEventListener('change', () => { addressField.hidden = !action.value || !/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(policy.id); });
         ui.showModal('域名加入分类', [
-            E('label', ['域名范围 ', scope]), E('label', ['分类 ', category]), nameField, E('label', ['名单 ', action]), addressField,
+            E('label', ['域名范围 ', scope]), E('label', ['分类 ', category]), nameField,
             E('div', { class: 'right cbi-page-actions' }, [
                 E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '取消'),
                 E('button', { type: 'button', class: 'btn cbi-button-positive', click: () =>
-                    this.previewSourceCategory([policy.id, date, category.value, name.value, domain, action.value, address.value, false, scope.value === 'suffix', false, '', '', false, '']) }, '预览影响')
+                    this.previewSourceCategory([policy.id, date, category.value, name.value, domain, '', '', false, scope.value === 'suffix', false, '', '', false, '']) }, '预览影响')
             ])
         ]);
     },
@@ -858,12 +924,15 @@ return view.extend({
             };
             ui.showModal(args[7] ? '确认撤回归类' : '确认域名归类', [
                 E('p', (result.domain || args[4]) + (args[8] ? ' 及其子域名' : ' · 精确匹配') + ' · ' + result.name),
+                result.shared_blacklist ? E('p', args[7] ? '将从所有按时段管理设备使用的共享黑名单中移除该域名。' :
+                    '共享黑名单适用于所有按时段管理的设备。') : '',
+                result.from_shared_blacklist ? E('p', '将从原来的共享黑名单分类移除该域名。') : '',
                 result.affected?.length ? E('ul', result.affected.map(item => E('li',
                     item.name + ' · ' + (item.list === 'deny' ? '黑名单' : '白名单') +
                     (item.change === 'remove' ? ' · 移除域名' : item.change === 'replace' ? ' · 更新域名或范围' : '') +
                     (item.mode === 'enforce' ? ' · 允许时段内执行' : ' · 保留设置') +
                     (item.first_allowed ? ' · 首个白名单项目，其他未获允许的来源将被拒绝' : '') +
-                    (item.empty_whitelist ? ' · 白名单将没有可放行的域名' : '')))) : E('p', '当前没有设备的名单引用该分类。'),
+                    (item.empty_whitelist ? ' · 白名单将没有可放行的域名' : '')))) : E('p', '当前没有受影响的设备。'),
                 E('div', { class: 'right cbi-page-actions' }, [
                     E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '取消'),
                     E('button', { type: 'button', class: 'btn cbi-button-positive', click: save }, '确认保存')

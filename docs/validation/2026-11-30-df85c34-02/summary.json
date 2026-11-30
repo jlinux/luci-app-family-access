@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r4",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "df85c34c4bc6de3eaed66809ffcfb5fde23fe820",
+      "scope": "实机部署，测试包沿用上轮构建",
+      "source": "../2026-11-30-df85c34/summary.json"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c0b2cb6c55755d43b510fda198d722f9f9f73695",
+      "scope": "升级前在用版本与回退包",
+      "source": "../2026-11-30-c0b2cb6/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "client": "家庭局域网"
+  },
+  "commands": [
+    {
+      "command": "tar -czf - <家庭上网管理配置、历史和 OpenClash 配置>",
+      "evidence": "backup.json"
+    },
+    {
+      "command": "在本机及路由器对照 SHA-256",
+      "evidence": "stage.log"
+    },
+    {
+      "command": "opkg --noaction install <两个新版 IPK>",
+      "evidence": "preview.log"
+    },
+    {
+      "command": "opkg install <两个新版 IPK>",
+      "evidence": "install.log"
+    },
+    {
+      "command": "ubus call family-access status，ubus call service list，读取 Mihomo 规则提供者的运行计数及对比规则文件",
+      "evidence": "live.json"
+    },
+    {
+      "command": "从局域网使用 dig 检查路由器 UDP/TCP DNS，使用 curl 验证三个 HTTPS 目标",
+      "evidence": "lan.log"
+    },
+    {
+      "command": "Playwright 登录实际 LuCI，复核放行来源搜索和分类域名标签页",
+      "evidence": "browser.json"
+    }
+  ],
+  "passed": [
+    "回退包与配置备份",
+    "两份 r4 软件包更新，后端运行",
+    "配置、设备时段与名单、OpenClash 进程和规则逐项对照",
+    "vivo 分类规则生效状态和 OpenClash 已加载一条规则",
+    "LuCI 按 fqnovelvod.com 展示放行来源站点，分类域名标签页可加载",
+    "局域网 DNS 与 HTTPS"
+  ],
+  "failed": [
+    "首次基线断言要求 fqnovelvod.com 已在名单，初始检查撤去该假设后通过",
+    "首次脚本的规则文本对比待测值缺少尾部换行，改用原始字节组复核后通过"
+  ],
+  "not_run": [
+    "改动现网分类和设备名单",
+    "手机端播放或阻断测试",
+    "在第二台受管设备页面回查分类域名"
+  ],
+  "configuration_overrides": [],
+  "redaction": {
+    "method": "仅发布安装日志、域名查询计数、规则计数和对比结果。实际局域地址、设备标识、进程号、控制接口授权与配置及原始备份保留在本机私有目录。",
+    "excluded_classes": 6
+  },
+  "evidence": [
+    "backup.json",
+    "preview.log",
+    "install.log",
+    "live.json",
+    "lan.log",
+    "browser.json",
+    "packages.sha256",
+    "stage.log",
+    "checks-first.log",
+    "report.html",
+    "summary.json",
+    "manifest.json"
+  ]
+}

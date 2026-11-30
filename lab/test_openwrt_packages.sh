@@ -63,6 +63,13 @@ test -s /etc/family-access/settings.json
 category_rule="{\"rule\":\"{\\\"id\\\":\\\"192.0.2.15\\\",\\\"name\\\":\\\"category-fixture\\\",\\\"mode\\\":\\\"record\\\",\\\"categories\\\":{\\\"allow\\\":[\\\"education\\\"],\\\"deny\\\":[\\\"games\\\"]}}\"}"
 ubus call family-access change "$category_rule" | jsonfilter -e "@.ok" | grep -x true
 ubus call family-access status | jsonfilter -e "@.policies[1].categories.deny[0]" | grep -x games
+revision=$(ubus call family-access status | jsonfilter -e "@.revision")
+shared="{\"categories\":\"[\\\"video\\\"]\",\"revision\":\"$revision\"}"
+ubus call family-access shared_category_deny_change "$shared" | jsonfilter -e "@.ok" | grep -x true
+ubus call family-access status | jsonfilter -e "@.shared_category_deny[0]" | grep -x video
+ubus call family-access shared_category_deny_change "$shared" | jsonfilter -e "@.ok" | grep -x false
+revision=$(ubus call family-access status | jsonfilter -e "@.revision")
+ubus call family-access shared_category_deny_change "{\"categories\":\"[]\",\"revision\":\"$revision\"}" | jsonfilter -e "@.ok" | grep -x true
 test -x /usr/libexec/family-access-openclash
 if nft list table inet family_access >/dev/null 2>&1; then
     exit 1
@@ -84,6 +91,8 @@ test "$(printf "%s\n" "$merged" | jsonfilter -e "@.total")" = 1
 test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].sources")" = 3
 test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].last_seen")" = 2026-10-03
 ubus call family-access targets "{\"id\":\"02:00:00:00:00:99\",\"day\":\"2026-10-01\"}" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
+ubus call family-access targets "{\"id\":\"02:00:00:00:00:99\",\"day\":\"2026-10-01\",\"grouped\":true}" | jsonfilter -e "@.groups[0].key" | grep -Fx site:historical.example
+ubus call family-access targets "{\"id\":\"02:00:00:00:00:99\",\"day\":\"2026-10-01\",\"target_group\":\"site:historical.example\"}" | jsonfilter -e "@.rows[0].address" | grep -Fx 198.51.100.80
 ubus call family-access mapping_export "{\"after\":\"\"}" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
 sysupgrade -l | grep -Fx /etc/family-access/domain-map.db
 sysupgrade -l | grep -Fx /etc/family-access/usage-summary.json

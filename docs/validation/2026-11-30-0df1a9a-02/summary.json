@@ -1,0 +1,91 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r5",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b",
+      "scope": "本轮安装和验证"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "df85c34c4bc6de3eaed66809ffcfb5fde23fe820",
+      "scope": "升级前对照和回退版本",
+      "source": "../2026-11-30-df85c34-02/summary.json"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "0df1a9a31d8654c33b2a0ccb163d1de6f49ad55b",
+      "scope": "本轮使用的隔离构建来源",
+      "source": "../2026-11-30-0df1a9a/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "isolated_fixture": "OpenWrt 24.10.5 x86/64"
+  },
+  "commands": [
+    {
+      "command": "备份路由器设置及历史、检查两个新版和两个回退包的 SHA-256",
+      "evidence": [
+        "backup.json",
+        "packages.sha256"
+      ],
+      "exit_code": 0
+    },
+    {
+      "command": "opkg --noaction install <两个 IPK>",
+      "evidence": "preview.log",
+      "exit_code": 0
+    },
+    {
+      "command": "opkg install <两个 IPK>",
+      "evidence": "install.log",
+      "exit_code": 0
+    },
+    {
+      "command": "ubus status、规则提供者计数、比较运行规则与配置以及实机前端文件 SHA-256",
+      "evidence": "live.json",
+      "exit_code": 0
+    },
+    {
+      "command": "dig 与 curl 检查局域网 DNS 和 HTTPS",
+      "evidence": "lan.log",
+      "exit_code": 0
+    },
+    {
+      "command": "Playwright 实机 LuCI 打开共享黑名单",
+      "evidence": "browser-first.log",
+      "exit_code": 1
+    }
+  ],
+  "passed": [
+    "两个包安装、实机后端和 UBUS、vivo 原有分类名单、OpenClash 运行状态及局域网 DNS 与 HTTPS"
+  ],
+  "failed": [
+    "实机弹窗缺少分类复选框"
+  ],
+  "not_run": [
+    "现网设置共享分类的保存与拦截",
+    "手机端播放验证"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "仅归档包版本、计数、对照标志与脱敏日志。原始配置、路由地址、设备标识、实际进程号及认证留在私有目录。",
+    "excluded_classes": 6
+  },
+  "evidence": [
+    "backup.json",
+    "browser-first.log",
+    "install.log",
+    "lan.log",
+    "live.json",
+    "manifest.json",
+    "packages.sha256",
+    "preview.log",
+    "report.html",
+    "summary.json"
+  ]
+}

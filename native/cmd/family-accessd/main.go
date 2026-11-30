@@ -206,6 +206,7 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	}
 	status.CategoryAddress = scheduled.addressIssue
 	status.CategoryActive, err = s.categories.sync(p, scheduled, now)
+	status.sharedCategoryDeny = scheduled.sharedActive
 	if err != nil {
 		status.CategoryIssue = err.Error()
 	}
@@ -358,6 +359,7 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 			"ok": true, "state": status, "policies": cfg.Devices, "usage": days,
 			"config_issue": configIssue, "invalid": cfg.Invalid, "revision": cfg.Revision,
 			"categories": categoryDefinitions(cfg.LocalCategories), "local_categories": cfg.LocalCategories,
+			"shared_category_deny": cfg.SharedCategoryDeny,
 		}, nil
 	case "targets":
 		return p.targetDetails(input)
@@ -367,6 +369,8 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		return p.observedSources(input)
 	case "category_preview", "category_edit":
 		return p.editLocalCategory(input, method == "category_edit")
+	case "shared_category_deny_change":
+		return p.setSharedCategoryDeny(input)
 	case "mappings":
 		return p.mappingDetails(input)
 	case "mapping_export":
@@ -486,7 +490,7 @@ func main() {
 	case len(os.Args) == 2 && os.Args[1] == "clear":
 		err = p.clear()
 	case len(os.Args) == 2 && os.Args[1] == "list":
-		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String"},"observe_change":{"id":"String","enabled":true},"observed_sources":{"id":"String","day":"String","filter":"String","page":32,"query":"String"},"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
+		fmt.Println(`{"status":{},"targets":{"id":"String","day":"String","page":32,"query":"String","grouped":true,"target_group":"String"},"observe_change":{"id":"String","enabled":true},"observed_sources":{"id":"String","day":"String","filter":"String","page":32,"query":"String"},"category_preview":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"category_edit":{"device":"String","day":"String","category":"String","name":"String","domain":"String","action":"String","address":"String","remove":true,"suffix":true,"manual":true,"from_category":"String","from_domain":"String","from_suffix":true,"revision":"String"},"shared_category_deny_change":{"categories":"String","revision":"String"},"mappings":{"page":32,"query":"String"},"mapping_export":{"after":"String"},"mapping_clear":{},"subscriptions":{"page":32,"query":"String"},"subscription_change":{"id":"String","action":"String"},"group":{"domain":"String","group":"String"},"change":{"rule":"String","remove":true},"repair":{"revision":"String","index":32}}`)
 	case len(os.Args) == 3 && os.Args[1] == "call":
 		result, rpcErr := p.applyCall(os.Args[2], os.Stdin)
 		if rpcErr != nil {

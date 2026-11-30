@@ -2,7 +2,7 @@
 
 OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上网管理** 进入，沿用现有 LuCI 登录。
 
-## 0.1.19-r4 功能
+## 0.1.19-r7 功能
 
 - 结合 LAN 邻居表和 DHCP 租约发现设备。通过 MAC 或固定 IP 纳管。
 - 默认仅记录。按设备、日期浏览最近 7 天的目标 IP、可识别域名与上下行流量，每页 50 条，可搜索及归入应用分组。
@@ -31,7 +31,11 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 
 首次使用名单时，从设备详情打开「OpenClash 接入说明」，把命令加入 OpenClash 的自定义覆写脚本并应用配置。移除以前手动导入的该设备分类规则。接入后插件自动更新和撤回名单。MAC 纳管设备应保留专属 DHCP 静态租约，并将对应 IP 填入分类设置。分类名单覆盖 OpenClash 规则模式接管的连接。在受支持的 OpenClash TUN 配置中，插件让使用名单的受管设备在允许时段内将原本直连的大陆 IPv4 流量交给 OpenClash。其他直连例外及未接管的 IPv6 仍会绕开过滤。更多接入细节见[开发与部署](docs/development.html#scheduled-categories)。
 
+「访问目标」按站点域名或 IP 汇总，可点开查看子域名、IP、证据类型及原始流量。
+
 在受管设备详情的「放行来源」开启观察。按日期以站点域名汇总子域名和 IP，查看连接数、下载量及采样时的名单状态。确认来源默认以站点域名及其子域名加入现有或自定义分类，设备可分别配置白名单和黑名单。 [放行来源方案](docs/video-source-review.html)
+
+在「分类域名」中设置共享黑名单。选中的分类会在各自的允许上网时段内限制现有和以后纳管的时段设备，优先于设备白名单。共享规则使用路由器已识别的设备地址。
 
 ## 构建与安装
 
@@ -49,10 +53,10 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 在路由器执行以下命令。
 
 ```sh
-opkg --noaction install /tmp/family-accessd_0.1.19-r4_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.19-r4_all.ipk
-opkg install /tmp/family-accessd_0.1.19-r4_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.19-r4_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.19-r7_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.19-r7_all.ipk
+opkg install /tmp/family-accessd_0.1.19-r7_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.19-r7_all.ipk
 ```
 
 ## 使用与撤回

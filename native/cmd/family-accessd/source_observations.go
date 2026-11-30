@@ -58,6 +58,21 @@ func commonSourceSite(hosts []string) string {
 	return site
 }
 
+func sourceKey(host string, candidates []string, address string) (key, name string) {
+	site := siteDomain(host)
+	if host == "" {
+		site = commonSourceSite(candidates)
+	}
+	switch {
+	case site != "":
+		return "site:" + site, site
+	case host != "":
+		return "domain:" + host, host
+	default:
+		return "ip:" + address, address
+	}
+}
+
 type sourceClassifier struct {
 	local   map[string]localCategory
 	domains map[string][]categoryDomain
@@ -115,6 +130,14 @@ func (s *sampler) observeDownloads(p paths, entry *day, cfg config, status healt
 	policies := map[string]policy{}
 	for _, rule := range cfg.Devices {
 		if rule.ObserveSources && !rule.denied(now) {
+			if shared := status.sharedCategoryDeny[rule.ID]; len(shared) > 0 {
+				var effective categoryPolicy
+				if rule.Categories != nil {
+					effective = *rule.Categories
+				}
+				effective.Deny = append(slices.Clone(shared), effective.Deny...)
+				rule.Categories = &effective
+			}
 			policies[rule.ID] = rule
 		}
 	}
@@ -156,16 +179,7 @@ func (s *sampler) addSourceDownload(entry *day, rule policy, status health, clas
 		host = ""
 	}
 	classified := classifier.classify(host)
-	key, label := "ip:"+sample.address, sample.address
-	site := siteDomain(host)
-	if host == "" {
-		site = commonSourceSite(candidates)
-	}
-	if site != "" {
-		key, label = "site:"+site, site
-	} else if host != "" {
-		key, label = "domain:"+host, host
-	}
+	key, label := sourceKey(host, candidates, sample.address)
 
 	if entry.Sources == nil {
 		entry.Sources = map[string]map[string]*sourceObservation{}

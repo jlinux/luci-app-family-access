@@ -24,49 +24,88 @@ var errCategoryProviderMissing = errors.New("OpenClash 尚未加载家庭上网�
 type scheduledCategories struct {
 	rules        []string
 	active       []string
+	sharedActive map[string][]string
 	addressIssue []string
 	bySource     map[string]string
 	missing      []string
 }
 
 func categorySchedule(cfg config, owners map[string]string, now time.Time, resolve func() map[string][]string) scheduledCategories {
-	scheduled := scheduledCategories{bySource: map[string]string{}}
+	scheduled := scheduledCategories{bySource: map[string]string{}, sharedActive: map[string][]string{}}
+	owned := map[string][]string{}
+	if len(cfg.SharedCategoryDeny) > 0 {
+		for address, id := range owners {
+			owned[id] = append(owned[id], address)
+		}
+	}
 	var available map[string][]string
+	var sharedDeny []string
+	var sharedIDs []string
+	resolved := false
 	for _, rule := range cfg.Devices {
-		if rule.Mode != "enforce" || rule.Paused || len(rule.Windows) == 0 || rule.denied(now) || rule.Categories == nil {
+		if rule.Mode != "enforce" || rule.denied(now) || (rule.Categories == nil && len(cfg.SharedCategoryDeny) == 0) {
 			continue
 		}
-		settings := *rule.Categories
-		settings.Addresses = nil
-		for _, address := range rule.Categories.Addresses {
-			if owners[address] == rule.ID {
-				settings.Addresses = append(settings.Addresses, address)
+		if !resolved {
+			resolved = true
+			if resolve != nil {
+				available = resolve()
+			}
+			for _, id := range cfg.SharedCategoryDeny {
+				deny, missing := categoryGeoRules([]string{id}, available, cfg.LocalCategories)
+				scheduled.missing = append(scheduled.missing, missing...)
+				if len(missing) == 0 && len(deny) > 0 {
+					sharedDeny = append(sharedDeny, deny...)
+					sharedIDs = append(sharedIDs, id)
+				}
 			}
 		}
-		if len(settings.Addresses) != len(rule.Categories.Addresses) {
+		start := len(scheduled.rules)
+		addressIssue := len(sharedDeny) > 0 && len(owned[rule.ID]) == 0
+		if addresses := owned[rule.ID]; len(sharedDeny) > 0 && len(addresses) > 0 {
+			slices.Sort(addresses)
+			sharedRule := logicalRule("AND", []string{categorySourceMatch(addresses), anyRule(sharedDeny)})
+			scheduled.addRules([]string{sharedRule}, addresses)
+			scheduled.sharedActive[rule.ID] = sharedIDs
+		}
+		if rule.Categories != nil {
+			settings := *rule.Categories
+			settings.Addresses = nil
+			for _, address := range rule.Categories.Addresses {
+				if owners[address] == rule.ID {
+					settings.Addresses = append(settings.Addresses, address)
+				}
+			}
+			addressIssue = addressIssue || len(settings.Addresses) != len(rule.Categories.Addresses)
+			if len(settings.Addresses) > 0 {
+				rules, missing := renderCategoryRules(settings, available, cfg.LocalCategories)
+				scheduled.missing = append(scheduled.missing, missing...)
+				scheduled.addRules(rules, settings.Addresses)
+			}
+		}
+		if addressIssue {
 			scheduled.addressIssue = append(scheduled.addressIssue, rule.ID)
 		}
-		if len(settings.Addresses) == 0 {
-			continue
-		}
-		if available == nil && resolve != nil {
-			available = resolve()
-		}
-		rules, missing := renderCategoryRules(settings, available, cfg.LocalCategories)
-		if len(missing) > 0 {
-			scheduled.missing = append(scheduled.missing, missing...)
-			continue
-		}
-		if len(rules) == 0 {
-			continue
-		}
-		scheduled.rules = append(scheduled.rules, rules...)
-		scheduled.active = append(scheduled.active, rule.ID)
-		for _, address := range settings.Addresses {
-			scheduled.bySource[address] = strings.Join(rules, "\n")
+		if len(scheduled.rules) != start {
+			scheduled.active = append(scheduled.active, rule.ID)
 		}
 	}
 	return scheduled
+}
+
+func (s *scheduledCategories) addRules(rules []string, addresses []string) {
+	if len(rules) == 0 {
+		return
+	}
+	s.rules = append(s.rules, rules...)
+	text := strings.Join(rules, "\n")
+	for _, address := range addresses {
+		if previous := s.bySource[address]; previous != "" {
+			s.bySource[address] = previous + "\n" + text
+		} else {
+			s.bySource[address] = text
+		}
+	}
 }
 
 type categoryEnforcer struct {

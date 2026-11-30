@@ -120,18 +120,22 @@ func anyRule(rules []string) string {
 	return logicalRule("OR", rules)
 }
 
+func categorySourceMatch(addresses []string) string {
+	sources := make([]string, 0, len(addresses))
+	for _, value := range addresses {
+		addr := netip.MustParseAddr(value)
+		sources = append(sources, "SRC-IP-CIDR,"+netip.PrefixFrom(addr, addr.BitLen()).String())
+	}
+	return anyRule(sources)
+}
+
 func renderCategoryRules(settings categoryPolicy, available map[string][]string, local ...map[string]localCategory) ([]string, []string) {
 	deny, missingDeny := categoryGeoRules(settings.Deny, available, local...)
 	allow, missingAllow := categoryGeoRules(settings.Allow, available, local...)
 	if missing := append(missingDeny, missingAllow...); len(missing) != 0 {
 		return nil, missing
 	}
-	sources := make([]string, 0, len(settings.Addresses))
-	for _, value := range settings.Addresses {
-		addr := netip.MustParseAddr(value)
-		sources = append(sources, "SRC-IP-CIDR,"+netip.PrefixFrom(addr, addr.BitLen()).String())
-	}
-	matchSource := anyRule(sources)
+	matchSource := categorySourceMatch(settings.Addresses)
 	var rules []string
 	if len(deny) > 0 {
 		rules = append(rules, logicalRule("AND", []string{matchSource, anyRule(deny)}))
