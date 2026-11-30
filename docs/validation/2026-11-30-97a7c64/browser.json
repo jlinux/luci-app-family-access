@@ -1,0 +1,9 @@
+{
+  "login_ok": true,
+  "grouped_target_view": true,
+  "site_search": true,
+  "target_detail": true,
+  "detail_pagination": true,
+  "returned_to_summary": true,
+  "ip_search": true
+}

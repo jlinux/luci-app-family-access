@@ -1,0 +1,127 @@
+{
+  "date": "2026-11-30",
+  "release": "0.1.19-r7",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "97a7c64679d63bc71cbfd40342e7f56bd850b455",
+      "scope": "隔离测试、构建、实机安装与部署后验收"
+    },
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "5de1deb239943a5c45f772491f8eb8f8afb4e549",
+      "scope": "升级前对照与回退用包",
+      "source": "../2026-11-30-5de1deb/summary.json"
+    }
+  ],
+  "environment": {
+    "router": "OpenWrt 25.12-SNAPSHOT x86/64",
+    "openclash": "0.47.156",
+    "browser": "Playwright Chromium",
+    "fixture": "OpenWrt 24.10.5 x86/64，无外部网络",
+    "go": "1.26.8",
+    "node": "24.21.0",
+    "mihomo": "alpha-ge183c58"
+  },
+  "commands": [
+    {
+      "command": "git archive 97a7c64679d63bc71cbfd40342e7f56bd850b455",
+      "exit_code": 0
+    },
+    {
+      "command": "go -C native test -race -count=1 -v ./...，使用现有 Mihomo 和 GeoSite 夹具",
+      "exit_code": 0,
+      "evidence": "go.log"
+    },
+    {
+      "command": "go -C native vet ./...",
+      "exit_code": 0,
+      "evidence": "vet.log"
+    },
+    {
+      "command": "node --check <LuCI overview.js> && node lab/check_luci_settings.mjs",
+      "exit_code": 0,
+      "evidence": "luci.log"
+    },
+    {
+      "command": "./native/build.sh <输出目录>",
+      "exit_code": 0,
+      "evidence": "build.log"
+    },
+    {
+      "command": "sha256sum -c SHA256SUMS",
+      "exit_code": 0,
+      "evidence": "checksums.log"
+    },
+    {
+      "command": "./lab/test_openwrt_packages.sh <OpenWrt 24.10.5 夹具> <输出目录>",
+      "exit_code": 0,
+      "evidence": "packages.log"
+    },
+    {
+      "command": "备份路由器配置与历史，校验新版及回退包",
+      "exit_code": 0,
+      "evidence": "backup.json"
+    },
+    {
+      "command": "opkg --noaction install <新版 IPK>",
+      "exit_code": 0,
+      "evidence": "preview.log"
+    },
+    {
+      "command": "opkg install <新版 IPK>",
+      "exit_code": 0,
+      "evidence": "install.log"
+    },
+    {
+      "command": "通过 UBUS 对照实机站点汇总与全部分页明细并检查 OpenClash",
+      "exit_code": 0,
+      "evidence": "live.json"
+    },
+    {
+      "command": "Playwright 实机 LuCI 验证按站点及 IP 搜索、打开和分页查看明细、返回汇总",
+      "exit_code": 0,
+      "evidence": "browser.json"
+    },
+    {
+      "command": "dig 和 curl 验证局域网 DNS 与 HTTPS",
+      "exit_code": 0,
+      "evidence": "lan.log"
+    }
+  ],
+  "passed": [
+    "同站点子域名及多个 IP 聚合，候选横跨站点与纯 IP 记录保留在 IP 汇总",
+    "汇总计算及原始证据类别保留，完整域名、站点后缀和 IP 搜索，独立公共后缀租户保留",
+    "汇总、明细及原有 UBUS 调用，Go 竞态测试、LuCI 回归、隔离安装与卸载",
+    "局域网路由器升级与配置对照，OpenClash 原有进程和 vivo 分类规则运行",
+    "实机 fqnovelvod.com 汇总与 105 条明细、75 个不同 IP 双向计数一致，浏览器搜索、分页和返回"
+  ],
+  "failed": [],
+  "not_run": [
+    "手机端视频播放",
+    "依赖网桥的 DNS 采集和访问上游规则源的可选测试"
+  ],
+  "overrides": [],
+  "redaction": {
+    "method": "仅公开用户给出的站点、计数、包摘要及对照结果。真实地址、设备标识、认证、运行配置与备份留在私有目录。",
+    "excluded_classes": 5
+  },
+  "evidence": [
+    "backup.json",
+    "browser.json",
+    "build.log",
+    "checksums.log",
+    "go.log",
+    "install.log",
+    "lan.log",
+    "live.json",
+    "luci.log",
+    "manifest.json",
+    "packages.log",
+    "packages.sha256",
+    "preview.log",
+    "report.html",
+    "summary.json",
+    "vet.log"
+  ]
+}

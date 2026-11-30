@@ -1,0 +1,7 @@
+www.bilibili.com udp NOERROR answer=true
+www.bilibili.com tcp NOERROR answer=true
+www.gstatic.com udp NOERROR answer=true
+www.gstatic.com tcp NOERROR answer=true
+200 https://www.baidu.com/
+204 https://www.gstatic.com/generate_204
+200 https://www.bilibili.com/

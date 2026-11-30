@@ -1,0 +1,26 @@
+{
+  "versions": [
+    "family-accessd - 0.1.19-r7",
+    "luci-app-family-access - 0.1.19-r7",
+    "luci-app-openclash - 0.47.156"
+  ],
+  "verified_comparisons": {
+    "openclash_pid": true,
+    "config_sha256": true,
+    "overwrite_sha256": true,
+    "settings_sha256": true
+  },
+  "policies_preserved": true,
+  "local_and_shared_categories_preserved": true,
+  "service_running": true,
+  "vivo_category_active": true,
+  "category_issue_present": false,
+  "payload_equals_pre_upgrade": true,
+  "provider_rule_count": 1,
+  "target_group_record_count": 105,
+  "target_group_ip_count": 75,
+  "target_group_totals_match": true,
+  "site_and_ip_search": true,
+  "frontend_sha256_matches": true,
+  "tested_public_site": "fqnovelvod.com"
+}

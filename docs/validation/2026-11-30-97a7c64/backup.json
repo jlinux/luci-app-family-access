@@ -1,0 +1,8 @@
+{
+  "archive": "pre-upgrade.tar.gz",
+  "bytes": 8323875,
+  "sha256": "0388e69b9f8c0703816dcccd4060e2aa10edfed05f92550b53b2c3a4aaebe9b1",
+  "verified": true,
+  "storage": "本机私有目录",
+  "rollback_version": "0.1.19-r6"
+}

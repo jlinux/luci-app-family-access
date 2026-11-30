@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.19-r7 访问目标聚合及部署验收</title>
+<style>body{max-width:52rem;margin:35px auto;padding:0 18px;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.19-r7 访问目标聚合及部署验收</h1>
+<p>2026-11-30 从 <code>97a7c64679d63bc71cbfd40342e7f56bd850b455</code> 导出源码构建并验证，在 OpenWrt 25.12-SNAPSHOT 安装两个 r7 软件包。实机升级前已备份原有配置和历史，上传时校验升级包和 r6 回退包，opkg 预演通过。<a href="backup.json">备份</a> · <a href="packages.sha256">包摘要</a> · <a href="preview.log">预演</a> · <a href="install.log">安装</a></p>
+<p>「访问目标」使用与「放行来源」相同的站点域名范围。站点汇总累加上传和下载流量，记录最近访问时间与不同 IP 数量。只有 IP 或候选跨站点的记录按 IP 汇总。点击汇总可逐页查看原始域名、IP、证据、应用及分类。<a href="go.log">Go 测试</a> · <a href="luci.log">LuCI 夹具</a> · <a href="packages.log">隔离装卸与 UBUS</a></p>
+<p>实机以 <code>fqnovelvod.com</code> 为例核对，一条站点汇总对应 105 条明细和 75 个 IP，双向流量的汇总值与明细相加一致。浏览器验证了站点和 IP 搜索、明细分页及返回汇总。<a href="live.json">实机计数</a> · <a href="browser.json">浏览器验收</a></p>
+<p>实机 OpenClash 的进程和规则、设备设置和分类配置均通过升级前后对照。vivo 原规则处于执行状态，局域网 DNS 和 HTTPS 通过。手机端播放、网桥 DNS 采集和访问上游规则源的可选用例未执行。<a href="lan.log">局域网检查</a> · <a href="summary.json">环境与验证摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>
