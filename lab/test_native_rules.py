@@ -60,20 +60,22 @@ def run():
         nft(router, "list", "table", "inet", "existing_policy")
         verify_accelerated(stack, router, managed, ordinary, wan)
         if subprocess.run(["test", "-f", "/generated/window-guard.nft"]).returncode == 0:
-            nft(router, "delete", "table", "inet", "verified_acceleration")
             nft(router, "-c", "-f", "/generated/window-guard.nft")
             nft(router, "-f", "/generated/window-guard.nft")
             for addr in ("198.18.0.2", "2001:db8:10::2"):
                 assert not can_connect(managed, addr, 8080), addr
                 assert can_connect(ordinary, addr, 8080), addr
             assert can_connect(managed, "192.0.2.1", 8081)
+            assert can_connect(managed, "198.18.0.2", 8082)
+            assert not can_connect(wan, "192.0.2.2", 8081)
+            nft(router, "delete", "table", "inet", "verified_acceleration")
             ip(router, "link", "set", "lab_wan", "name", "utun")
             try:
                 for addr in ("198.18.0.2", "2001:db8:10::2"):
                     assert can_connect(managed, addr, 8080), addr
             finally:
                 ip(router, "link", "set", "utun", "name", "lab_wan")
-            print("Device list guard blocks direct IPv4 and IPv6, preserving the adjacent device, LAN and tunnel routing")
+            print("List guard blocks new direct IPv4 and IPv6 with software offload active, and permits LAN, redirected and tunnel traffic")
         print(json.dumps({"status": "pass", "cases": [
             "actual_rules_nft_check", "managed_ipv4_ipv6", "ongoing_tcp", "ordinary_untouched",
             "router_services", "scoped_rollback", "kernel_expiry_after_process_loss",

@@ -14,6 +14,17 @@ import (
 
 const table = "family_access"
 const leaseSeconds = 15
+const listForwardPriority = -5
+
+type lanFlowtable struct {
+	Family   string   `json:"family"`
+	Table    string   `json:"table"`
+	Name     string   `json:"name"`
+	Priority *int     `json:"prio"`
+	Hook     string   `json:"hook"`
+	Flags    []string `json:"flags"`
+	Devices  []string `json:"dev"`
+}
 
 func eligible(iface string) (lanHooks, bool, string) {
 	data, err := commandOutput("nft", "-j", "list", "flowtables")
@@ -22,23 +33,20 @@ func eligible(iface string) (lanHooks, bool, string) {
 	}
 	var flowtables struct {
 		Entries []struct {
-			Flowtable *struct {
-				Priority *int   `json:"prio"`
-				Hook     string `json:"hook"`
-			} `json:"flowtable"`
+			Flowtable *lanFlowtable `json:"flowtable"`
 		} `json:"nftables"`
 	}
 	if json.Unmarshal(data, &flowtables) != nil || flowtables.Entries == nil {
 		return lanHooks{}, false, "无法解析流量卸载状态"
 	}
 	accelerated := false
-	offloaded := false
+	var offloaded []lanFlowtable
 	for _, entry := range flowtables.Entries {
 		if entry.Flowtable == nil {
 			continue
 		}
 		accelerated = true
-		offloaded = true
+		offloaded = append(offloaded, *entry.Flowtable)
 		if entry.Flowtable.Hook != "ingress" || entry.Flowtable.Priority == nil || *entry.Flowtable.Priority <= lanHookPriority {
 			return lanHooks{}, false, "当前流量加速优先级无法安全应用规则"
 		}
@@ -214,7 +222,7 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
 		body.WriteString(setLine("listed4", "ipv4_addr", "flags timeout;", guard4, true))
 		body.WriteString(setLine("listed6", "ipv6_addr", "flags timeout;", guard6, true))
 		fmt.Fprintf(&body, ` chain list_forward {
-  type filter hook forward priority -5; policy accept;
+  type filter hook forward priority %d; policy accept;
   iifname != %q return
   oifname "utun" return
   ip daddr @local4 return
@@ -223,7 +231,16 @@ func renderRules(iface string, prefixes []netip.Prefix, ipOwners map[string]stri
   ip saddr @listed4 counter drop
   ip6 saddr @listed6 counter drop
  }
-`, iface)
+ chain list_return {
+  type filter hook forward priority %d; policy accept;
+  oifname != %q return
+  iifname "utun" return
+  ip saddr @local4 return
+  ip6 saddr @local6 return
+  ip daddr @listed4 counter drop
+  ip6 daddr @listed6 counter drop
+ }
+`, listForwardPriority, iface, listForwardPriority, iface)
 	}
 	body.WriteString("}\n")
 	return body.String(), active

@@ -196,9 +196,6 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 			hold := wasBlocked && slices.Contains(scheduled.active, rule.ID)
 			if required {
 				firstBatch.categoryGuard[rule.ID] = true
-				if hooks.offloaded {
-					scheduled.issues[rule.ID] = "当前流量卸载路径无法确认名单覆盖"
-				}
 				hold = wasBlocked || scheduled.issues[rule.ID] != "" ||
 					slices.ContainsFunc(lists.Addresses, func(ip string) bool {
 						return scheduled.bySource[ip] != s.categories.sources[ip] || s.categories.pendingClose[ip]
@@ -217,6 +214,7 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 	if !status.CanEnforce {
 		scheduled = scheduledCategories{}
 	}
+	p.windowOffloadIssues(hooks.offloaded, owners, prefixes, scheduled)
 	status.CategoryAddress = scheduled.addressIssue
 	status.CategoryActive, err = s.categories.sync(p, scheduled, now)
 	status.sharedCategoryDeny = scheduled.sharedActive

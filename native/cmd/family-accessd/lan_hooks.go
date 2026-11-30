@@ -15,7 +15,7 @@ const clearLANRules = "destroy table netdev " + table + "\n"
 type lanHooks struct {
 	ports     []string
 	mac       string
-	offloaded bool
+	offloaded []lanFlowtable
 }
 
 func softwareLANHooks(iface string) (lanHooks, error) {
