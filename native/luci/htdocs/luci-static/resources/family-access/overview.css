@@ -232,19 +232,42 @@
 .family-access .fa-domain-source { display: block; margin-top: .18rem; color: var(--fa-muted); }
 
 .family-access .fa-device-tabs {
-    display: flex;
-    gap: 1.25rem;
-    margin: 1rem 0;
-    border-bottom: 1px solid var(--border-color, #ccd4df);
+    --fa-tab-accent: #4b5acc;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .3rem;
+    width: min(100%, 28rem);
+    margin: .85rem 0;
+    padding: .25rem;
+    border: 1px solid var(--fa-line);
+    border-radius: 9px;
+    background: var(--fa-tint);
 }
 
-.family-access .fa-device-tabs a {
-    display: block;
-    padding: .45rem .2rem;
-    border-bottom: 2px solid transparent;
+.family-access .fa-device-tabs > a {
+    display: grid;
+    min-height: 2.5rem;
+    padding: .25rem .3rem;
+    place-items: center;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: inherit;
+    text-align: center;
+    text-decoration: none;
 }
 
-.family-access .fa-device-tabs a[aria-current="page"] {
-    border-bottom-color: currentColor;
+.family-access .fa-device-tabs > a:hover {
+    background: var(--fa-tint);
+}
+
+.family-access .fa-device-tabs > a[aria-current="page"] {
+    border-color: var(--fa-tab-accent);
+    background: var(--fa-tab-accent);
+    color: #fff;
     font-weight: 600;
+}
+
+.family-access .fa-device-tabs > a:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
 }

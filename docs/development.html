@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.19-r9 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.19-r10 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -103,21 +103,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.19-r9_x86_64.ipk' \
-    &lt; family-accessd_0.1.19-r9_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.19-r9_all.ipk' \
-    &lt; luci-app-family-access_0.1.19-r9_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.19-r10_x86_64.ipk' \
+    &lt; family-accessd_0.1.19-r10_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.19-r10_all.ipk' \
+    &lt; luci-app-family-access_0.1.19-r10_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.19-r9_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.19-r9_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.19-r9_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.19-r9_all.ipk
+sha256sum /tmp/family-accessd_0.1.19-r10_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.19-r10_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.19-r10_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.19-r10_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.19-r9_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.19-r9_all.ipk
+opkg install /tmp/family-accessd_0.1.19-r10_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.19-r10_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>
