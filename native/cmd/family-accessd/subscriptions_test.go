@@ -61,7 +61,7 @@ func TestCatalogSyncAndMatching(t *testing.T) {
 		} else if broken {
 			data = []byte("broken")
 		}
-		if breakPrimary && req.URL.Host == "cdn.jsdelivr.net" {
+		if req.URL.String() == releaseCommitURL || breakPrimary && req.URL.Host == "cdn.jsdelivr.net" {
 			code = http.StatusServiceUnavailable
 		}
 		return &http.Response{StatusCode: code, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
@@ -80,7 +80,7 @@ func TestCatalogSyncAndMatching(t *testing.T) {
 		t.Fatalf("catalog fallback and match: %+v %v", result, err)
 	}
 	update(now.Add(time.Hour))
-	if calls != 5 {
+	if calls != 6 {
 		t.Fatalf("unexpected update rate: %d requests", calls)
 	}
 	breakPrimary, broken = false, true
@@ -101,6 +101,50 @@ func TestCatalogSyncAndMatching(t *testing.T) {
 	if len(page.Rows) != 2 || page.Rows[0].Group != "new-service" ||
 		page.Rows[1].Group != "" || page.Rows[1].AppHint != "new-service" {
 		t.Fatalf("unexpected device classifications: %+v", page.Rows)
+	}
+}
+
+func TestCatalogFallsBackToPinnedCommit(t *testing.T) {
+	p := testPaths(t)
+	const commit = "a2d2ba3b94194416725aec849e9b5d74c4209f82"
+	domain := bytesField(numField(nil, 1, 2), 2, []byte("service.example"))
+	sites := groupField(nil, "sample", domain)
+	ips := groupField(nil, "sample", numField(bytesField(nil, 1, []byte{192, 0, 2, 0}), 2, 24))
+	pinned := 0
+	client := &http.Client{Transport: rulesTransport(func(req *http.Request) (*http.Response, error) {
+		file := filepath.Base(req.URL.Path)
+		data := sites
+		if strings.HasPrefix(file, "geoip") {
+			data = ips
+		}
+		if strings.HasSuffix(file, ".sha256sum") {
+			data = fmt.Appendf(nil, "%x  %s\n", sha256.Sum256(data), strings.TrimSuffix(file, ".sha256sum"))
+		}
+		switch req.URL.Host {
+		case "cdn.jsdelivr.net":
+			if file == "geosite.dat" {
+				data = []byte("stale CDN data")
+			}
+		case "api.github.com":
+			if req.URL.String() != releaseCommitURL {
+				t.Fatalf("unexpected release URL %s", req.URL)
+			}
+			data = []byte(`{"sha":"` + commit + `"}`)
+		case "fastly.jsdelivr.net":
+			if !strings.Contains(req.URL.Path, "@"+commit+"/") {
+				t.Fatalf("request did not pin the release: %s", req.URL)
+			}
+			pinned++
+		default:
+			t.Fatalf("unexpected source: %s", req.URL)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(string(data)))}, nil
+	})}
+	result := p.refreshCatalog(context.Background(), client, time.Now(), geoCatalog{})
+	version, err := p.currentCatalog()
+	if err != nil || pinned != 4 || result.Error != "" || result.Source != "jsDelivr 固定版本" ||
+		version.Format != catalogFormat || version.Groups != 1 || version.Domains != 1 || version.IPs != 1 {
+		t.Fatalf("pinned updates=%d, sync=%+v, version=%+v, err=%v", pinned, result, version, err)
 	}
 }
 

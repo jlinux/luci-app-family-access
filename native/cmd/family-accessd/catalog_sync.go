@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -20,9 +21,15 @@ import (
 const rulesProject = "https://github.com/MetaCubeX/meta-rules-dat"
 const catalogID = "catalog"
 
-var catalogMirrors = []struct{ name, url string }{
-	{"jsDelivr", "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/"},
-	{"GitHub Raw", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/"},
+const releaseCommitURL = "https://api.github.com/repos/MetaCubeX/meta-rules-dat/commits/release"
+
+var catalogMirrors = []struct {
+	name, url string
+	pinned    bool
+}{
+	{"jsDelivr", "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/", false},
+	{"jsDelivr 固定版本", "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@", true},
+	{"GitHub Raw", "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/release/", false},
 }
 
 type catalogSync struct {
@@ -125,6 +132,24 @@ func catalogFile(ctx context.Context, client *http.Client, base, file, want stri
 	return raw, nil
 }
 
+func catalogReleaseCommit(ctx context.Context, client *http.Client) (string, error) {
+	data, err := fetchCatalogData(ctx, client, releaseCommitURL, 128<<10)
+	if err != nil {
+		return "", err
+	}
+	var release struct {
+		SHA string `json:"sha"`
+	}
+	if err := json.Unmarshal(data, &release); err != nil || len(release.SHA) != 40 {
+		return "", fmt.Errorf("上游提交格式无效")
+	}
+	commit, err := hex.DecodeString(release.SHA)
+	if err != nil {
+		return "", fmt.Errorf("上游提交格式无效")
+	}
+	return hex.EncodeToString(commit), nil
+}
+
 func (p paths) refreshCatalog(ctx context.Context, client *http.Client, now time.Time, old geoCatalog) catalogSync {
 	result := catalogSync{Checked: now}
 	var issues []string
@@ -132,10 +157,20 @@ func (p paths) refreshCatalog(ctx context.Context, client *http.Client, now time
 		if ctx.Err() != nil {
 			break
 		}
-		siteHash, err := catalogHash(ctx, client, mirror.url, "geosite.dat")
+		base := mirror.url
+		if mirror.pinned {
+			commit, err := catalogReleaseCommit(ctx, client)
+			if err != nil {
+				issues = append(issues, mirror.name+" "+err.Error())
+				continue
+			}
+			// An immutable ref keeps the files and their checksums on the same revision.
+			base += commit + "/"
+		}
+		siteHash, err := catalogHash(ctx, client, base, "geosite.dat")
 		var ipHash string
 		if err == nil {
-			ipHash, err = catalogHash(ctx, client, mirror.url, "geoip.dat")
+			ipHash, err = catalogHash(ctx, client, base, "geoip.dat")
 		}
 		if err == nil && siteHash == old.SiteHash && ipHash == old.IPHash && old.Format == catalogFormat {
 			result.Source = mirror.name
@@ -143,10 +178,10 @@ func (p paths) refreshCatalog(ctx context.Context, client *http.Client, now time
 		}
 		var site, ip []byte
 		if err == nil {
-			site, err = catalogFile(ctx, client, mirror.url, "geosite.dat", siteHash)
+			site, err = catalogFile(ctx, client, base, "geosite.dat", siteHash)
 		}
 		if err == nil {
-			ip, err = catalogFile(ctx, client, mirror.url, "geoip.dat", ipHash)
+			ip, err = catalogFile(ctx, client, base, "geoip.dat", ipHash)
 		}
 		if err != nil {
 			issues = append(issues, mirror.name+" "+err.Error())

@@ -2,7 +2,7 @@
 
 OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上网管理** 进入，沿用现有 LuCI 登录。
 
-## 0.1.17-r1 功能
+## 0.1.17-r2 功能
 
 - 结合 LAN 邻居表和 DHCP 租约发现设备。通过 MAC 或固定 IP 纳管。
 - 默认仅记录。按设备、日期浏览最近 7 天的目标 IP、可识别域名与上下行流量，每页 50 条，可搜索及归入应用分组。
@@ -19,7 +19,7 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 
 ## 应用规则订阅
 
-在插件首页打开「应用规则订阅」，可同步 MetaCubeX 发布的完整 GeoSite 和 GeoIP 目录。启用后每 24 小时检查，支持立即同步。升级时已有任一订阅启用的设备会自动开始整库同步。通过 jsDelivr 或 GitHub Raw 下载，校验两个数据文件后再原子替换索引。失败后每 10 分钟重试，匹配继续使用上次成功的缓存。
+在插件首页打开「应用规则订阅」，可同步 MetaCubeX 发布的完整 GeoSite 和 GeoIP 目录。启用后每 24 小时检查，支持立即同步。升级时已有任一订阅启用的设备会自动开始整库同步。优先通过 jsDelivr 下载。分支缓存不一致或下载失败时，可用 GitHub API 查询最新提交，通过 jsDelivr 的固定提交地址下载，也可回退到 GitHub Raw。两个数据文件通过 SHA-256 校验后才替换索引。失败后每 10 分钟重试，匹配继续使用上次成功的缓存。
 
 应用规则库显示各规则分组对应的插件分类，可按分组、分类、域名或 IP 查找。设备记录中，可信域名唯一命中的应用参加汇总，手工分组优先。DNS 推断、纯 IP 网段和重叠规则均显示候选。GeoIP 含国家和网络归属等分类。查到 GeoIP 网段可以提供线索；同一地址可能被多个服务共用。索引以紧凑格式保存国家和地区网段。构建时先检查剩余空间并为系统预留 24 MiB，生成新索引直到完成才替换旧索引。空间不足时保留上次成功的索引。固件升级后会重新同步索引。[上游规则与许可](https://github.com/MetaCubeX/meta-rules-dat)
 
@@ -47,10 +47,10 @@ OpenWrt 的原生 LuCI 插件。安装后从路由器的 **服务 → 家庭上�
 在路由器执行以下命令。
 
 ```sh
-opkg --noaction install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.17-r1_all.ipk
-opkg install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.17-r1_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.17-r2_all.ipk
+opkg install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.17-r2_all.ipk
 ```
 
 ## 使用与撤回
@@ -81,6 +81,6 @@ opkg remove family-accessd
 | OpenWrt 24.10.5 dnsmasq 与隔离 Linux 网桥 | 0.1.6 的 IPv4/IPv6 UDP DNS、共享 IP 多候选、未纳管设备排除等 |
 | Chromium | 合成数据 Demo、设备与 App 操作、模式切换及流量汇总 |
 
-设备详情页在 OpenWrt 的 Argon 2.4.3 主题上通过桌面和移动布局验收。时段规则在 OpenClash TUN 与流量加速开启的无 VLAN virtio 网桥上有单设备实测。0.1.17-r1 的迁移和包安装在上述隔离环境验证。实机长期运行、硬件卸载计量和其他架构仍待验收。[公开测试记录](docs/validation/index.html)
+设备详情页在 OpenWrt 的 Argon 2.4.3 主题上通过桌面和移动布局验收。时段规则在 OpenClash TUN 与流量加速开启的无 VLAN virtio 网桥上有单设备实测。0.1.17 系列的迁移和包安装在上述隔离环境验证。实机长期运行、硬件卸载计量和其他架构仍待验收。[公开测试记录](docs/validation/index.html)
 
 本地可直接打开 [demo.html](demo.html)。需要局域网预览时，将环境变量 `FAMILY_ACCESS_PREVIEW_HOST` 设为开发机的局域网 IP，再运行 `node lab/preview_server.mjs 8816`。[开发与部署文档](docs/development.html)

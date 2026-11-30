@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.17-r1 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.17-r2 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -75,7 +75,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <article class="box">
 <h2>应用规则订阅</h2>
 <p>历史明细可以按目标 IP 补充本地归档中的域名候选。它同时查找尚未刷盘的近期观察，保留原始流量和连接级证据。GeoIP 地区单独标注。</p>
-<p>每天检查 MetaCubeX 的整套 GeoSite 和 GeoIP。服务优先使用 jsDelivr，并可回退 GitHub Raw。两份数据分别校验 SHA-256，后台构建可分页查询的本地索引后原子替换旧索引。下载和索引构建在后台处理。失败后每 10 分钟重试。</p>
+<p>每天检查 MetaCubeX 的整套 GeoSite 和 GeoIP。服务优先使用 jsDelivr，失败时尝试 GitHub API 确认的固定提交镜像，再回退至 GitHub Raw。两份数据分别校验 SHA-256，后台构建可分页查询的本地索引后原子替换旧索引。下载和索引构建在后台处理。失败后每 10 分钟重试。</p>
 <p>已确认的域名优先匹配精确名称或最长域名后缀。手工分组优先，IP 网段、DNS 候选以及多个规则同时匹配均提供线索。公共规则索引可以重建，持久域名观测和订阅设置由 OpenWrt 配置备份保留。<a href="https://github.com/MetaCubeX/meta-rules-dat/tree/release">MetaCubeX 发布数据</a></p>
 </article>
 
@@ -96,21 +96,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.17-r1_x86_64.ipk' \
-    &lt; family-accessd_0.1.17-r1_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.17-r1_all.ipk' \
-    &lt; luci-app-family-access_0.1.17-r1_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.17-r2_x86_64.ipk' \
+    &lt; family-accessd_0.1.17-r2_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.17-r2_all.ipk' \
+    &lt; luci-app-family-access_0.1.17-r2_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.17-r1_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.17-r1_all.ipk
+sha256sum /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.17-r2_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.17-r2_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.17-r1_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.17-r1_all.ipk
+opkg install /tmp/family-accessd_0.1.17-r2_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.17-r2_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>
