@@ -1,0 +1,6 @@
+{
+  "authenticated_luci_view_http": true,
+  "router_address_confirmed": true,
+  "self_signed_certificate_exception": true,
+  "browser_rendering_verified": false
+}

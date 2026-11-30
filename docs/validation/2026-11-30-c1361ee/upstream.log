@@ -1,0 +1,9 @@
+=== RUN   TestPublicRuleSources
+    subscriptions_test.go:127: www.bilibili.com: 哔哩哔哩 
+    subscriptions_test.go:127: www.douyin.com: 抖音及关联服务 
+    subscriptions_test.go:127: www.youtube.com: YouTube 
+    subscriptions_test.go:127: store.steampowered.com: steam 
+    subscriptions_test.go:133: source jsDelivr; 1815 groups, 223196 domains, 1071561 IP prefixes; 107835392 bytes on disk
+--- PASS: TestPublicRuleSources (21.12s)
+PASS
+ok  	family-access/cmd/family-accessd	21.132s

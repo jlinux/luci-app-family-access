@@ -1,0 +1,6 @@
+{
+  "production_device_targets_rpc_passed": true,
+  "production_device_target_subscription_match_observed": false,
+  "production_ip_or_domain_candidate_observed": true,
+  "sample_pages_checked": 6
+}

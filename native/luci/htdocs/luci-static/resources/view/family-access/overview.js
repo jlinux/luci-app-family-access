@@ -5,9 +5,14 @@
 
 const status = rpc.declare({ object: 'family-access', method: 'status' });
 const targets = rpc.declare({ object: 'family-access', method: 'targets', params: ['id', 'day', 'page', 'query'] });
+const exportCategoryRules = rpc.declare({ object: 'family-access', method: 'category_rules', params: ['id'] });
+const mappings = rpc.declare({ object: 'family-access', method: 'mappings', params: ['page', 'query'] });
+const subscriptions = rpc.declare({ object: 'family-access', method: 'subscriptions', params: ['page', 'query'] });
+const changeSubscription = rpc.declare({ object: 'family-access', method: 'subscription_change', params: ['id', 'action'] });
 const groupDomain = rpc.declare({ object: 'family-access', method: 'group', params: ['domain', 'group'] });
 const change = rpc.declare({ object: 'family-access', method: 'change', params: ['rule', 'remove'] });
 const repair = rpc.declare({ object: 'family-access', method: 'repair', params: ['revision', 'index'] });
+const managedFilterKey = 'family-access:managed-only';
 const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const blankWindow = () => ({ days: [0, 1, 2, 3, 4, 5, 6], start: '', end: '' });
 const blockTone = (policy, live) => !policy || policy.mode === 'record' ? 'neutral' :
@@ -41,6 +46,14 @@ function table(head, rows) {
     ]));
 }
 
+function pageActions(page, pageCount, total, load) {
+    return E('div', { class: 'cbi-page-actions' }, [
+        E('button', { type: 'button', class: 'btn', disabled: page === 0 ? '' : null, click: () => load(page - 1) }, '上一页'),
+        '　第 ' + (page + 1) + ' / ' + pageCount + ' 页 · ' + total + ' 条　',
+        E('button', { type: 'button', class: 'btn', disabled: page + 1 >= pageCount ? '' : null, click: () => load(page + 1) }, '下一页')
+    ]);
+}
+
 function policyStatus(policy, live) {
     if (!policy)
         return '未纳管';
@@ -65,6 +78,11 @@ return view.extend({
     render(response) {
         this.panel = E('div');
         this.overview = response;
+        try {
+            this.managedOnly = localStorage.getItem(managedFilterKey) === '1';
+        } catch {
+            this.managedOnly = false;
+        }
         window.addEventListener('hashchange', () => this.renderPage());
         this.renderPage();
         return E('div', { class: 'family-access' }, [
@@ -85,6 +103,10 @@ return view.extend({
     renderPage() {
         const route = new URLSearchParams(location.hash.slice(1));
         const id = route.get('device');
+        if (this.overview.ok && route.get('view') === 'subscriptions')
+            return this.showSubscriptions();
+        if (this.overview.ok && (route.get('view') === 'mappings' || route.get('day') === 'mappings'))
+            return this.showMappings(route.get('query') || '');
         if (id && this.overview.ok)
             return this.showDevice(id, route.get('day'));
         return this.show(this.overview);
@@ -106,7 +128,7 @@ return view.extend({
         const live = response.state;
         const policies = new Map((response.policies || []).map(policy => [policy.id, policy]));
         const discovered = new Map((live.devices || []).map(device => [device.id, device]));
-        const ids = new Set([...discovered.keys(), ...policies.keys()]);
+        const ids = this.managedOnly ? policies.keys() : new Set([...discovered.keys(), ...policies.keys()]);
         const rows = Array.from(ids).map(id => {
             const device = discovered.get(id);
             const policy = policies.get(id);
@@ -147,11 +169,30 @@ return view.extend({
                 }, '备份并重置设置')));
             this.panel.appendChild(E('ul', rows));
         }
+        const filter = E('input', { type: 'checkbox', checked: this.managedOnly ? '' : null });
+        filter.addEventListener('change', () => {
+            this.managedOnly = filter.checked;
+            try {
+                localStorage.setItem(managedFilterKey, filter.checked ? '1' : '0');
+            } catch {
+                // The current tab can still use the filter.
+            }
+            this.show(response);
+            this.panel.querySelector('.fa-managed-filter input').focus();
+        });
         this.panel.appendChild(E('section', { class: 'fa-card fa-list' }, [
-            E('h3', '在线设备'),
-            rows.length ? table(['设备', '地址', '状态', '纳管模式', '操作'], rows) : E('p', '等待设备发现。'),
+            E('div', { class: 'fa-device-list-heading' }, [
+                E('h3', '在线设备'),
+                E('label', { class: 'fa-managed-filter' }, [filter, '仅看已纳管'])
+            ]),
+            rows.length ? table(['设备', '地址', '状态', '纳管模式', '操作'], rows) :
+                E('p', this.managedOnly ? '还没有纳管设备。' : '等待设备发现。'),
             E('div', { class: 'cbi-page-actions' }, [
                 E('button', { type: 'button', class: 'btn cbi-button', click: () => this.refresh() }, '刷新'),
+                ' ',
+                E('a', { class: 'btn cbi-button', href: '#view=mappings' }, '历史域名映射'),
+                ' ',
+                E('a', { class: 'btn cbi-button', href: '#view=subscriptions' }, '应用规则订阅'),
                 ' ',
                 E('button', {
                     type: 'button', class: 'btn cbi-button',
@@ -162,7 +203,11 @@ return view.extend({
         this.panel.appendChild(E('section', { class: 'fa-card fa-list' }, [
             E('h3', '近 7 天设备流量'),
             E('p', '统计来自可见连接样本。短连接和加速路径的统计覆盖可能不完整。'),
-            E('p', live.domain_source ? '已连接 OpenClash 域名来源。匹配到同一连接的域名会显示在访问目标中。' : '当前记录目标 IP。'),
+            E('p', [
+                live.dns_capture === 'listening' ? '正在采集受管设备的 DNS 应答。' :
+                    live.dns_capture === 'unavailable' ? '当前无法采集 LAN DNS 应答。' : '',
+                live.domain_source ? '可读取 OpenClash 连接。' : ''
+            ].filter(Boolean).join(' ') || '当前记录目标 IP。'),
             history.length ? table(['日期', '设备', '上行', '下行', '记录'], history) : E('p', '等待纳管设备产生可采集的流量。')
         ]));
     },
@@ -189,6 +234,144 @@ return view.extend({
         ]);
     },
 
+    showSubscriptions() {
+        const content = E('div', { 'aria-live': 'polite' }, E('p', '正在读取规则库…'));
+        const notice = E('p', { role: 'status', hidden: '' });
+        const filter = E('input', { type: 'search', class: 'cbi-input-text', placeholder: '分组、域名或 IP', 'aria-label': '搜索规则库' });
+        let query = '';
+        let request = 0;
+        const format = value => value && !value.startsWith('0001-') ? new Date(value).toLocaleString() : '—';
+        const apply = async (event, action) => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            notice.hidden = false;
+            try {
+                const reply = await changeSubscription('catalog', action);
+                if (!reply.ok)
+                    throw new Error(reply.error || '规则库操作失败');
+                notice.textContent = action === 'disable' ? '已停用整库同步' : '已安排同步，请刷新状态查看结果';
+                await load();
+            } catch (error) {
+                notice.textContent = error.message;
+            } finally {
+                button.disabled = false;
+            }
+        };
+        const load = async (page = 0) => {
+            const number = ++request;
+            try {
+                const result = await subscriptions(page, query);
+                if (number !== request)
+                    return;
+                if (!result.ok)
+                    throw new Error(result.error || '无法读取规则库');
+                const pages = Math.max(1, Math.ceil(result.total / result.page_size));
+                if (page >= pages)
+                    return load(pages - 1);
+                const { version, sync } = result;
+                const rows = result.rows.map(row => E('tr', { class: 'tr' }, [
+                    td(row.id === row.name ? row.name : row.name + ' · ' + row.id), td(row.domains), td(row.ips)
+                ]));
+                const match = result.group || result.hint;
+                content.replaceChildren(
+                    E('p', [result.enabled ? '自动同步已启用' : '自动同步已停用',
+                        ' · ' + version.groups + ' 个分组 · ' + version.domains + ' 条域名规则 · ' + version.ips + ' 个 IP 网段']),
+                    E('p', '上次检查 ' + format(sync.checked) + ' · 规则版本 ' + format(version.updated) +
+                        (sync.source ? ' · ' + sync.source : '')),
+                    sync.error ? E('p', { class: 'alert-message warning' }, sync.error) : '',
+                    E('div', { class: 'cbi-page-actions' }, [
+                        E('button', { type: 'button', class: 'btn cbi-button', click: event =>
+                            apply(event, result.enabled ? 'disable' : 'enable')
+                        }, result.enabled ? '停用整库同步' : '启用整库同步'),
+                        ' ',
+                        result.enabled ? E('button', { type: 'button', class: 'btn cbi-button',
+                            click: event => apply(event, 'sync') }, '立即同步') : ''
+                    ]),
+                    match ? E('p', (result.group ? '域名分组 ' : '候选 ') + match) : '',
+                    rows.length ? table(['规则分组', '域名规则', 'IP 网段'], rows) : E('p', query ? '没有匹配的分组名称' : '等待首轮同步'),
+                    pageActions(page, pages, result.total, load),
+                    E('p', ['来源 ', E('a', { href: result.source, target: '_blank', rel: 'noopener noreferrer' }, 'MetaCubeX/meta-rules-dat')])
+                );
+            } catch (error) {
+                if (number === request)
+                    content.replaceChildren(E('p', error.message));
+            }
+        };
+        this.panel.replaceChildren(
+            E('nav', { class: 'fa-toolbar', 'aria-label': '应用规则库页面' }, [
+                E('a', { class: 'fa-back', href: '#' }, '← 设备列表'),
+                E('button', { type: 'button', class: 'btn cbi-button', click: () => load() }, '刷新状态')
+            ]),
+            section('应用规则库', [
+                E('form', { class: 'fa-filters', submit: event => {
+                    event.preventDefault();
+                    query = filter.value.trim();
+                    return load();
+                } }, [filter, E('button', { type: 'submit', class: 'btn cbi-button' }, '查找')]),
+                notice,
+                content
+            ])
+        );
+        return load();
+    },
+
+    showMappings(initialQuery = '') {
+        const issue = this.overview.state.mapping_issue;
+        const filter = E('input', { type: 'search', class: 'cbi-input-text', placeholder: '域名或 IP', value: initialQuery, 'aria-label': '搜索域名或 IP' });
+        const list = E('div', { 'aria-live': 'polite' }, E('p', '正在读取历史域名映射…'));
+        let query = initialQuery;
+        let request = 0;
+        const load = async (page = 0) => {
+            const number = ++request;
+            try {
+                const result = await mappings(page, query);
+                if (number !== request)
+                    return;
+                if (!result.ok)
+                    throw new Error(result.error || '历史域名映射读取失败');
+                const pageCount = Math.max(1, Math.ceil(result.total / result.page_size));
+                if (page >= pageCount)
+                    return load(pageCount - 1);
+
+                const rows = result.rows.map(row => {
+                    const sources = [
+                        row.sources & 1 ? '连接匹配' : '',
+                        row.sources & 2 ? 'DNS 应答' : '',
+                        row.sources & 4 ? '端口关联候选' : ''
+                    ].filter(Boolean);
+                    return E('tr', { class: 'tr' }, [td(row.domain), td(row.address), td(row.last_seen), td(sources.join('、'))]);
+                });
+                list.replaceChildren(
+                    rows.length ? table(['域名', 'IP 地址', '最近记录日', '来源'], rows) : E('p', '没有匹配的历史域名映射。'),
+                    pageActions(page, pageCount, result.total, load)
+                );
+            } catch (error) {
+                if (number === request)
+                    list.replaceChildren(E('p', error.message));
+            }
+        };
+        const search = event => {
+            event.preventDefault();
+            query = filter.value.trim();
+            return load();
+        };
+        this.panel.replaceChildren(
+            E('nav', { class: 'fa-toolbar', 'aria-label': '历史域名映射页面' }, [
+                E('a', { class: 'fa-back', href: '#' }, '← 设备列表'),
+                E('button', { type: 'button', class: 'btn cbi-button', click: () => this.refresh() }, '刷新数据')
+            ]),
+            section('历史域名映射', [
+                issue ? E('p', { class: 'alert-message warning' }, issue) : '',
+                E('form', { submit: search, class: 'fa-filters' }, [
+                    filter,
+                    E('button', { type: 'submit', class: 'btn cbi-button' }, '搜索')
+                ]),
+                list
+            ])
+        );
+        return load();
+    },
+
     showDevice(id, requestedDay) {
         const response = this.overview;
         const live = response.state;
@@ -205,6 +388,7 @@ return view.extend({
             download: sum.download + day.devices[id].download
         }), { upload: 0, download: 0 });
         const targetCount = E('dd', '—');
+        const coverage = E('div');
         const back = E('a', { class: 'fa-back', href: location.pathname + location.search }, '← 设备列表');
         back.addEventListener('click', event => {
             event.preventDefault();
@@ -226,6 +410,9 @@ return view.extend({
                     !live.can_enforce ? live.reason :
                     policy.paused ? '暂停期间禁止通过路由器上网。' : '只在允许时段内通过路由器上网。'),
                 windows.length ? E('ul', { class: 'fa-windows' }, windows) : '',
+                policy?.categories ? E('button', {
+                    type: 'button', class: 'btn cbi-button', click: () => this.showCategoryRules(id)
+                }, '导出分类规则') : '',
                 E('button', {
                     type: 'button', class: 'btn cbi-button cbi-button-action',
                     click: () => {
@@ -241,9 +428,11 @@ return view.extend({
             section('流量统计', [E('dl', { class: 'fa-totals' }, [
                 E('div', [E('dt', '近 7 天上传'), E('dd', size(total.upload))]),
                 E('div', [E('dt', '近 7 天下载'), E('dd', size(total.download))])
-            ])])
+            ]), coverage])
         ]);
-        const filter = E('input', { type: 'search', class: 'cbi-input-text', placeholder: '域名、IP 或应用分组' });
+        const filter = E('input', {
+            type: 'search', class: 'cbi-input-text', placeholder: '域名、IP、应用或分类'
+        });
         const list = E('div', { 'aria-live': 'polite' }, E('p', '正在读取访问记录…'));
         let query = '';
         let request = 0;
@@ -262,13 +451,49 @@ return view.extend({
                 }
                 if (!query)
                     targetCount.textContent = String(result.total);
+                if (result.coverage) {
+                    const { matched, candidate, unknown } = result.coverage;
+                    const percent = (value, sum) => (100 * value / sum).toFixed(1) + '%';
+                    const line = (direction, label) => {
+                        const sum = matched[direction] + candidate[direction] + unknown[direction];
+                        return E('li', sum ? label + ' · 连接匹配 ' + percent(matched[direction], sum) +
+                            ' · 候选 ' + percent(candidate[direction], sum) +
+                            ' · 未识别 ' + percent(unknown[direction], sum) : label + ' · 暂无采样');
+                    };
+                    coverage.replaceChildren(E('p', '所选日期的域名覆盖率'), E('ul', { class: 'fa-windows' }, [
+                        line('upload', '上行'), line('download', '下行')
+                    ]));
+                }
+                const pagination = pageActions(page, pageCount, result.total, load);
                 const rows = result.rows.map(row =>
                     E('tr', { class: 'tr' }, [
-                        td(row.domain || '—'),
+                        E('td', { class: 'td' }, row.dns?.length ? [
+                            row.dns.join('、'),
+                            E('small', { class: 'fa-domain-source' }, row.dns.length > 1 ? 'DNS · 多个候选' : 'DNS 候选')
+                        ] : row.domain ? [
+                            row.domain,
+                            E('small', { class: 'fa-domain-source' }, row.inferred ? '可能域名 · 端口关联' : '连接匹配')
+                        ] : row.history?.length ? [
+                            row.history.map(item => item.domain).join('、'),
+                            E('small', { class: 'fa-domain-source' }, [
+                                '历史域名候选',
+                                row.history_total > row.history.length ? [' · ', E('a', {
+                                    href: '#view=mappings&query=' + encodeURIComponent(row.address)
+                                }, '查看全部 ' + row.history_total + ' 个')] : ''
+                            ])
+                        ] : '域名未识别'),
                         td(row.address === 'other' ? '旧版合并记录' : row.address),
-                        td(row.group || '—'),
+                        E('td', { class: 'td' }, [
+                            row.group || row.app_hint || '—',
+                            row.subscribed || row.app_hint ? E('small', { class: 'fa-domain-source' },
+                                row.app_hint?.startsWith('GeoIP ') ? 'IP 地区' : row.app_hint ? '应用候选' : '订阅规则') : ''
+                        ]),
+                        E('td', { class: 'td' }, row.categories?.length ? [
+                            row.categories.join('、'),
+                            row.inferred || !row.domain ? E('small', { class: 'fa-domain-source' }, '分类候选') : ''
+                        ] : '—'),
                         td(size(row.upload)), td(size(row.download)),
-                        E('td', { class: 'td' }, row.domain ? E('button', {
+                        E('td', { class: 'td' }, row.domain && !row.inferred ? E('button', {
                             type: 'button', class: 'btn cbi-button',
                             click: () => this.editDomainGroup(row, async () => {
                                 ui.hideModal();
@@ -280,12 +505,8 @@ return view.extend({
                     [td(app.group), td(size(app.upload)), td(size(app.download))]));
                 list.replaceChildren(
                     ...(apps.length ? [E('h4', '按应用汇总'), table(['应用分组', '上行', '下行'], apps)] : []),
-                    rows.length ? table(['域名', '目标 IP', '应用分组', '上行', '下行', '操作'], rows) : E('p', '没有匹配的访问记录。'),
-                    E('div', { class: 'cbi-page-actions' }, [
-                        E('button', { type: 'button', class: 'btn', disabled: page === 0 ? '' : null, click: () => load(page - 1) }, '上一页'),
-                        '　第 ' + (page + 1) + ' / ' + pageCount + ' 页 · ' + result.total + ' 条　',
-                        E('button', { type: 'button', class: 'btn', disabled: page + 1 >= pageCount ? '' : null, click: () => load(page + 1) }, '下一页')
-                    ])
+                    rows.length ? table(['域名', '目标 IP', '应用分组', '分类', '上行', '下行', '操作'], rows) : E('p', '没有匹配的访问记录。'),
+                    pagination
                 );
             } catch (error) {
                 list.replaceChildren(E('p', error.message));
@@ -316,7 +537,7 @@ return view.extend({
             E('div', { class: 'fa-columns' }, [
                 section('访问目标', [
                     E('form', { submit: search, class: 'fa-filters' }, [
-                        E('label', ['日期 ', datesInput]),
+                        E('label', ['查看 ', datesInput]),
                         E('label', ['搜索 ', filter]),
                         E('button', { type: 'submit', class: 'btn' }, '搜索')
                     ]),
@@ -329,7 +550,7 @@ return view.extend({
     },
 
     editDomainGroup(row, back) {
-        const field = E('input', { class: 'cbi-input-text', maxlength: 60, value: row.group || '' });
+        const field = E('input', { class: 'cbi-input-text', maxlength: 60, value: row.subscribed ? '' : row.group || '' });
         const save = async () => {
             try {
                 const result = await groupDomain(row.domain, field.value.trim());
@@ -355,6 +576,23 @@ return view.extend({
         ui.showModal('设备设置', [this.settingsForm(policy, live, false, () => ui.hideModal())]);
     },
 
+    async showCategoryRules(id) {
+        try {
+            const result = await exportCategoryRules(id);
+            if (!result.ok)
+                throw new Error(result.error || '导出失败');
+            ui.showModal('分类规则 · OpenClash', [
+                E('p', '把规则项合并到 OpenClash 的顶部自定义规则。已导入的规则由 OpenClash 执行，更新或撤销时也在 OpenClash 操作。'),
+                E('textarea', { class: 'cbi-input-text', readonly: '', rows: '8', 'aria-label': '可复制的分类规则' }, result.yaml),
+                E('div', { class: 'right cbi-page-actions' }, [
+                    E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, '关闭')
+                ])
+            ]);
+        } catch (error) {
+            ui.addNotification(null, E('p', error.message), 'error');
+        }
+    },
+
     settingsForm(policy, live, enrolled, close) {
         const id = E('input', { class: 'cbi-input-text', value: policy.id, readonly: policy.id ? '' : null });
         const name = E('input', { class: 'cbi-input-text', value: policy.name, maxlength: 120 });
@@ -375,6 +613,29 @@ return view.extend({
         const schedule = E('div', { class: 'fa-schedule' }, [
             E('strong', '每周允许时段'), windows, add
         ]);
+        const savedCategories = policy.categories || {};
+        const definitions = this.overview?.categories || [];
+        const categoryFields = definitions.map(category => {
+            const field = E('select', { class: 'cbi-input-select', name: 'category-' + category.id }, [
+                E('option', { value: '' }, '未列入'),
+                E('option', { value: 'allow' }, '加入白名单'),
+                E('option', { value: 'deny' }, '加入黑名单')
+            ]);
+            field.value = (savedCategories.allow || []).includes(category.id) ? 'allow' :
+                (savedCategories.deny || []).includes(category.id) ? 'deny' : '';
+            return { category, field };
+        });
+        const addresses = E('input', {
+            class: 'cbi-input-text', name: 'category-addresses',
+            value: (savedCategories.addresses || []).join(', '),
+            placeholder: '例如 192.0.2.15'
+        });
+        const categorySettings = definitions.length ? E('details', { open: policy.categories ? '' : null }, [
+            E('summary', '分类规则'),
+            E('p', { class: 'fa-muted' }, '白名单有选项时仅允许所选分类，黑名单优先。保存后可导出到 OpenClash。'),
+            ...categoryFields.map(({ category, field }) => E('label', [category.name, field])),
+            E('label', ['MAC 纳管设备的固定 IP（可用逗号分隔）', addresses])
+        ]) : '';
         function showError(message) {
             formError.textContent = message;
             formError.hidden = !message;
@@ -433,6 +694,15 @@ return view.extend({
                 id: id.value.trim(), name: name.value.trim(), mode: collecting ? 'record' : 'enforce',
                 paused: mode.value === 'pause', windows: draftWindows
             };
+            if (categoryFields.length) {
+                const chosen = action => categoryFields.filter(item => item.field.value === action).map(item => item.category.id);
+                draft.categories = {
+                    allow: chosen('allow'), deny: chosen('deny'),
+                    addresses: addresses.value.split(/[，,\\s]+/).filter(Boolean)
+                };
+            } else if (policy.categories) {
+                draft.categories = policy.categories;
+            }
             try {
                 const result = await change(JSON.stringify(remove ? policy : draft), remove);
                 if (!result.ok)
@@ -451,7 +721,7 @@ return view.extend({
             E('label', ['设备名称', name]),
             E('label', ['上网方式', mode]),
             disableEnforcement ? E('p', { class: 'fa-muted' }, live.reason || '规则执行暂不可用。') : '',
-            guidance, schedule, formError,
+            guidance, schedule, categorySettings, formError,
             E('div', { class: 'fa-form-actions' }, [
                 E('button', { type: 'submit', class: 'btn cbi-button cbi-button-positive' }, '保存'),
                 E('button', { type: 'button', class: 'btn cbi-button', click: close }, '取消'),

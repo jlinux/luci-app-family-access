@@ -1,0 +1,16 @@
+{
+  "before": {
+    "raw_target_rows": 1037,
+    "archive_evidence_rows": 254,
+    "sample_exists": true,
+    "sample_archive_has_domain": false,
+    "sample_retained_connection_has_domain": false
+  },
+  "after": {
+    "rows_checked": 1191,
+    "bare_ip_rows": 1037,
+    "history_candidates_displayed": 254,
+    "requested_ip_only_geoip": true,
+    "history_domain_search_passed": true
+  }
+}

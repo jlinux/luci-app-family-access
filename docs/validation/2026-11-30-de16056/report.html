@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.6-r1 域名识别验收</title>
+<style>
+body {max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}
+code {overflow-wrap:anywhere} a {color:#3153be} li {margin-block:.5rem}
+</style>
+</head>
+<body>
+<nav><a href="../index.html">公开验证记录</a></nav>
+<main>
+<h1>0.1.6-r1 域名识别验收</h1>
+<p>实际被测提交 <code>de16056c32956fba4753cc7596e4414a440909c7</code>。使用从 Git 快照导出的原样源码构建、测试。测试环境是 OpenWrt 24.10.5 x86/64 文件系统和 Linux 7.0.0 宿主内核。两个 IPK 均通过 SHA-256 校验。</p>
+<h2>通过项</h2>
+<ul>
+<li>隔离网桥上的 OpenWrt dnsmasq 实际发出 IPv4 和 IPv6 UDP DNS 应答。采集器识别共享 IP 的两个候选，排除普通设备及其他 DNS 服务器的应答。<a href="dns.log">网桥日志</a></li>
+<li>Go 测试验证压缩名称、CNAME、应答截断、TTL、已有连接及新连接归因。LuCI 测试验证多候选显示、分组资格和流量覆盖率。<a href="go.log">Go 日志</a> · <a href="luci.log">LuCI 日志</a></li>
+<li>OpenWrt 用户空间容器通过安装预演、安装、procd 启动、RPC、配置保留及卸载检查。<a href="opkg.log">安装日志</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">校验结果</a></li>
+</ul>
+<h2>验收范围</h2>
+<p>生产路由器上的域名覆盖率、长期采集负载及软件与硬件卸载拓扑待实测。0.1.6 首版处理标准 LAN 以太网报文中的 UDP DNS 应答。设备详情把这类数据标为 DNS 候选。原始报文在内存处理。所有验收域名和地址均为隔离实验数据，归档没有包含凭据或家庭访问记录。</p>
+<p><a href="environment.log">环境</a> · <a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main>
+</body>
+</html>

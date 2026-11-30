@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "de16056c32956fba4753cc7596e4414a440909c7"
+    }
+  ],
+  "environment": {
+    "openwrt_fixture": "Official OpenWrt 24.10.5 x86/64 rootfs",
+    "isolated_network": "Docker with a Linux bridge and isolated network namespaces",
+    "versions": "environment.log"
+  },
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "lab/run_dns_capture.sh <openwrt-fixture>",
+    "node --check native/luci/htdocs/luci-static/resources/view/family-access/overview.js && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output>",
+    "(cd <output> && sha256sum -c SHA256SUMS)",
+    "./lab/test_openwrt_packages.sh <openwrt-fixture> <output>"
+  ],
+  "run_mode": "从被测提交快照归档复制源码。容器能力和命名空间按仓库原有实验流程配置。未修改被测源码。",
+  "passed": [
+    "go race and vet",
+    "CNAME, TTL, truncation and DNS ambiguity",
+    "isolated OpenWrt dnsmasq IPv4/IPv6 bridge capture",
+    "unmanaged device and other resolver excluded",
+    "LuCI DNS presentation and coverage",
+    "IPK checksum, opkg lifecycle and RPC"
+  ],
+  "failed": [],
+  "not_run": [
+    "production router upgrade and attribution coverage",
+    "hardware and software offload coverage",
+    "production resource profiling"
+  ],
+  "redaction": {
+    "removed_fields": 0,
+    "method": "未采集实际家庭设备或域名。所有网络数据来自合成实验，认证信息未进入归档。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "dns.log": "dns.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "report.html": "report.html",
+    "manifest.json": "manifest.json"
+  }
+}

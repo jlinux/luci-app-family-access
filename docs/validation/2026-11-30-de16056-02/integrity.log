@@ -1,0 +1,5 @@
+installed_ipk_payload_matches=true
+served_luci_view_matches_ipk=true
+config_hashes_equal=true
+openclash_pid_equal=true
+rollback_packages_and_settings_backup_verified=true

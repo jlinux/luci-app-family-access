@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "02f9ed3ab82a68f4f228caef48b570d2c0a54821"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs and Linux namespaces",
+    "versions": "environment.log",
+    "router": "25.12-SNAPSHOT"
+  },
+  "run_mode": "从被测提交原样导出源码。修正了前一提交的合成夹具引号，未变更后端或前端。",
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "lab/run_dns_capture.sh <fixture>",
+    "node --check <LuCI view> && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output> && sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>",
+    "opkg --noaction install <packages> && opkg install <packages>",
+    "ubus call family-access mappings without device ID",
+    "verify migration, served asset, OpenClash and HTTPS"
+  ],
+  "passed": [
+    "Go race and vet",
+    "isolated DNS bridge",
+    "LuCI global view",
+    "IPK hash",
+    "OpenWrt opkg lifecycle, migration and restart",
+    "router upgrade and global RPC",
+    "all legacy archive pairs represented",
+    "installed files and served asset",
+    "OpenClash and HTTPS checks"
+  ],
+  "failed": [],
+  "not_run": [
+    "real router browser rendering",
+    "real router reboot or actual firmware upgrade"
+  ],
+  "redaction": {
+    "staging_paths_replaced": 0,
+    "method": "仅保存合成夹具、通用版本和实机验证布尔值。凭据、地址、实际访问记录和备份路径未纳入。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "deploy.log": "deploy.log",
+    "dns.log": "dns.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "preflight.log": "preflight.log",
+    "report.html": "report.html",
+    "runtime.log": "runtime.log",
+    "manifest.json": "manifest.json"
+  }
+}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.9-r1 应用规则订阅验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.9-r1 应用规则订阅验收</h1>
+<p>实际被测提交 <code>eb25b997c5ee866bfa36fc228bc212115c1ca744</code>。两个安装包使用该提交的原样源码构建。容器使用 OpenWrt 24.10.5 x86/64 文件系统与 Linux 宿主内核。<a href="environment.log">环境</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">校验结果</a></p>
+<ul>
+<li>从开发机通过 HTTPS 请求 MetaCubeX 的公开规则，成功解析哔哩哔哩 53、抖音 71、YouTube 178、Telegram 21 条域名规则及 Telegram 的 12 条 IP 网段。数量是本轮同步结果。<a href="github.log">上游检查</a></li>
+<li>使用合成响应和时间验证 24 小时更新、ETag 条件请求、手动同步、失败时保留缓存及重试换版。核对确认域名的归组、手工分组优先级及 IP 候选。<a href="go.log">Go 测试</a></li>
+<li>LuCI 视图测试覆盖首页入口、规则条数、失败提示和手动操作。OpenWrt 容器验证软件包安装和卸载、订阅默认停用、启停 RPC 及既有历史映射。<a href="luci.log">LuCI 测试</a> · <a href="opkg.log">OpenWrt 测试</a></li>
+</ul>
+<p>正式路由器未部署 0.1.9-r1。24 小时更新周期由合成时间覆盖，路由器出站 HTTPS 和长期运行尚未实测。证据包含公开规则数量和合成测试结果。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main>
+</body>
+</html>

@@ -39,30 +39,32 @@ func commandOutput(name string, args ...string) ([]byte, error) {
 	return output, err
 }
 
-func lanInterface() (string, []netip.Prefix, error) {
+func lanInterface() (int, string, []netip.Prefix, map[netip.Addr]bool, error) {
 	data, err := commandOutput("ubus", "call", "network.interface.lan", "status")
 	if err != nil {
-		return "", nil, err
+		return 0, "", nil, nil, err
 	}
 	var status struct {
 		LAN string `json:"l3_device"`
 		Up  bool   `json:"up"`
 	}
 	if err := json.Unmarshal(data, &status); err != nil || !status.Up || !interfaceName.MatchString(status.LAN) {
-		return "", nil, errors.New("LAN 接口不可用")
+		return 0, "", nil, nil, errors.New("LAN 接口不可用")
 	}
 	iface, err := net.InterfaceByName(status.LAN)
 	if err != nil {
-		return "", nil, err
+		return 0, "", nil, nil, err
 	}
 	addrs, err := iface.Addrs()
 	if err != nil {
-		return "", nil, err
+		return 0, "", nil, nil, err
 	}
 	var prefixes []netip.Prefix
+	hosts := make(map[netip.Addr]bool)
 	for _, addr := range addrs {
 		prefix, err := netip.ParsePrefix(addr.String())
 		if err == nil && prefix.Bits() > 0 {
+			hosts[prefix.Addr().Unmap()] = true
 			prefix = prefix.Masked()
 			if !slices.Contains(prefixes, prefix) {
 				prefixes = append(prefixes, prefix)
@@ -70,9 +72,9 @@ func lanInterface() (string, []netip.Prefix, error) {
 		}
 	}
 	if len(prefixes) == 0 {
-		return "", nil, errors.New("LAN 前缀不可用")
+		return 0, "", nil, nil, errors.New("LAN 前缀不可用")
 	}
-	return status.LAN, prefixes, nil
+	return iface.Index, status.LAN, prefixes, hosts, nil
 }
 
 func localAddress(host netip.Addr, prefixes []netip.Prefix) bool {
@@ -213,6 +215,10 @@ func parseFlow(line string) (flow, bool) {
 		return flow{}, false
 	}
 	key := strings.Join(fields[:4], " ") + " " + strings.Join(tuples[0], " ") + " " + strings.Join(tuples[1], " ")
+	src, dst = addressString(src), addressString(dst)
+	if src == "" || dst == "" {
+		return flow{}, false
+	}
 	return flow{key, src, dst, usage{counters[0], counters[1]}, flowTuple{fields[2], src, dst, sport, dport}}, true
 }
 
@@ -220,6 +226,7 @@ type counterSample struct {
 	device string
 	bytes  usage
 	host   string
+	dns    string
 }
 
 type observedTraffic struct {
@@ -227,9 +234,15 @@ type observedTraffic struct {
 	bytes          usage
 }
 
-func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, previousOwners map[string]string, limit int, domains ...map[flowTuple]string) (map[string]counterSample, []observedTraffic, error) {
+func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, previousOwners map[string]string, limit int, evidence domainEvidence) (map[string]counterSample, []observedTraffic, error) {
 	current := map[string]counterSample{}
 	increments := []observedTraffic{}
+	labels := evidence.clash
+	type candidateResult struct {
+		count, increment int
+		host             string
+	}
+	candidates := map[flowTuple]candidateResult{}
 	scanner := bufio.NewScanner(reader)
 	for scanner.Scan() {
 		f, ok := parseFlow(scanner.Text())
@@ -247,6 +260,15 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 		if id == "" {
 			continue
 		}
+		endpoint := f.tuple.withoutTarget()
+		candidate := labels[endpoint]
+		if local == f.source && candidate != "" {
+			item := candidates[endpoint]
+			item.count++
+			item.increment = -1
+			item.host = candidate
+			candidates[endpoint] = item
+		}
 		remote, err := netip.ParseAddr(peer)
 		if err != nil || localAddress(remote, prefixes) {
 			continue
@@ -255,15 +277,21 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 			return nil, nil, fmt.Errorf("可见连接超出采样限制")
 		}
 		old, seen := previous[f.key]
-		host := ""
-		if len(domains) != 0 && local == f.source {
-			if label, present := domains[0][f.tuple]; present {
+		var host, dns string
+		if local == f.source {
+			continuous := seen && old.device == id && f.bytes.Upload >= old.bytes.Upload && f.bytes.Download >= old.bytes.Download
+			if label, present := labels[f.tuple]; present {
 				host = label
-			} else if seen && old.device == id && f.bytes.Upload >= old.bytes.Upload && f.bytes.Download >= old.bytes.Download {
+			} else if continuous {
 				host = old.host
 			}
+			if continuous {
+				dns = old.dns
+			} else if !seen && evidence.dns != nil && previousOwners[local] == id {
+				dns = evidence.dns(id, remote, evidence.now)
+			}
 		}
-		current[f.key] = counterSample{id, f.bytes, host}
+		current[f.key] = counterSample{id, f.bytes, host, dns}
 		if previousOwners[local] != id || (seen && old.device != id) {
 			continue
 		}
@@ -280,12 +308,23 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 			target := remote.String()
 			if host != "" {
 				target = host + "|" + target
+			} else if dns != "" {
+				target = "~" + dns + "|" + target
+			} else if item, found := candidates[endpoint]; found && local == f.source {
+				item.increment = len(increments)
+				candidates[endpoint] = item
 			}
 			increments = append(increments, observedTraffic{id, target, delta})
 		}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, nil, err
+	}
+	for _, item := range candidates {
+		if item.count == 1 && item.increment >= 0 {
+			row := &increments[item.increment]
+			row.target = "?" + item.host + "|" + row.target
+		}
 	}
 	return current, increments, nil
 }

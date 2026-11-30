@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.13-r1 分类候选实机部署</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a> · <a href="../2026-11-30-e9cd411/report.html">构建与隔离测试</a></nav><main>
+<h1>0.1.13-r1 分类候选实机部署</h1>
+<p>原样安装包的被测源码提交为 <code>e9cd411fdcf209ffd4ee37255ef40e3be46f5516</code>。路由器运行 OpenWrt 25.12-SNAPSHOT，插件从 0.1.11-r1 升级至 0.1.13-r1。安装前备份并校验了旧版包和历史数据。<a href="preflight.log">预演</a> · <a href="deploy.log">升级</a></p>
+<ul>
+<li>实机设备访问详情确认指定的历史域名候选显示「应用商店」分类和 Google Play 应用候选。整库规则仍可用。<a href="targets.json">查询结果</a></li>
+<li>后端服务、DNS 监听和 OpenClash 接口可用。已安装后端及 LuCI 提供的脚本均与 IPK 一致。OpenClash 的进程和配置通过比对，国内外 HTTPS 探测返回 200。<a href="runtime.log">实机状态</a></li>
+</ul>
+<p>前端渲染由构建轮次的视图测试覆盖。实机验证使用 RPC 与静态资源比对。初次查询在服务重载期间无响应，重试通过。实机日志只包含通用版本和布尔结果。</p>
+<p><a href="summary.json">摘要</a> · <a href="manifest.json">清单</a></p></main></body></html>

@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "version": {
+    "site_hash": "c033f66b2e9c54ac8413a3d1805d814195fe0009e6bde5c8cd816b93f931bc01",
+    "ip_hash": "9dc8e7de8db8300ce27b606f4a30632265713d2f33bcc568c0d2c44c825c8687",
+    "updated": "2026-11-30T02:17:24.010575391Z",
+    "groups": 1815,
+    "domains": 223196,
+    "ips": 1071561
+  },
+  "source": "jsDelivr",
+  "disk_bytes": 107835392,
+  "tested_public_domains": {
+    "www.bilibili.com": "哔哩哔哩",
+    "www.douyin.com": "抖音及关联服务",
+    "www.youtube.com": "YouTube",
+    "store.steampowered.com": "steam"
+  },
+  "tested_public_ip": "Telegram candidate",
+  "manual_check_kept_same_version": true
+}

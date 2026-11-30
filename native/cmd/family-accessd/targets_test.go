@@ -19,7 +19,7 @@ func TestAttributedTargetRequiresExactConnection(t *testing.T) {
 	line := "ipv4 2 tcp 6 120 ESTABLISHED src=192.0.2.2 dst=198.18.0.2 sport=%s dport=443 bytes=500 src=198.18.0.2 dst=192.0.2.2 sport=443 dport=%s bytes=1900\n"
 	input := fmt.Sprintf(line, "1101", "1101") + fmt.Sprintf(line, "1102", "1102")
 	prefixes := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}
-	_, totals, err := collect(strings.NewReader(input), owners, prefixes, nil, owners, 50, values)
+	_, totals, err := collect(strings.NewReader(input), owners, prefixes, nil, owners, 50, domainEvidence{clash: values})
 	if err != nil || len(totals) != 2 || totals[0].target != "video.example|198.18.0.2" || totals[1].target != "198.18.0.2" {
 		t.Fatalf("attribution %v: %v", totals, err)
 	}
@@ -55,11 +55,11 @@ func TestTargetRecordingAndPaginationBeyondLegacyLimit(t *testing.T) {
 	if err := readJSON(filepath.Join(filepath.Dir(p.config), "groups.json"), &groups); err != nil {
 		t.Fatal(err)
 	}
-	full := paginateTargets(details, groups, 2, "")
+	full := paginateTargets(details, groups, 2, "", subscriptionIndex{}, nil)
 	if full.Total != 125 || len(full.Rows) != 25 || len(full.Apps) != 1 || full.Apps[0].usage != (usage{400, 600}) {
 		t.Fatalf("pagination result %+v", full)
 	}
-	filtered := paginateTargets(details, groups, 0, "视频")
+	filtered := paginateTargets(details, groups, 0, "视频", subscriptionIndex{}, nil)
 	if filtered.Total != 2 || filtered.Rows[0].Group != "视频" {
 		t.Fatalf("search result %+v", filtered)
 	}
@@ -73,5 +73,77 @@ func TestControllerConfigLimitsToLocalListener(t *testing.T) {
 	config = controllerConfig(strings.NewReader("external-controller: '192.0.2.4:9090'\n"))
 	if config.port != "" {
 		t.Fatal("unexpected external listener")
+	}
+}
+
+func TestMissingProxyIPIsOnlyAUniqueTCPCandidate(t *testing.T) {
+	const hint = `{"metadata":{"network":"tcp","sourceIP":"192.0.2.2","destinationIP":"","sourcePort":"1101","destinationPort":"443","host":"generic.example","sniffHost":"observed.example"}}`
+	const conflicting = `{"metadata":{"network":"tcp","sourceIP":"192.0.2.2","destinationIP":"198.18.0.3","sourcePort":"1101","destinationPort":"443"}}`
+	const template = "ipv4 2 %s 6 120 ESTABLISHED src=192.0.2.2 dst=%s sport=1101 dport=443 bytes=500 src=%s dst=192.0.2.2 sport=443 dport=1101 bytes=1900\n"
+	flow := func(protocol, address string) string { return fmt.Sprintf(template, protocol, address, address) }
+	owners := map[string]string{"192.0.2.2": "fixture"}
+	for _, tc := range []struct {
+		name, snapshot, flows, expected string
+	}{
+		{"unique", hint, flow("tcp", "198.18.0.2"), "?observed.example|198.18.0.2"},
+		{"kernel collision", hint, flow("tcp", "198.18.0.2") + flow("tcp", "198.18.0.3"), "198.18.0.2"},
+		{"proxy collision", hint + "," + conflicting, flow("tcp", "198.18.0.2"), "198.18.0.2"},
+		{"UDP", strings.Replace(hint, "tcp", "udp", 1), flow("udp", "198.18.0.2"), "198.18.0.2"},
+		{"different known destination", strings.Replace(hint, `"destinationIP":""`, `"destinationIP":"198.18.0.3"`, 1), flow("tcp", "198.18.0.2"), "198.18.0.2"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			labels, err := readConnectionDomains(strings.NewReader(`{"connections":[`+tc.snapshot+`]}`), owners)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, totals, err := collect(strings.NewReader(tc.flows), owners, nil, nil, owners, 50, domainEvidence{clash: labels})
+			if err != nil || len(totals) == 0 || totals[0].target != tc.expected {
+				t.Fatalf("attribution %v: %v", totals, err)
+			}
+		})
+	}
+
+	page := paginateTargets(map[string]usage{"?observed.example|198.18.0.2": {Upload: 5, Download: 10}}, map[string]string{"observed.example": "Video"}, 0, "observed", subscriptionIndex{}, nil)
+	if page.Total != 1 || !page.Rows[0].Inferred || page.Rows[0].Group != "" || len(page.Apps) != 0 {
+		t.Fatalf("candidate was treated as confirmed: %+v", page)
+	}
+}
+
+func TestHistoricalDomainsEnrichOnlyBareTargets(t *testing.T) {
+	p := testPaths(t)
+	const id = "02:00:00:00:00:11"
+	const peer = "203.0.113.23"
+	const date = "2026-11-30"
+	days := []day{
+		{Date: date, Targets: map[string]map[string]usage{
+			id:                  {peer: {Upload: 40}, "direct.example|" + peer: {Upload: 20}, "203.0.113.24": {Download: 10}},
+			"02:00:00:00:00:22": {"~recent.example,archived.example|" + peer: {Upload: 1}},
+		}},
+	}
+	if err := writeJSON(filepath.Join(p.runtime, "usage.json"), days, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := writeJSON(p.mappingPath(), domainMappings{
+		"archived.example|" + peer:   {LastSeen: "2026-09-01", Sources: mappingConnection},
+		"other.example|203.0.113.25": {LastSeen: date, Sources: mappingDNS},
+	}, true); err != nil {
+		t.Fatal(err)
+	}
+	result, err := p.targetDetails(strings.NewReader(fmt.Sprintf(
+		`{"id":%q,"day":%q,"page":0,"query":"archived.example"}`, id, date)))
+	if err != nil || len(result.Rows) != 1 {
+		t.Fatalf("historical name search returned %+v, %v", result, err)
+	}
+	row := result.Rows[0]
+	if row.Address != peer || row.Domain != "" || row.HistoryTotal != 3 || row.Group != "" || row.Upload != 40 ||
+		row.History[0].Domain != "archived.example" || row.History[0].LastSeen != date ||
+		row.History[0].Sources != mappingConnection|mappingDNS || len(result.Apps) != 0 ||
+		result.Coverage.Unknown != (usage{Upload: 40, Download: 10}) {
+		t.Fatalf("historical evidence changed confirmed records or coverage: %+v", result)
+	}
+	all, err := p.targetDetails(strings.NewReader(fmt.Sprintf(`{"id":%q,"day":%q}`, id, date)))
+	if err != nil || len(all.Rows) != 3 || all.Rows[1].Domain != "direct.example" || len(all.Rows[1].History) != 0 ||
+		all.Rows[2].Address != "203.0.113.24" || len(all.Rows[2].History) != 0 {
+		t.Fatalf("unexpected enrichment: %+v, %v", all, err)
 	}
 }

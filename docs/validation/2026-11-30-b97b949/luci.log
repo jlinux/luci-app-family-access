@@ -1,0 +1,2 @@
+LuCI mode preservation, retained schedules, inline validation and scheduling passed
+Managed device filter preserves enrolled devices that are not currently discovered

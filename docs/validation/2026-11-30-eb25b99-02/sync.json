@@ -1,0 +1,7 @@
+{
+  "initial_telegram_disabled": true,
+  "telegram_domain_rules": 21,
+  "telegram_ip_prefixes": 12,
+  "upstream_sync_succeeded": true,
+  "all_subscriptions_disabled_after_test": true
+}

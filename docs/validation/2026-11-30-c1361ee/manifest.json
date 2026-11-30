@@ -1,0 +1,80 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "build.log",
+      "bytes": 209,
+      "sha256": "9c9385d435a29ef141bfb4c93608df4018b7b62b365a57662d63d183e893fcce"
+    },
+    {
+      "path": "catalog.json",
+      "bytes": 651,
+      "sha256": "351e3442e5cd7477ecf2e400e4387e571df55256bf0b21f07fa7d001385ae245"
+    },
+    {
+      "path": "deploy.log",
+      "bytes": 198,
+      "sha256": "61cedbb8fdfc7587e60105eadd0fe0927ecb50a06070ea0681f3157f16c4e3d0"
+    },
+    {
+      "path": "environment.log",
+      "bytes": 88,
+      "sha256": "a8abcc3e9b44c43a77e69597f30ab05eded9c30e2ee1989c01fa3e60b2a93bc9"
+    },
+    {
+      "path": "go.log",
+      "bytes": 2693,
+      "sha256": "e70c88e7aaa20a250fa21fa419a3d0370b5ff7391f1894f34ef58bcd51acf8b4"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 402,
+      "sha256": "bbe19f8ffd3ce40ecb190445be1907289987bd73ee0515b70a48a6af2c35be60"
+    },
+    {
+      "path": "opkg.log",
+      "bytes": 1664,
+      "sha256": "90f5efa316786eadc81691403280f399c816f76937c268df3092f67ffc8e5dfd"
+    },
+    {
+      "path": "package.sha256.log",
+      "bytes": 85,
+      "sha256": "0c176461333c913c6389c4b09008bfa60c2e4d5001f3cc3497ff24192e95299e"
+    },
+    {
+      "path": "preflight.log",
+      "bytes": 365,
+      "sha256": "0a287d846c67b381ea8d26bca02cabe07f0c818ce393e5e981321d70704aae9e"
+    },
+    {
+      "path": "report.html",
+      "bytes": 2423,
+      "sha256": "0beb358aa493b9ba8a804ba83daeede9844ee756ce46123c2fe88943c889a2e2"
+    },
+    {
+      "path": "runtime.log",
+      "bytes": 293,
+      "sha256": "fc559466806380d7956933765c84a53516b3abc14e8420eea8ddb5da11fab1f2"
+    },
+    {
+      "path": "source-probe.log",
+      "bytes": 242,
+      "sha256": "f3750e6bdbc57ab89ad80bf39fbf2d75b731a0e2b9a818399531470c05b0f38b"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2693,
+      "sha256": "3c70b10ac99d8bc4b603b79c4ac0c5defaeba5c62888afb19011eaaf517f469b"
+    },
+    {
+      "path": "targets.json",
+      "bytes": 199,
+      "sha256": "be947819e0c7eabbfa0dadbb7843cb0f166d29a0109a67a2c0ae8a01579c3ae9"
+    },
+    {
+      "path": "upstream.log",
+      "bytes": 498,
+      "sha256": "7cc1e13a797d69c56d1cf2fe32d190699b29d723fe2141f9eb69f752e4395fba"
+    }
+  ]
+}

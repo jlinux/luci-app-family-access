@@ -1,0 +1,3 @@
+0.1.9-r1 status showed upstream connection failures.
+Router curl probes: GitHub Raw checksum request timed out; jsDelivr returned HTTP 200.
+Router bulk jsDelivr probes: geosite.dat HTTP 200, 4353757 bytes; geoip.dat HTTP 200, 16676025 bytes.

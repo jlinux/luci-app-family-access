@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "de16056c32956fba4753cc7596e4414a440909c7"
+    }
+  ],
+  "environment": {
+    "firmware": "25.12-SNAPSHOT",
+    "package_manager": "opkg",
+    "previous_version": "0.1.5-r1",
+    "version": "0.1.6-r1"
+  },
+  "commands": [
+    "sha256sum -c SHA256SUMS",
+    "opkg --noaction install <two IPKs>",
+    "opkg install <two IPKs>",
+    "ubus call service list and family-access status/targets",
+    "compare package payload, installed files and served JavaScript",
+    "authenticated HTTPS GET/POST and domestic/external HTTPS probes"
+  ],
+  "run_mode": "使用已归档的原样安装包。独立认证 HTTPS 检查接受路由器自签名证书。Chromium 普通、无头、虚拟显示尝试未完成渲染。",
+  "passed": [
+    "rollback backup verification",
+    "upgrade to 0.1.6-r1",
+    "procd, status, targets, DNS listening",
+    "authenticated LuCI route and installed/served file integrity",
+    "OpenClash process and existing configuration comparison",
+    "domestic and external HTTPS"
+  ],
+  "failed": [
+    "automated Chromium rendering"
+  ],
+  "not_run": [
+    "quantitative DNS attribution coverage",
+    "power cycle",
+    "rollback execution"
+  ],
+  "observations": {
+    "dns_candidate_recorded_in_validation_window": false
+  },
+  "redaction": {
+    "staging_path_replaced": 0,
+    "method": "仅保留包版本、固定状态和验证布尔值。配置散列、进程标识、备份路径、地址、设备标识、访问内容和认证信息均留在归档外。"
+  },
+  "evidence": {
+    "browser.log": "browser.log",
+    "deploy.log": "deploy.log",
+    "environment.log": "environment.log",
+    "integrity.log": "integrity.log",
+    "luci.json": "luci.json",
+    "network.log": "network.log",
+    "preflight.log": "preflight.log",
+    "report.html": "report.html",
+    "runtime.log": "runtime.log",
+    "manifest.json": "manifest.json"
+  }
+}

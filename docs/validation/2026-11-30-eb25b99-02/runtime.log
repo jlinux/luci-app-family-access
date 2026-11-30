@@ -1,0 +1,12 @@
+family-accessd - 0.1.9-r1
+luci-app-family-access - 0.1.9-r1
+procd_running=true
+openclash_connection_interface=true
+dns_capture=listening
+global_mapping_available=true
+configuration_hashes_equal=true
+openclash_pids_equal=true
+ipk_payload_installed_and_served=true
+rollback_backup_verified=true
+domestic_https=200
+external_https=200

@@ -1,0 +1,8 @@
+=== RUN   TestPublicRuleSources
+    subscriptions_test.go:144: bilibili: 53 domain rules, 0 IP prefixes
+    subscriptions_test.go:144: douyin: 71 domain rules, 0 IP prefixes
+    subscriptions_test.go:144: youtube: 178 domain rules, 0 IP prefixes
+    subscriptions_test.go:144: telegram: 21 domain rules, 12 IP prefixes
+--- PASS: TestPublicRuleSources (1.21s)
+PASS
+ok  	family-access/cmd/family-accessd	1.220s

@@ -1,0 +1,6 @@
+=== RUN   TestMihomoCategoryRules
+    categories_test.go:88: Mihomo parsed all selected groups in the full public GeoSite data
+    categories_test.go:169: Mihomo enforced source-scoped allowlist, deny precedence and unmanaged access
+--- PASS: TestMihomoCategoryRules (0.53s)
+PASS
+ok  	family-access/cmd/family-accessd	0.532s

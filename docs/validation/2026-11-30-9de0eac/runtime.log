@@ -1,0 +1,10 @@
+25.12-SNAPSHOT
+family-accessd - 0.1.11-r1
+luci-app-family-access - 0.1.11-r1
+dns_capture=listening
+ipk_payload_installed_and_served=true
+configuration_hashes_equal=true
+openclash_pids_equal=true
+domestic_https=200
+external_https=200
+rollback_backup_verified=true

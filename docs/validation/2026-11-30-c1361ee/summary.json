@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "c1361ee2c1ff9c8575efe4e4de97d6d8edd74466"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs on Docker",
+    "router": "25.12-SNAPSHOT",
+    "versions": "environment.log",
+    "previous_release": "0.1.9-r1",
+    "release": "0.1.10-r1"
+  },
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "FAMILY_ACCESS_TEST_PUBLIC_RULES=1 go -C native test -run ^TestPublicRuleSources$ -count=1 -v ./...",
+    "node --check <LuCI view> && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output> && sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>",
+    "opkg --noaction install <packages> && opkg install <packages>",
+    "ubus call family-access subscriptions/subscription_change/targets",
+    "compare package payload and served asset, OpenClash process and configuration, domestic and external HTTPS"
+  ],
+  "run_mode": "原样 Git 快照和安装包。旧版实机诊断单独标明。前端静态资源核验接受路由器自签名证书。",
+  "passed": [
+    "Go race and vet",
+    "checksum failure retains old catalog",
+    "alternative source fallback",
+    "developer full HTTPS catalog and representative matching",
+    "LuCI fixture and opkg lifecycle",
+    "router upgrade and complete live synchronization",
+    "router catalog domain and IP queries",
+    "device detail RPC",
+    "OpenClash and HTTPS checks"
+  ],
+  "failed": [],
+  "not_run": [
+    "router browser rendering",
+    "production 24-hour actual scheduler interval",
+    "production rollback execution"
+  ],
+  "observations": {
+    "production_device_targets_rpc_passed": true,
+    "production_device_target_subscription_match_observed": false,
+    "production_ip_or_domain_candidate_observed": true,
+    "sample_pages_checked": 6
+  },
+  "redaction": {
+    "staging_paths_replaced": 0,
+    "method": "进程标识、设备记录、配置值、地址、会话、凭据及备份路径留在归档外。规则源统计和测试域名为公开数据。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "catalog.json": "catalog.json",
+    "deploy.log": "deploy.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "preflight.log": "preflight.log",
+    "report.html": "report.html",
+    "runtime.log": "runtime.log",
+    "source-probe.log": "source-probe.log",
+    "targets.json": "targets.json",
+    "upstream.log": "upstream.log",
+    "manifest.json": "manifest.json"
+  }
+}

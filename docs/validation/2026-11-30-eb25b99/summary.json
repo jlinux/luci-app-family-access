@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "eb25b997c5ee866bfa36fc228bc212115c1ca744"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs on Docker",
+    "versions": "environment.log",
+    "upstream": "MetaCubeX/meta-rules-dat meta branch over HTTPS from developer host"
+  },
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "FAMILY_ACCESS_TEST_PUBLIC_RULES=1 go -C native test -run ^TestPublicRuleSources$ -count=1 -v ./...",
+    "node --check <LuCI view> && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output> && sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>"
+  ],
+  "run_mode": "从原样被测提交导出。Go 更新行为使用合成响应及时间，公开源使用生产 HTTP 客户端；OpenWrt 容器网络隔离。",
+  "passed": [
+    "Go race and vet",
+    "scheduled and manual refresh",
+    "conditional download, invalid content fallback, retry recovery",
+    "confirmed grouping and IP hints",
+    "GitHub source compatibility",
+    "LuCI actions",
+    "OpenWrt package lifecycle and subscription RPC"
+  ],
+  "failed": [],
+  "not_run": [
+    "production router deployment",
+    "production router HTTPS and long-duration polling"
+  ],
+  "redaction": {
+    "removed_fields": 0,
+    "method": "只记录公开规则条数和合成环境结果，未采集实机数据或凭据。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "environment.log": "environment.log",
+    "github.log": "github.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "report.html": "report.html",
+    "manifest.json": "manifest.json"
+  }
+}

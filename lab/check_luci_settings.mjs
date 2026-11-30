@@ -7,6 +7,10 @@ const source = await readFile(new URL(
     import.meta.url
 ), "utf8");
 const calls = [];
+let targetResponse;
+let mappingResponse;
+let subscriptionResponse;
+const preferences = new Map();
 function element(tag, attrs, children) {
     if (attrs == null || typeof attrs !== "object" || Array.isArray(attrs) || attrs.tag) {
         children = attrs;
@@ -16,18 +20,31 @@ function element(tag, attrs, children) {
         tag, attrs, children: [children].flat(Infinity).filter(child => child != null), value: attrs.value ?? "", checked: attrs.checked != null,
         textContent: "", hidden: attrs.hidden != null,
         appendChild(child) { this.children.push(child); },
+        replaceChildren(...children) { this.children = children; },
         addEventListener(type, listener) { this[type] = listener; },
-        querySelector(tagName) { return find(this, node => node.tag === tagName); },
+        querySelector(selector) {
+            if (selector === ".fa-managed-filter input")
+                return find(find(this, node => node.attrs.class === "fa-managed-filter"), node => node.tag === "input");
+            return find(this, node => node.tag === selector);
+        },
         focus() { this.focused = true; },
     };
 }
 const view = runInNewContext("(() => {" + source + "\n})()", {
     E: element,
+    location: { pathname: "/family-access", search: "" },
+    localStorage: { setItem(key, value) { preferences.set(key, value); } },
     view: { extend: spec => spec },
     rpc: {
         declare({ method }) {
             return (...args) => {
                 calls.push([method, ...args]);
+                if (method === "targets" && targetResponse)
+                    return Promise.resolve(targetResponse);
+                if (method === "mappings" && mappingResponse)
+                    return Promise.resolve(mappingResponse);
+                if (method === "subscriptions" && subscriptionResponse)
+                    return Promise.resolve(subscriptionResponse);
                 return Promise.resolve({ ok: true, state: {}, policies: [], usage: [] });
             };
         },
@@ -89,3 +106,101 @@ assert.equal(stored.mode, "enforce");
 assert.equal(stored.paused, false);
 assert.deepEqual(stored.windows, [{ days: [0,1,2,3,4,5,6], start:"18:30", end:"20:00" }]);
 console.log("LuCI mode preservation, retained schedules, inline validation and scheduling passed");
+
+const names = ["online-managed", "online-unmanaged", "offline-managed"];
+const [online, other, offline] = ["02:00:00:00:00:01", "02:00:00:00:00:02", "02:00:00:00:00:03"];
+const overview = {
+    ok: true,
+    state: { devices: [{id: online, name: names[0], online: true}, {id: other, name: names[1], online: true}] },
+    policies: [{id: online, name: names[0], mode: "record"}, {id: offline, name: names[2], mode: "record"}],
+};
+view.panel = element("div");
+view.show(overview);
+const hasName = name => Boolean(find(view.panel, node => node.tag === "td" && node.children.includes(name)));
+assert(names.every(hasName));
+const filter = view.panel.querySelector(".fa-managed-filter input");
+filter.checked = true;
+filter.change();
+assert(hasName(names[0]) && !hasName(names[1]) && hasName(names[2]));
+assert(view.panel.querySelector(".fa-managed-filter input").focused);
+assert.equal(preferences.get("family-access:managed-only"), "1");
+console.log("Managed device filter preserves enrolled devices that are not currently discovered");
+
+targetResponse = {
+    ok: true, total: 2, page_size: 50, apps: [],
+    rows: [
+        { address: "198.51.100.80", dns: ["alpha.example", "video.example"], inferred: true, upload: 10, download: 20 },
+        { address: "203.0.113.80", domain: "matched.example", upload: 30, download: 40 }
+    ],
+    coverage: {
+        matched: { upload: 30, download: 40 },
+        candidate: { upload: 10, download: 20 },
+        unknown: { upload: 0, download: 0 }
+    }
+};
+view.overview = { ...overview, state: { ...overview.state, updated: "2026-11-30T18:30:00+08:00" } };
+await view.showDevice(online);
+const dns = find(view.panel, node => node.tag === "tr" &&
+    node.children.some(cell => cell.children?.includes("alpha.example、video.example")));
+assert(dns);
+assert(find(dns, node => node.children.includes("DNS · 多个候选")));
+assert(!find(dns, node => node.tag === "button"));
+assert(find(view.panel, node => node.tag === "button" && node.children.includes("归组")));
+assert(find(view.panel, node => node.tag === "li" && node.children[0].includes("候选 25.0%")));
+console.log("LuCI displays DNS candidates, restricts application grouping, and reports bytes by attribution class");
+
+targetResponse = {
+    ok: true, total: 1, page_size: 50, apps: [],
+    rows: [{address: "203.0.113.10", upload: 10, download: 20, app_hint: "GeoIP CN", categories: ["视频", "游戏及平台"], history_total: 1,
+        history: [{domain: "archived.example", last_seen: "2026-10-01", sources: 1}]}]
+};
+await view.showDevice(online);
+assert(find(view.panel, node => node.tag === "td" && node.children.includes("archived.example")));
+assert(find(view.panel, node => node.tag === "small" && node.children.includes("历史域名候选")));
+assert(find(view.panel, node => node.tag === "small" && node.children.includes("IP 地区")));
+assert(find(view.panel, node => node.tag === "td" && node.children.includes("视频、游戏及平台")));
+assert(find(view.panel, node => node.tag === "small" && node.children.includes("分类候选")));
+assert(!find(view.panel, node => node.tag === "button" && node.children.includes("归组")));
+console.log("LuCI labels historical domain candidates and GeoIP regions separately");
+
+mappingResponse = {
+    ok: true, total: 1, page_size: 50,
+    rows: [{ address: "198.51.100.80", domain: "archived.example", last_seen: "2026-10-01", sources: 3 }]
+};
+view.show(overview);
+assert(find(view.panel, node => node.tag === "a" && node.attrs.href === "#view=mappings"));
+await view.showMappings();
+assert.deepEqual(calls.at(-1), ["mappings", 0, ""]);
+assert(find(view.panel, node => node.tag === "a" && node.children.includes("← 设备列表")));
+for (const text of ["archived.example", "2026-10-01", "连接匹配、DNS 应答"])
+    assert(find(view.panel, node => node.tag === "td" && node.children.includes(text)));
+console.log("LuCI historical mappings show old domain, address, date and sources");
+
+subscriptionResponse = {
+    ok: true, enabled: true, source: "https://github.com/MetaCubeX/meta-rules-dat",
+    version: { groups: 812, domains: 100000, ips: 900000 }, sync: { error: "连接或下载超时" },
+    rows: [{ id: "telegram", name: "Telegram", domains: 21, ips: 12 }], page_size: 50, total: 1
+};
+view.show(overview);
+assert(find(view.panel, node => node.tag === "a" && node.attrs.href === "#view=subscriptions"));
+await view.showSubscriptions();
+assert(find(view.panel, node => node.tag === "td" && node.children.includes("Telegram · telegram")));
+assert(find(view.panel, node => node.tag === "p" && node.children.includes("连接或下载超时")));
+const sync = find(view.panel, node => node.tag === "button" && node.children.includes("立即同步"));
+await sync.attrs.click({currentTarget: sync});
+assert(calls.some(call => call[0] === "subscription_change" && call[1] === "catalog" && call[2] === "sync"));
+console.log("LuCI shows the complete catalog and queues manual synchronization");
+
+view.overview = { ...overview, categories: [{ id: "video", name: "视频" }, { id: "education", name: "教育" }] };
+const categoryForm = view.settingsForm({ ...existing, mode: "record", categories: {
+    allow: ["education"], deny: [], addresses: ["192.0.2.15"]
+}}, { can_enforce: true }, true, () => {});
+const video = find(categoryForm, node => node.attrs.name === "category-video");
+video.value = "deny";
+await submit(categoryForm);
+const [categoryMethod, categoryInput] = calls.pop();
+assert.equal(categoryMethod, "change");
+assert.deepEqual(JSON.parse(categoryInput).categories, {
+    allow: ["education"], deny: ["video"], addresses: ["192.0.2.15"]
+});
+console.log("Device settings preserve the category allowlist and save a separate denylist");

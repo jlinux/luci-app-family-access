@@ -37,6 +37,12 @@ sleep 1
 ubus -v list family-access
 ubus call service list | jsonfilter -e "@[\"family-accessd\"].instances.instance1.running" | grep -x true
 ubus call family-access status | jsonfilter -e "@.ok" | grep -x true
+ubus call family-access subscriptions "{\"page\":0,\"query\":\"\"}" | jsonfilter -e "@.enabled" | grep -x false
+test ! -e /etc/family-access/rules
+ubus call family-access subscription_change "{\"id\":\"catalog\",\"action\":\"enable\"}" | jsonfilter -e "@.ok" | grep -x true
+ubus call family-access subscriptions "{\"page\":0,\"query\":\"\"}" | jsonfilter -e "@.enabled" | grep -x true
+ubus call family-access subscription_change "{\"id\":\"catalog\",\"action\":\"disable\"}" | jsonfilter -e "@.ok" | grep -x true
+ubus call family-access subscriptions "{\"page\":0,\"query\":\"\"}" | jsonfilter -e "@.enabled" | grep -x false
 ubus call family-access status | jsonfilter -e "@.state.updated" | grep -E "\+08:00$"
 test -f /etc/family-access/usage.json.corrupt-*
 grep -Fx /etc/family-access/settings.json /lib/upgrade/keep.d/family-accessd
@@ -46,6 +52,9 @@ rule="{\"rule\":\"{\\\"id\\\":\\\"02:00:00:00:00:99\\\",\\\"name\\\":\\\"fixture
 ubus call family-access change "$rule" | jsonfilter -e "@.ok" | grep -x true
 ubus call family-access status | jsonfilter -e "@.policies[0].mode" | grep -x record
 test -s /etc/family-access/settings.json
+category_rule="{\"rule\":\"{\\\"id\\\":\\\"192.0.2.15\\\",\\\"name\\\":\\\"category-fixture\\\",\\\"mode\\\":\\\"record\\\",\\\"categories\\\":{\\\"allow\\\":[\\\"education\\\"],\\\"deny\\\":[\\\"games\\\"]}}\"}"
+ubus call family-access change "$category_rule" | jsonfilter -e "@.ok" | grep -x true
+ubus call family-access category_rules "{\"id\":\"192.0.2.15\"}" | jsonfilter -e "@.yaml" | grep -F "SRC-IP-CIDR,192.0.2.15/32"
 if nft list table inet family_access >/dev/null 2>&1; then
     exit 1
 fi
@@ -56,6 +65,39 @@ ubus call family-access repair "{\"revision\":\"$revision\",\"index\":-1}" | jso
 test -f /etc/family-access/settings.json.corrupt-*
 ubus call family-access change "$rule" | jsonfilter -e "@.ok" | grep -x true
 printf "%s\n" "[]" > /etc/family-access/usage.json
+
+# Seed old traffic and two old per-device archives, then restart the actual daemon.
+/etc/init.d/family-accessd stop
+sleep 1
+cat > /etc/family-access/usage.json <<\HISTORICAL
+[{"date":"2026-10-01","devices":{},"targets":{"02:00:00:00:00:99":{"historical.example|198.51.100.80":{"upload":1,"download":0}}}}]
+HISTORICAL
+mkdir -p /etc/family-access/domains
+cat > /etc/family-access/domains/02:00:00:00:00:98.json <<\OLDMAP
+{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-02","sources":1}}
+OLDMAP
+cat > /etc/family-access/domains/02:00:00:00:00:99.json <<\OLDMAP
+{"rolled-out.example|198.51.100.81":{"last_seen":"2026-10-03","sources":2}}
+OLDMAP
+/etc/init.d/family-accessd start
+mapping="{\"page\":0,\"query\":\"historical.example\"}"
+for attempt in 1 2 3 4 5; do
+    test -s /etc/family-access/domain-map.json && break
+    sleep 1
+done
+ubus call family-access mappings "$mapping" | jsonfilter -e "@.rows[0].last_seen" | grep -Fx 2026-10-01
+merged=$(ubus call family-access mappings "{\"page\":0,\"query\":\"rolled-out.example\"}")
+test "$(printf "%s\n" "$merged" | jsonfilter -e "@.total")" = 1
+test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].sources")" = 3
+test "$(printf "%s\n" "$merged" | jsonfilter -e "@.rows[0].last_seen")" = 2026-10-03
+/etc/init.d/family-accessd stop
+sleep 1
+printf "%s\n" "[]" > /etc/family-access/usage.json
+/etc/init.d/family-accessd start
+sleep 1
+ubus call family-access mappings "$mapping" | jsonfilter -e "@.rows[0].domain" | grep -Fx historical.example
+sysupgrade -l | grep -Fx /etc/family-access/domain-map.json
+printf "%s\n" "Global mappings migrated, merged across devices, and retained by sysupgrade"
 sysupgrade -l | grep -Fx /etc/family-access/settings.json
 sysupgrade -l | grep -Fx /etc/family-access/usage.json
 opkg remove luci-app-family-access

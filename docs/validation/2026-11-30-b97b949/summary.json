@@ -1,0 +1,59 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "b97b9492cea7e78588f1b9cf3e87c6484b175db0"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs in Docker",
+    "router": "OpenWrt with OpenClash and LuCI",
+    "browser": "HeadlessChrome/156.0.8078.4",
+    "versions": "environment.log"
+  },
+  "commands": [
+    "./native/build.sh <output>",
+    "go test -race -count=1 -v ./...; go vet ./...",
+    "./lab/test_openwrt_packages.sh <fixture> <output>",
+    "node --check <LuCI view>; node lab/check_luci_settings.mjs",
+    "sha256sum -c SHA256SUMS; opkg --noaction install <packages>; opkg install <packages>",
+    "compare installed IPK payload hashes; ubus call family-access status",
+    "authenticated Chromium filtering and reload; curl domestic and external HTTPS"
+  ],
+  "run_mode": "使用原样构建包。实机浏览器对路由器自签名证书使用独立临时例外。",
+  "passed": [
+    "Go attribution and exclusions",
+    "fixture lifecycle",
+    "target upgrade",
+    "installed payload hashes",
+    "live OpenClash candidate",
+    "LuCI filter and reload",
+    "domestic and external HTTPS"
+  ],
+  "failed": [],
+  "not_run": [
+    "DNS capture",
+    "encrypted hostname attribution",
+    "router reboot"
+  ],
+  "redaction": {
+    "auth_fields_archived": 0,
+    "method": "实机记录仅保留布尔结果和通用版本输出。未记录用户域名、设备标识、地址和认证信息。"
+  },
+  "evidence": {
+    "browser.json": "browser.json",
+    "build.log": "build.log",
+    "deploy.log": "deploy.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "network.log": "network.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "report.html": "report.html",
+    "runtime.log": "runtime.log",
+    "verify.log": "verify.log",
+    "manifest": "manifest.json"
+  }
+}

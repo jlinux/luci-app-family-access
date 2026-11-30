@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.7-r1 历史域名映射验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a></nav>
+<main>
+<h1>0.1.7-r1 历史域名映射验收</h1>
+<p>实际被测提交为 <code>83e4913025e190e0f61d5b9fba88bf680af1e5aa</code>。从该 Git 快照构建两个 IPK，并通过 SHA-256 校验。隔离环境为官方 OpenWrt 24.10.5 x86/64 文件系统与 Linux 宿主内核。实机使用 OpenWrt 25.12-SNAPSHOT 和 opkg。<a href="environment.log">隔离环境</a> · <a href="build.log">包哈希</a> · <a href="package.sha256.log">校验结果</a></p>
+<ul>
+<li>验证历史映射按设备持久保存。流量历史清空并重启服务后，仍能查询旧映射。OpenWrt 的 sysupgrade 备份列表包含该文件。<a href="go.log">Go</a> · <a href="opkg.log">容器安装与重启</a></li>
+<li>验证被动 DNS 采集可把受管设备的域名和 IP 对写入历史。LuCI 视图测试覆盖查找入口、来源与日期。<a href="dns.log">隔离网桥</a> · <a href="luci.log">LuCI</a></li>
+<li>实机保存并校验 0.1.6-r1 包与数据备份，升级至 0.1.7-r1。通过映射 RPC 读取持久数据，并逐条验证升级前备份中已有的域名与 IP 对已迁移。DNS 监听正常，安装包与已提供的 LuCI 脚本逐文件比对一致。OpenClash 进程和现有网络配置通过比对，国内外 HTTPS 探测均返回 200。<a href="preflight.log">预演</a> · <a href="deploy.log">安装</a> · <a href="runtime.log">实机检查</a></li>
+</ul>
+<p>实机进行了插件升级。服务重启后的持久性和 sysupgrade 备份清单在隔离环境验证。实机浏览器渲染、固件升级和断电恢复未在本轮执行。公开日志仅记录合成数据及实机布尔结果。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main>
+</body>
+</html>

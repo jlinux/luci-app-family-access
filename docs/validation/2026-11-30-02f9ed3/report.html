@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.8-r1 全局历史域名映射验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style></head>
+<body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.8-r1 全局历史域名映射验收</h1>
+<p>实际被测提交 <code>02f9ed3ab82a68f4f228caef48b570d2c0a54821</code>。从 Git 快照构建，隔离测试使用 OpenWrt 24.10.5 x86/64 文件系统与 Linux 宿主内核。<a href="environment.log">环境</a> · <a href="build.log">包哈希</a> · <a href="package.sha256.log">包校验</a></p>
+<ul>
+<li>隔离环境复核两台设备的相同域名和 IP 合并为一条，保留所有来源与最近记录日。旧版已脱离七天流量明细的映射成功迁入。重启后可以读取全局归档，并进入 sysupgrade 备份列表。<a href="opkg.log">容器验收</a></li>
+<li>Go 竞态检查、DNS 网桥和 LuCI 全局入口测试通过。<a href="go.log">Go</a> · <a href="dns.log">DNS</a> · <a href="luci.log">LuCI</a></li>
+<li>实机从 0.1.7-r1 升至 0.1.8-r1。逐条核验旧设备归档的域名和 IP，确认全局查询无需设备 ID。核对设备配置、OpenClash 进程和已加载的前端文件。国内外 HTTPS 探测通过。<a href="preflight.log">预演</a> · <a href="deploy.log">安装</a> · <a href="runtime.log">实机检查</a></li>
+</ul>
+<p>实机浏览器渲染与整机重启未执行。旧设备归档与旧版本安装包保留在路由器端，供回退使用。<a href="../2026-11-30-1df8678/report.html">前一轮试验</a></p>
+<p><a href="summary.json">摘要</a> · <a href="manifest.json">证据清单</a></p></main></body></html>

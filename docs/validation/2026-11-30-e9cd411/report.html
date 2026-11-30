@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.13-r1 多分类候选验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.13-r1 多分类候选验收</h1>
+<p>实际被测提交 <code>e9cd411fdcf209ffd4ee37255ef40e3be46f5516</code>。包测试使用 OpenWrt 24.10.5 x86/64 容器和 Linux 宿主内核。<a href="environment.log">环境</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">包校验</a></p>
+<ul>
+<li>Go 测试覆盖确认域名、多历史域名、DNS 和端口候选、服务 IP 网段及纯地区数据，验证分类搜索、去重和流量汇总。<a href="go.log">Go</a></li>
+<li>同步上游完整规则，用 Google Play 的公开域名后缀验证历史候选能匹配「应用商店」。Mihomo 加载上游 GeoSite 文件并完成导出与隔离执行回归。<a href="upstream.log">上游规则</a> · <a href="mihomo.log">Mihomo</a></li>
+<li>LuCI 视图测试确认同一单元格显示多个分类和「分类候选」标记。OpenWrt 容器完成安装、卸载、分类规则 RPC 和既有历史回归。<a href="luci.log">LuCI</a> · <a href="opkg.log">OpenWrt</a></li>
+</ul>
+<p>本轮覆盖隔离环境，正式路由器的升级和浏览器验收待执行。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

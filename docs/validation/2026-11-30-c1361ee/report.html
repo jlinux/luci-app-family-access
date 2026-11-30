@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.10-r1 整库同步与部署验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head>
+<body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.10-r1 整库同步与部署验收</h1>
+<p>实际被测提交 <code>c1361ee2c1ff9c8575efe4e4de97d6d8edd74466</code>。隔离环境为 OpenWrt 24.10.5 x86/64 容器及 Linux 宿主内核，实机为 OpenWrt 25.12-SNAPSHOT。<a href="environment.log">开发与测试环境</a> · <a href="build.log">包哈希</a> · <a href="package.sha256.log">校验结果</a></p>
+<ul>
+<li>0.1.9 实机探测复现 GitHub Raw 超时。jsDelivr 提供两份完整数据，0.1.10 从实机下载、校验并建立索引。实机整库数为 1,815 个分组、223,196 条域名规则和 1,071,561 条 IP 网段。手动检查版本未变化时沿用现有索引。<a href="source-probe.log">下载诊断</a> · <a href="catalog.json">整库结果</a></li>
+<li>实机测试查询哔哩哔哩、抖音、YouTube、Steam 公开域名及一个 Telegram 网段地址。设备访问明细 RPC 通过，抽样的已有记录出现候选标签。数据未抽到带明确订阅归组的实机流量。Go 合成测试覆盖明确域名自动归组、IP 候选和校验失败保留旧库。<a href="targets.json">访问明细摘要</a> · <a href="go.log">Go 测试</a> · <a href="upstream.log">开发机公开上游测试</a></li>
+<li>实机从 0.1.9-r1 升级，旧包和插件数据已备份。已安装后端与提供的前端资源经逐文件核对。OpenClash 进程和配置比对一致，国内外 HTTPS 探测返回 200。<a href="preflight.log">预演</a> · <a href="deploy.log">升级</a> · <a href="runtime.log">实机状态</a></li>
+<li>容器完成安装与卸载，验证订阅启停和历史映射。LuCI 视图测试检查整库入口、状态和操作。<a href="opkg.log">OpenWrt</a> · <a href="luci.log">LuCI</a></li>
+</ul>
+<p>实机浏览器渲染和持续 24 小时运行未在本轮执行。实机日志只包含公开测试样例和核验结果。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main></body></html>

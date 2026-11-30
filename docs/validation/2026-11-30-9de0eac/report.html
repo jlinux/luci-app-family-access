@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.11-r1 历史域名候选验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.11-r1 历史域名候选验收</h1>
+<p>实际被测提交 <code>9de0eac0802491c240e0ad9d78e6269758852c88</code>。隔离环境为官方 OpenWrt 24.10.5 x86/64 容器及 Linux 宿主内核，实机为 OpenWrt 25.12-SNAPSHOT。<a href="environment.log">测试环境</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">包校验</a></p>
+<ul>
+<li>实机遍历 1191 条保留的目标明细。1037 条纯 IP 明细中，254 条补充了域名候选。按该域名搜索可找到原记录。个案 IP 在本地没有对应的域名证据，页面保留 GeoIP 地区。<a href="history.json">历史检查摘要</a></li>
+<li>回归测试覆盖全局归档及近期快照合并、候选搜索、连接证据优先、原始流量累计和确认分组。LuCI 视图测试验证历史候选与 GeoIP 地区的显示。<a href="go.log">Go</a> · <a href="luci.log">LuCI</a></li>
+<li>隔离环境验证包安装与卸载。实机从 0.1.10-r1 升级，已备份旧包、设置和历史数据。可重新生成的公开订阅索引留在原位置。安装文件校验通过，OpenClash 进程及配置通过比对，国内外 HTTPS 探测均为 200。<a href="opkg.log">容器</a> · <a href="preflight.log">预演</a> · <a href="deploy.log">部署</a> · <a href="runtime.log">实机运行</a></li>
+</ul>
+<p>实机验证使用 RPC 与前端资源核对。浏览器渲染由视图测试覆盖。实机归档只保留汇总计数和检查结果。</p>
+<p><a href="summary.json">摘要</a> · <a href="manifest.json">清单</a></p></main></body></html>

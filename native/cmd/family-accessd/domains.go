@@ -15,8 +15,19 @@ import (
 	"time"
 )
 
+type domainEvidence struct {
+	clash map[flowTuple]string
+	dns   func(string, netip.Addr, time.Time) string
+	now   time.Time
+}
+
 type flowTuple struct {
 	protocol, source, target, sport, dport string
+}
+
+func (tuple flowTuple) withoutTarget() flowTuple {
+	tuple.target = ""
+	return tuple
 }
 
 type controllerConnection struct {
@@ -25,6 +36,7 @@ type controllerConnection struct {
 	DestinationIP   string          `json:"destinationIP"`
 	SourcePort      json.RawMessage `json:"sourcePort"`
 	DestinationPort json.RawMessage `json:"destinationPort"`
+	SniffHost       string          `json:"sniffHost"`
 	Host            string          `json:"host"`
 }
 
@@ -71,15 +83,29 @@ func readConnectionDomains(r io.Reader, owners map[string]string) (map[flowTuple
 		return nil, err
 	}
 	domains := map[flowTuple]string{}
+	endpointCounts := map[flowTuple]int{}
+	candidates := map[flowTuple]string{}
 	for _, entry := range snapshot.Connections {
 		m := entry.Metadata
 		tuple := flowTuple{strings.ToLower(m.Network), addressString(m.SourceIP), addressString(m.DestinationIP),
 			connectionPort(m.SourcePort), connectionPort(m.DestinationPort)}
-		if owners[tuple.source] == "" || tuple.target == "" || tuple.sport == "" || tuple.dport == "" {
+		if owners[tuple.source] == "" || tuple.sport == "" || tuple.dport == "" {
 			continue
 		}
-		host := domainName(m.Host)
+		endpoint := tuple.withoutTarget()
+		endpointCounts[endpoint]++
+		host := domainName(m.SniffHost)
 		if host == "" {
+			host = domainName(m.Host)
+		}
+		if host == "" {
+			continue
+		}
+		if tuple.target == "" {
+			// UDP clients may use one socket for multiple destinations.
+			if tuple.protocol == "tcp" && m.DestinationIP == "" {
+				candidates[endpoint] = host
+			}
 			continue
 		}
 		if previous, found := domains[tuple]; found && previous != host {
@@ -87,6 +113,11 @@ func readConnectionDomains(r io.Reader, owners map[string]string) (map[flowTuple
 			domains[tuple] = ""
 		} else {
 			domains[tuple] = host
+		}
+	}
+	for endpoint, host := range candidates {
+		if endpointCounts[endpoint] == 1 {
+			domains[endpoint] = host
 		}
 	}
 	return domains, nil

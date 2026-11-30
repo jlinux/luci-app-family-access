@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.9-r1 应用规则订阅部署</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a> · <a href="../2026-11-30-eb25b99/report.html">构建与隔离测试</a></nav>
+<main>
+<h1>0.1.9-r1 应用规则订阅部署</h1>
+<p>使用被测提交 <code>eb25b997c5ee866bfa36fc228bc212115c1ca744</code> 的原样 IPK，在 OpenWrt 25.12-SNAPSHOT 上从 0.1.8-r1 升级至 0.1.9-r1。旧版安装包与插件数据已备份并验证。<a href="environment.log">系统环境</a> · <a href="preflight.log">安装预演</a> · <a href="deploy.log">升级</a></p>
+<ul>
+<li>实机订阅任务通过 HTTPS 同步 Telegram 的 21 条域名规则与 12 个 IP 网段。记录到一次连接失败，重试成功。测试完成后四个订阅均为停用状态。<a href="sync.json">同步结果</a> · <a href="retry.log">重试记录</a></li>
+<li>认证进入 LuCI 返回 HTTP 200，已安装后端以及 LuCI 提供的脚本与安装包相符。DNS 监听及全局域名映射仍可用。<a href="luci.json">认证访问</a> · <a href="runtime.log">运行检查</a></li>
+<li>OpenClash 进程和配置通过升级前后比对，国内外 HTTPS 探测均返回 200。<a href="runtime.log">联网检查</a></li>
+</ul>
+<p>实机浏览器渲染及长时间自动更新未测。开发机四个规则集的下载验证及隔离环境模拟更新见构建报告。实机归档只包含通用状态、版本和公开规则条数。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">证据清单</a></p>
+</main></body></html>

@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "927d4af65fbbca13fdc7ba5e0939420ba325f3ba"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs on Docker",
+    "engine": "Mihomo v1.19.23",
+    "versions": "environment.log"
+  },
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "FAMILY_ACCESS_MIHOMO=/usr/bin/mihomo FAMILY_ACCESS_MIHOMO_GEOSITE=<public geosite.dat> go -C native test -run ^TestMihomoCategoryRules$ -count=1 -v ./...",
+    "node --check <LuCI view> && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output> && sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>"
+  ],
+  "run_mode": "从原样 Git 快照导出。Mihomo 语法验收用公开数据，分类执行使用隔离的合成 HTTP 服务与域名。",
+  "passed": [
+    "Go race and vet",
+    "Mihomo checks all exported category groups with public GeoSite",
+    "allowlist, blacklist precedence, source scoping and unmanaged traffic with isolated Mihomo",
+    "LuCI settings fixture",
+    "OpenWrt package and category export RPC"
+  ],
+  "failed": [],
+  "not_run": [
+    "production router deployment",
+    "real OpenClash custom rule import and reload",
+    "production TUN and bypass coverage"
+  ],
+  "redaction": {
+    "removed_fields": 0,
+    "method": "仅记录公共数据哈希及合成测试。未读取实机配置或用户流量。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "mihomo.log": "mihomo.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "report.html": "report.html",
+    "manifest.json": "manifest.json"
+  }
+}

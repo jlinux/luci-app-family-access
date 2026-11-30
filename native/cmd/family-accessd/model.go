@@ -27,11 +27,12 @@ type window struct {
 }
 
 type policy struct {
-	ID      string   `json:"id"`
-	Name    string   `json:"name"`
-	Mode    string   `json:"mode"`
-	Paused  bool     `json:"paused"`
-	Windows []window `json:"windows"`
+	ID         string          `json:"id"`
+	Name       string          `json:"name"`
+	Mode       string          `json:"mode"`
+	Paused     bool            `json:"paused"`
+	Windows    []window        `json:"windows"`
+	Categories *categoryPolicy `json:"categories,omitempty"`
 }
 
 type config struct {
@@ -64,10 +65,12 @@ type health struct {
 	CanEnforce   bool     `json:"can_enforce"`
 	Reason       string   `json:"reason"`
 	DomainSource bool     `json:"domain_source"`
+	DNSCapture   string   `json:"dns_capture,omitempty"`
 	Accounting   string   `json:"accounting"`
 	Active       []string `json:"active"`
 	Timezone     string   `json:"timezone,omitempty"`
 	HistoryIssue string   `json:"history_issue,omitempty"`
+	MappingIssue string   `json:"mapping_issue,omitempty"`
 	Issue        string   `json:"issue,omitempty"`
 }
 
@@ -138,10 +141,14 @@ func writeJSON(path string, value any, durable bool) error {
 }
 
 func (p paths) lock() (func(), error) {
+	return p.lockFile("lock")
+}
+
+func (p paths) lockFile(name string) (func(), error) {
 	if err := os.MkdirAll(p.runtime, 0700); err != nil {
 		return nil, err
 	}
-	f, err := os.OpenFile(filepath.Join(p.runtime, "lock"), os.O_CREATE|os.O_RDWR, 0600)
+	f, err := os.OpenFile(filepath.Join(p.runtime, name), os.O_CREATE|os.O_RDWR, 0600)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +215,7 @@ func (rule *policy) validate() error {
 			seen[d] = true
 		}
 	}
-	return nil
+	return rule.validateCategories()
 }
 
 func (rule policy) denied(now time.Time) bool {

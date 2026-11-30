@@ -125,18 +125,18 @@ func TestOwnershipChangeEstablishesNewBaseline(t *testing.T) {
 	prefixes := []netip.Prefix{netip.MustParsePrefix("192.0.2.0/24")}
 	original := map[string]string{"192.0.2.2": "first"}
 	current := map[string]string{"192.0.2.2": "second"}
-	baseline, _, err := collect(strings.NewReader(start), original, prefixes, nil, nil, 50)
+	baseline, _, err := collect(strings.NewReader(start), original, prefixes, nil, nil, 50, domainEvidence{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, prior := range []map[string]string{original, {"192.0.2.5": "second"}} {
-		_, changes, err := collect(strings.NewReader(start), current, prefixes, baseline, prior, 50)
+		_, changes, err := collect(strings.NewReader(start), current, prefixes, baseline, prior, 50, domainEvidence{})
 		if err != nil || len(changes) > 0 {
 			t.Fatalf("wrongly counted old flow: %+v %v", changes, err)
 		}
 	}
 	freshFlow := strings.ReplaceAll(start, "1101", "1102")
-	_, changes, err := collect(strings.NewReader(freshFlow), original, prefixes, baseline, original, 50)
+	_, changes, err := collect(strings.NewReader(freshFlow), original, prefixes, baseline, original, 50, domainEvidence{})
 	if err != nil || len(changes) != 1 || changes[0].bytes != (usage{500, 1900}) {
 		t.Fatalf("new flow for established owner: %+v %v", changes, err)
 	}

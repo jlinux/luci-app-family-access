@@ -1,0 +1,3 @@
+Initial subscription validation was interrupted by the shell handling of a missing error field.
+A subsequent attempt reported a transient upstream connection failure.
+The final test waited for a new check timestamp and succeeded with the original packages and configuration.

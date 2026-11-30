@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.6-r1 路由器部署验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head>
+<body>
+<nav><a href="../index.html">验证记录</a> · <a href="../2026-11-30-de16056/report.html">构建与隔离测试</a></nav>
+<main>
+<h1>0.1.6-r1 路由器部署验收</h1>
+<p>实际安装包构建提交为 <code>de16056c32956fba4753cc7596e4414a440909c7</code>。目标运行 OpenWrt 25.12-SNAPSHOT，通过 opkg 将两个插件包从 0.1.5-r1 更新至 0.1.6-r1。<a href="environment.log">环境</a></p>
+<ul>
+<li>保存并校验 0.1.5-r1 两个安装包，以及配置与历史备份。通过 opkg 安装预演、正式升级和安装文件比对。<a href="preflight.log">预演</a> · <a href="deploy.log">安装</a> · <a href="integrity.log">校验</a></li>
+<li>procd 运行正常，状态 RPC、设备目标覆盖率 RPC、DNS 监听和 OpenClash 元数据接口均可用。认证后的 LuCI 页面返回 HTTP 200，前端脚本与包内文件一致。<a href="runtime.log">运行状态</a> · <a href="luci.json">LuCI 入口</a></li>
+<li>OpenClash 进程和配置，以及防火墙、网络、DHCP 和插件设置比对一致。国内外 HTTPS 探测均返回 200。<a href="integrity.log">比对</a> · <a href="network.log">联网</a></li>
+</ul>
+<p>验收窗口内尚无实机 DNS 候选记录，域名覆盖率需用已纳管设备产生新访问后测量。自动化 Chromium 渲染检查遇到调试管道和页面导航错误，使用认证 HTTPS 与 RPC 独立验收。<a href="browser.log">浏览器日志</a></p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main>
+</body>
+</html>

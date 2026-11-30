@@ -1,0 +1,9 @@
+family-accessd - 0.1.6-r1
+luci-app-family-access - 0.1.6-r1
+procd_running=true
+ubus_status_ok=true
+openclash_metadata_available=true
+enforcement_available=true
+dns_capture=listening
+targets_coverage_rpc=true
+dns_candidate_recorded=false

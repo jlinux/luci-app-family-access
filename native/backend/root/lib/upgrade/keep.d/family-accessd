@@ -1,3 +1,7 @@
 /etc/family-access/settings.json
 /etc/family-access/usage.json
 /etc/family-access/groups.json
+/etc/family-access/domains/
+/etc/family-access/domain-map.json
+/etc/family-access/subscriptions.json
+/etc/family-access/rules/

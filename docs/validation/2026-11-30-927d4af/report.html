@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.12-r1 分类名单验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a> · <a href="../../development.html">开发与使用</a></nav><main>
+<h1>0.1.12-r1 分类名单验收</h1>
+<p>被测提交 <code>927d4af65fbbca13fdc7ba5e0939420ba325f3ba</code>。隔离安装环境使用 OpenWrt 24.10.5 x86/64 文件系统和 Linux 宿主内核。使用 Mihomo v1.19.23 验证规则。<a href="environment.log">环境</a> · <a href="build.log">包哈希</a> · <a href="package.sha256.log">校验结果</a></p>
+<ul>
+<li>Mihomo 使用完整的公开 GeoSite 文件检查视频、游戏及平台、教育包含的所有分组。隔离的代理测试验证名单只针对所选来源地址，教育允许、名单以外拒绝、黑名单优先、普通来源仍可访问。合成 GeoSite 有独立的测试域名。<a href="mihomo.log">Mihomo 验收</a> · <a href="go.log">Go 测试</a></li>
+<li>LuCI 视图测试验证保存设备的分类名单。容器内通过真实 ubus RPC 保存并导出规则，同时完成安装与卸载。<a href="luci.log">LuCI</a> · <a href="opkg.log">OpenWrt</a></li>
+</ul>
+<p>首轮本地探索的合成数据缺少 Mihomo 启动时加载的 cn 分组。补齐测试数据后，通过单独的源快照复验。路由器部署与 OpenClash 实机导入留待实际验证。<a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p>
+</main></body></html>

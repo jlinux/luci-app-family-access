@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0.1.5-r1 · 设备筛选与域名识别</title>
+<style>body{max-width:58rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}code{overflow-wrap:anywhere}</style></head>
+<body><nav><a href="../index.html">验证入口</a></nav><main><h1>设备筛选与域名识别</h1>
+<p>2026-11-30，0.1.5-r1 基于提交 <code>b97b9492cea7e78588f1b9cf3e87c6484b175db0</code> 构建。<a href="summary.json">摘要</a> · <a href="manifest.json">文件校验</a></p>
+<ul>
+<li>Go 竞态测试和静态检查通过。用例覆盖完整连接匹配、缺少目标 IP、内核与代理各自的冲突、UDP 以及候选域名排除应用汇总。<a href="go.log">Go 测试</a></li>
+<li>LuCI 测试确认筛选保留已纳管但未发现的设备。实机浏览器复核筛选和重新加载后的偏好。<a href="luci.log">夹具测试</a> · <a href="browser.json">浏览器验收</a></li>
+<li>官方 OpenWrt 24.10.5 用户空间容器完成安装和移除回归。目标路由器升级后读取到新候选记录。OpenClash 进程、策略设置和防火墙配置通过核对，国内和境外访问通过。<a href="opkg.log">容器验收</a> · <a href="deploy.log">部署</a> · <a href="verify.log">文件比对</a> · <a href="runtime.log">运行验证</a> · <a href="network.log">联网验证</a></li>
+</ul></main></body></html>

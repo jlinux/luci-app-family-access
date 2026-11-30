@@ -24,7 +24,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <header class="box">
 <h1>原生 LuCI 开发与部署</h1>
 <p>家庭上网管理作为 OpenWrt 软件包装到路由器，使用原有 LuCI 登录。安装已构建的软件包后，入口为 LuCI 的「服务 → 家庭上网管理」。</p>
-<p class="note">0.1.4-r2 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
+<p class="note">0.1.13-r1 提供设备发现、仅记录、按设备和目标 IP 保存双向流量，以及适合隔离直连环境的时段规则。对已确认的无 VLAN virtio LAN 网桥，可在 OpenClash 和流量加速开启时执行时段限制。其他加速拓扑维持仅记录。</p>
 </header>
 
 <article class="box">
@@ -49,7 +49,7 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <tr><th scope="row"><code>family-accessd</code><br><small>架构 x86_64</small></th><td>由 <code>procd</code> 管理的静态 Go 后端。以原生 rpcd exec 插件暴露 ubus RPC，通过 OpenWrt 的邻居表、DHCP 租约和 conntrack 读取设备与流量，使用 nftables 更新自有表。首版用有界、原子替换的 JSON 文件保存配置和按天汇总。</td><td><code>/usr/sbin/family-accessd</code><br><code>/etc/init.d/family-accessd</code><br><code>/etc/family-access/settings.json</code><br><code>/etc/family-access/usage.json</code> 为此机的持久化路径</td></tr>
 </tbody>
 </table></div>
-<p>LuCI 菜单以 <code>admin/services/family-access</code> 注册页面。rpcd ACL 分配设备列表、流量和状态查询，以及修改设备模式、保存分组和提交策略的权限。后端校验 MAC、IP、域名、时段和配置版本。配置和历史写入私有目录，前端通过 ubus RPC 查询。0.1.4 对访问目标分页，域名归属使用同机 OpenClash 活动连接的协议、地址与端口。应用分组用于流量汇总，按应用拦截属后续能力。</p>
+<p>LuCI 菜单以 <code>admin/services/family-access</code> 注册页面。rpcd ACL 分配设备列表、流量和状态查询，以及修改设备模式、保存分组和提交策略的权限。后端校验 MAC、IP、域名、时段和配置版本。配置和历史写入私有目录，前端通过 ubus RPC 查询。0.1.4 对访问目标分页，域名归属使用同机 OpenClash 活动连接的协议、地址与端口。应用分组用于流量汇总，分类白名单和黑名单可以导出为 OpenClash 自定义规则。</p>
 <p>LuCI 前端包声明后端依赖。首版使用 <code>native/build.sh</code> 生成兼容 opkg 的 IPK。后端是无动态库依赖的 Linux x86_64 二进制，通过固件已有的 rpcd、ubus、uci、ip-full 和 nftables 工作。<a href="https://github.com/openwrt/luci">LuCI 上游</a></p>
 </article>
 
@@ -65,6 +65,27 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 </article>
 
 <article class="box">
+<h2>IP 与域名的对应关系</h2>
+<p>共享 IP 可以同时服务多个域名。先按协议、客户端 IP 和端口、目标 IP 和端口关联 OpenClash 与内核连接，再用该连接的域名。匹配成功的条目可用于应用分组。</p>
+<p>如果 OpenClash 只报告域名，当前版本会在两侧各只有一条同客户端、同端口的 TCP 连接时显示「可能域名」。这些条目只用于查看和搜索。HTTPS 的 SNI 和明文 HTTP 的 Host 可以提供连接级证据；只有 IP、连接未经过代理或名称不可见时，页面保留未识别状态。</p>
+<p>0.1.6 在 LAN 接口旁路读取路由器发给受管设备的 UDP DNS 应答。内核过滤出站 UDP 53 应答流量，采集器核验源地址和设备身份后才解析 A、AAAA 与 CNAME。按设备、目标 IP 和 TTL 保留候选。共享 IP 的候选并列显示，参与域名搜索。应用汇总继续使用连接级匹配。</p>
+<p>仅在连接首次纳入样本时查询 DNS 候选，已有连接沿用此前样本记录的来源。设备页按日期与方向显示流量覆盖率。采集器能够回退到 IP 与 OpenClash 数据，原始报文仅在内存处理。加密 DNS、DNS over TCP 和不经过网关 DNS 的访问仍可能保留为 IP。</p>
+</article>
+
+<article class="box">
+<h2>应用规则订阅</h2>
+<p>历史明细可以按目标 IP 补充本地归档中的域名候选。它同时查找尚未刷盘的近期观察，保留原始流量和连接级证据。GeoIP 地区单独标注。</p>
+<p>每天检查 MetaCubeX 的整套 GeoSite 和 GeoIP。服务优先使用 jsDelivr，并可回退 GitHub Raw。两份数据分别校验 SHA-256，后台构建可分页查询的本地索引后原子替换旧索引。下载和索引构建在后台处理。失败后每 10 分钟重试。</p>
+<p>已确认的域名优先匹配精确名称或最长域名后缀。手工分组优先，IP 网段、DNS 候选以及多个规则同时匹配均提供线索。公共规则索引可以重建，持久域名观测和订阅设置由 OpenWrt 配置备份保留。<a href="https://github.com/MetaCubeX/meta-rules-dat/tree/release">MetaCubeX 发布数据</a></p>
+</article>
+
+<article class="box">
+<h2>分类规则与时段规则</h2>
+<p>应用分组用于说明具体服务。视频、游戏及平台、教育是设备可选择的访问分类。分类支持部分服务同时归入多个类别，黑名单先于白名单。白名单有选项时，未匹配分类的流量由 OpenClash 拒绝。只有黑名单时，其他流量按原代理规则继续判断。</p>
+<p>先在设备设置中选择分类并保存，从详情页导出。MAC 纳管的设备填入保留给它的固定 IP，双栈设备可填多个固定地址。导出的 <code>SRC-IP-CIDR</code> 仅匹配这些来源地址。把列表项合并到 OpenClash 顶部自定义规则的 <code>rules</code> 列表，避免创建第二个同名键。更新和撤销规则时操作同一个列表。插件保存的时段规则和导入 OpenClash 后的分类规则分别执行。绕过 OpenClash 的流量仍由现有网络路径处理。</p>
+<p>当前版使用上游游戏大类，并用具体服务组定义视频及教育。已有的仅记录或时段配置可以带分类草稿。设备详情显示确认域名命中的分类。候选域名或服务 IP 网段命中以「分类候选」标记，可显示多个分类。当前加入 Google Play 的「应用商店」分类。</p>
+</article>
+<article class="box">
 <h2>构建与安装</h2>
 <ol>
 <li><strong>构建本地 IPK。</strong>在项目根目录执行 <code>./native/build.sh dist</code>，生成两个 IPK 和校验清单。构建需要 Go 1.24 或更新版本及 GNU tar。使用 OpenWrt 24.10.5 x86/64 文件系统验证了 opkg 安装、rpcd 调用和卸载。测试覆盖容器内的 OpenWrt 用户空间。</li>
@@ -75,21 +96,21 @@ pre{background:#edf2fa;border-radius:8px;padding:12px;overflow:auto}pre code{ove
 <h3>使用 SSH 安装已构建的包</h3>
 <pre><code># 将 router.example 替换为路由器的实际地址
 # 在开发机通过 SSH 上传已验收的产物
-ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.4-r2_x86_64.ipk' \
-    &lt; family-accessd_0.1.4-r2_x86_64.ipk
-ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.4-r2_all.ipk' \
-    &lt; luci-app-family-access_0.1.4-r2_all.ipk
+ssh root@router.example 'cat &gt; /tmp/family-accessd_0.1.13-r1_x86_64.ipk' \
+    &lt; family-accessd_0.1.13-r1_x86_64.ipk
+ssh root@router.example 'cat &gt; /tmp/luci-app-family-access_0.1.13-r1_all.ipk' \
+    &lt; luci-app-family-access_0.1.13-r1_all.ipk
 ssh root@router.example
 
 # 在路由器上对照发布清单核验哈希，再预演
-sha256sum /tmp/family-accessd_0.1.4-r2_x86_64.ipk \
-          /tmp/luci-app-family-access_0.1.4-r2_all.ipk
-opkg --noaction install /tmp/family-accessd_0.1.4-r2_x86_64.ipk \
-                       /tmp/luci-app-family-access_0.1.4-r2_all.ipk
+sha256sum /tmp/family-accessd_0.1.13-r1_x86_64.ipk \
+          /tmp/luci-app-family-access_0.1.13-r1_all.ipk
+opkg --noaction install /tmp/family-accessd_0.1.13-r1_x86_64.ipk \
+                       /tmp/luci-app-family-access_0.1.13-r1_all.ipk
 
 # 确认预演仅安装本插件及已核准的依赖后安装
-opkg install /tmp/family-accessd_0.1.4-r2_x86_64.ipk \
-             /tmp/luci-app-family-access_0.1.4-r2_all.ipk
+opkg install /tmp/family-accessd_0.1.13-r1_x86_64.ipk \
+             /tmp/luci-app-family-access_0.1.13-r1_all.ipk
 ubus list family-access
 opkg list-installed luci-app-family-access</code></pre>
 <p>LuCI 菜单如果未立即显示，先核对菜单、ACL 安装位置和登录会话，按当前固件的 LuCI 包安装钩子更新菜单缓存。ACL 变更是否需要重新加载 rpcd 在同版本测试中确认。</p>
