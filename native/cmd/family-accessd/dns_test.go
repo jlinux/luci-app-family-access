@@ -76,7 +76,7 @@ func TestDNSAttributionFromNewFlows(t *testing.T) {
 	page := paginateTargets(map[string]usage{
 		"~alpha.example,video.example|198.51.100.80": {Upload: 100, Download: 200},
 		"203.0.113.80": {Upload: 30, Download: 20},
-	}, map[string]string{"video.example": "Video"}, 0, "video", subscriptionIndex{}, nil)
+	}, nil, map[string]string{"video.example": "Video"}, 0, "video", subscriptionIndex{}, nil)
 	if len(page.Rows) != 1 || len(page.Rows[0].DNS) != 2 || len(page.Apps) != 0 ||
 		page.Coverage.Candidate != (usage{100, 200}) || page.Coverage.Unknown != (usage{30, 20}) {
 		t.Fatalf("page %+v", page)

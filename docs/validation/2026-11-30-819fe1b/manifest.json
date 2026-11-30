@@ -1,0 +1,65 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "browser.json",
+      "bytes": 133,
+      "sha256": "564ebb58430823065f78e1ef375d9b767b16b36f5a040e50d92722ff231468b6"
+    },
+    {
+      "path": "build.log",
+      "bytes": 209,
+      "sha256": "7fa9abfdd1836d9165a0f2efbeb9fe2143b1c3618da70ff96dfa517d7001fe21"
+    },
+    {
+      "path": "deploy.log",
+      "bytes": 200,
+      "sha256": "7f254d0f79be2f38c045ca36404a6e8a282a58ec3820f6f87ce13889c29eee65"
+    },
+    {
+      "path": "environment.log",
+      "bytes": 88,
+      "sha256": "a8abcc3e9b44c43a77e69597f30ab05eded9c30e2ee1989c01fa3e60b2a93bc9"
+    },
+    {
+      "path": "go.log",
+      "bytes": 3323,
+      "sha256": "70b917fe9f61d7a3f8b79c7279f5995c777aafbe370778d5d60ae1347c6d1c80"
+    },
+    {
+      "path": "luci.log",
+      "bytes": 581,
+      "sha256": "0e501d03fe918c1aa5b85979bb864a49761afe58563ff9ca9cc7aa4f7cfa9a97"
+    },
+    {
+      "path": "opkg.log",
+      "bytes": 1913,
+      "sha256": "25aef354158ec3ac8f4920458dd53d6723252378446ba0da55d80b042a2c1aa1"
+    },
+    {
+      "path": "package.sha256.log",
+      "bytes": 85,
+      "sha256": "bb6260e35fb7071ec90eeb3718c0ab08cbdc02ce4935492db6603181af0469b3"
+    },
+    {
+      "path": "preflight.log",
+      "bytes": 285,
+      "sha256": "8e8e271eadc089f1ec054d6253584be7d15bcf6951d4c19ed01edc659e51210d"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1620,
+      "sha256": "5de641a686abc99df4de65fb8a109cf80f543f55e7125e96f153aedfc9096ac0"
+    },
+    {
+      "path": "runtime.log",
+      "bytes": 263,
+      "sha256": "79a9ab9d2320a380fa7f0389cf4344c85ec631561c964536130a4e3596b29a7b"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 2001,
+      "sha256": "11e59b95ca6a5cec106e8d1b16cd7eb52abdbb8f1b35853a0b51dffd95eaee20"
+    }
+  ]
+}

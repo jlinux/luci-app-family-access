@@ -96,6 +96,15 @@ func (s *sampler) sample(p paths, owners map[string]string, prefixes []netip.Pre
 			currentDay.Targets[increment.device] = targets
 		}
 		addUsage(targets, increment.target, increment.bytes)
+		if currentDay.LastAccess == nil {
+			currentDay.LastAccess = make(map[string]map[string]int64)
+		}
+		lastAccess := currentDay.LastAccess[increment.device]
+		if lastAccess == nil {
+			lastAccess = make(map[string]int64)
+			currentDay.LastAccess[increment.device] = lastAccess
+		}
+		lastAccess[increment.address] = max(lastAccess[increment.address], now.Unix())
 		s.mappings.record(increment.target, today)
 		s.dirty = true
 	}
@@ -196,6 +205,7 @@ func (p paths) tick(s *sampler, hasRules *bool) error {
 		overview := append([]day(nil), s.days...)
 		for i := range overview {
 			overview[i].Targets = nil
+			overview[i].LastAccess = nil
 		}
 		if err := p.publish("usage-summary", overview); err != nil {
 			return err
@@ -280,6 +290,7 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		}
 		for i := range days {
 			days[i].Targets = nil
+			days[i].LastAccess = nil
 		}
 		var configIssue string
 		if cfgErr != nil {
@@ -315,9 +326,16 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		if err := decodeInput(input, &request); err != nil {
 			return nil, err
 		}
-		var rule policy
-		if err := json.Unmarshal([]byte(request.Rule), &rule); err != nil {
+		var update struct {
+			policy
+			Note *string `json:"note"`
+		}
+		if err := json.Unmarshal([]byte(request.Rule), &update); err != nil {
 			return nil, err
+		}
+		rule := update.policy
+		if update.Note != nil {
+			rule.Note = *update.Note
 		}
 		release, err := p.lock()
 		if err != nil {
@@ -336,6 +354,11 @@ func (p paths) applyCall(method string, input io.Reader) (any, error) {
 		} else {
 			if err := rule.validate(); err != nil {
 				return nil, err
+			}
+			if update.Note == nil {
+				if index := slices.IndexFunc(cfg.Devices, func(old policy) bool { return old.ID == rule.ID }); index >= 0 {
+					rule.Note = cfg.Devices[index].Note
+				}
 			}
 			if rule.Mode == "enforce" && len(rule.Windows) == 0 && !rule.Paused {
 				return nil, fmt.Errorf("按时段上网至少需要一个允许时段")

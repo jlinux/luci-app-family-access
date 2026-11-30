@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.14-r1 应用规则库分类实机部署</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;color:#202940;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a> · <a href="../2026-11-30-fb5a66c/report.html">构建与隔离测试</a></nav><main>
+<h1>0.1.14-r1 应用规则库分类实机部署</h1>
+<p>实际安装包来自被测提交 <code>fb5a66c772ff53becff112a3d03827de063a0e6a</code>。OpenWrt 25.12-SNAPSHOT 上的后端及 LuCI 包均已从 0.1.13-r1 更新至 0.1.14-r1。升级前验证了旧包及插件设置和历史备份。<a href="preflight.log">预演</a> · <a href="deploy.log">部署</a></p>
+<ul>
+<li>实机目录接口验证 YouTube、Google Play、游戏及平台和 Khan Academy 对应的分类，以及按「教育」搜索和无分类分组。<a href="catalog.json">目录结果</a></li>
+<li>核对已安装后端、LuCI 静态资源及实际提供的脚本与包内文件一致。插件服务与 DNS 监听可用，OpenClash 进程和配置通过比对，国内外 HTTPS 探测返回 200。<a href="runtime.log">运行检查</a></li>
+</ul>
+<p>实机验收使用 RPC 与静态资源校验。浏览器显示使用前一轮 LuCI 视图测试。归档保留公开规则名称和验证结果。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

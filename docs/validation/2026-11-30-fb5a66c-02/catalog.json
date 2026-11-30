@@ -1,0 +1,10 @@
+{
+  "catalog_group_categories": {
+    "youtube": "视频",
+    "google-play": "应用商店",
+    "category-games": "游戏及平台",
+    "khanacademy": "教育"
+  },
+  "category_search_passed": true,
+  "unclassified_group_passed": true
+}

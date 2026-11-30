@@ -15,6 +15,7 @@ const targetPageSize = 50
 const targetHistoryLimit = 8
 
 type targetRow struct {
+	LastAccess   int64        `json:"last_access,omitempty"`
 	Address      string       `json:"address"`
 	Domain       string       `json:"domain,omitempty"`
 	DNS          []string     `json:"dns,omitempty"`
@@ -43,7 +44,7 @@ type targetPage struct {
 	Coverage domainCoverage `json:"coverage"`
 }
 
-func paginateTargets(details map[string]usage, groups map[string]string, page int, query string, rules ruleMatcher, historical map[string][]mappingRow) targetPage {
+func paginateTargets(details map[string]usage, lastAccess map[string]int64, groups map[string]string, page int, query string, rules ruleMatcher, historical map[string][]mappingRow) targetPage {
 	out := targetPage{OK: true, Rows: []targetRow{}, Apps: []targetRow{}, Size: targetPageSize}
 	var rows []targetRow
 	apps := map[string]usage{}
@@ -56,7 +57,7 @@ func paginateTargets(details map[string]usage, groups map[string]string, page in
 		}
 		host, inferred := strings.CutPrefix(host, "?")
 		label, dns := strings.CutPrefix(host, "~")
-		row := targetRow{Address: addr, Domain: host, Inferred: inferred, usage: counts}
+		row := targetRow{Address: addr, Domain: host, Inferred: inferred, LastAccess: lastAccess[addr], usage: counts}
 		if dns {
 			row.Domain, row.Inferred = "", true
 			row.DNS = strings.Split(label, ",")
@@ -133,6 +134,9 @@ func paginateTargets(details map[string]usage, groups map[string]string, page in
 	}
 	sort.Slice(rows, func(i, j int) bool {
 		a, b := rows[i], rows[j]
+		if a.LastAccess != b.LastAccess {
+			return a.LastAccess > b.LastAccess
+		}
 		if a.Upload+a.Download != b.Upload+b.Download {
 			return a.Upload+a.Download > b.Upload+b.Download
 		}
@@ -212,9 +216,9 @@ func (p paths) targetDetails(input io.Reader) (targetPage, error) {
 		rules, closeRules := p.activeRules()
 		defer closeRules()
 		details := days[index].Targets[id]
-		return paginateTargets(details, groups, request.Page, request.Query, rules, p.historicalDomains(details, days)), nil
+		return paginateTargets(details, days[index].LastAccess[id], groups, request.Page, request.Query, rules, p.historicalDomains(details, days)), nil
 	}
-	return paginateTargets(nil, groups, request.Page, request.Query, nil, nil), nil
+	return paginateTargets(nil, nil, groups, request.Page, request.Query, nil, nil), nil
 }
 
 func (p paths) groupDomain(input io.Reader) error {

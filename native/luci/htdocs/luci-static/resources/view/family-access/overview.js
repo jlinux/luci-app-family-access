@@ -41,7 +41,7 @@ function td(text) {
 
 function table(head, rows) {
     return E('div', { class: 'fa-table-wrap' }, E('table', { class: 'table fa-table' }, [
-        E('thead', E('tr', { class: 'tr table-titles' }, head.map(label => E('th', { class: 'th' }, label)))),
+        E('thead', [E('tr', { class: 'tr table-titles' }, head.map(label => E('th', { class: 'th', scope: 'col' }, label)))]),
         E('tbody', rows)
     ]));
 }
@@ -129,12 +129,15 @@ return view.extend({
         const policies = new Map((response.policies || []).map(policy => [policy.id, policy]));
         const discovered = new Map((live.devices || []).map(device => [device.id, device]));
         const ids = this.managedOnly ? policies.keys() : new Set([...discovered.keys(), ...policies.keys()]);
-        const rows = Array.from(ids).map(id => {
+        const sortedIDs = Array.from(ids).sort((a, b) => Number(policies.has(b)) - Number(policies.has(a)));
+        const rows = sortedIDs.map(id => {
             const device = discovered.get(id);
             const policy = policies.get(id);
             const name = policy?.name || device?.name || id;
             return E('tr', { class: 'tr' }, [
-                td(name), td(device?.ips?.join('，') || id), td(device?.online ? '在线' : '最近出现'),
+                td(name),
+                E('td', { class: 'td fa-device-note' }, policy?.note || '—'),
+                td(device?.ips?.join('，') || id), td(device?.online ? '在线' : '最近出现'),
                 E('td', { class: 'td' }, E('span', { class: 'fa-status fa-' + blockTone(policy, live) }, policyStatus(policy, live))), E('td', { class: 'td' }, E('button', {
                     type: 'button', class: 'btn cbi-button cbi-button-action',
                     click: () => this.openDevice(id)
@@ -185,7 +188,7 @@ return view.extend({
                 E('h3', '在线设备'),
                 E('label', { class: 'fa-managed-filter' }, [filter, '仅看已纳管'])
             ]),
-            rows.length ? table(['设备', '地址', '状态', '纳管模式', '操作'], rows) :
+            rows.length ? table(['设备', '备注', '地址', '状态', '纳管模式', '操作'], rows) :
                 E('p', this.managedOnly ? '还没有纳管设备。' : '等待设备发现。'),
             E('div', { class: 'cbi-page-actions' }, [
                 E('button', { type: 'button', class: 'btn cbi-button', click: () => this.refresh() }, '刷新'),
@@ -237,7 +240,7 @@ return view.extend({
     showSubscriptions() {
         const content = E('div', { 'aria-live': 'polite' }, E('p', '正在读取规则库…'));
         const notice = E('p', { role: 'status', hidden: '' });
-        const filter = E('input', { type: 'search', class: 'cbi-input-text', placeholder: '分组、域名或 IP', 'aria-label': '搜索规则库' });
+        const filter = E('input', { type: 'search', class: 'cbi-input-text', placeholder: '分组、分类、域名或 IP', 'aria-label': '搜索规则库' });
         let query = '';
         let request = 0;
         const format = value => value && !value.startsWith('0001-') ? new Date(value).toLocaleString() : '—';
@@ -270,7 +273,8 @@ return view.extend({
                     return load(pages - 1);
                 const { version, sync } = result;
                 const rows = result.rows.map(row => E('tr', { class: 'tr' }, [
-                    td(row.id === row.name ? row.name : row.name + ' · ' + row.id), td(row.domains), td(row.ips)
+                    td(row.id === row.name ? row.name : row.name + ' · ' + row.id),
+                    td(row.categories?.join('、') || '—'), td(row.domains), td(row.ips)
                 ]));
                 const match = result.group || result.hint;
                 content.replaceChildren(
@@ -288,7 +292,7 @@ return view.extend({
                             click: event => apply(event, 'sync') }, '立即同步') : ''
                     ]),
                     match ? E('p', (result.group ? '域名分组 ' : '候选 ') + match) : '',
-                    rows.length ? table(['规则分组', '域名规则', 'IP 网段'], rows) : E('p', query ? '没有匹配的分组名称' : '等待首轮同步'),
+                    rows.length ? table(['规则分组', '分类', '域名规则', 'IP 网段'], rows) : E('p', query ? '没有匹配的规则分组' : '等待首轮同步'),
                     pageActions(page, pages, result.total, load),
                     E('p', ['来源 ', E('a', { href: result.source, target: '_blank', rel: 'noopener noreferrer' }, 'MetaCubeX/meta-rules-dat')])
                 );
@@ -409,6 +413,7 @@ return view.extend({
                     policy.mode === 'record' ? '记录访问和流量，保存的时段暂不执行。' :
                     !live.can_enforce ? live.reason :
                     policy.paused ? '暂停期间禁止通过路由器上网。' : '只在允许时段内通过路由器上网。'),
+                policy?.note ? E('p', { class: 'fa-device-note' }, policy.note) : '',
                 windows.length ? E('ul', { class: 'fa-windows' }, windows) : '',
                 policy?.categories ? E('button', {
                     type: 'button', class: 'btn cbi-button', click: () => this.showCategoryRules(id)
@@ -483,6 +488,7 @@ return view.extend({
                             ])
                         ] : '域名未识别'),
                         td(row.address === 'other' ? '旧版合并记录' : row.address),
+                        td(row.last_access ? new Date(row.last_access * 1000).toLocaleString() : '—'),
                         E('td', { class: 'td' }, [
                             row.group || row.app_hint || '—',
                             row.subscribed || row.app_hint ? E('small', { class: 'fa-domain-source' },
@@ -505,7 +511,7 @@ return view.extend({
                     [td(app.group), td(size(app.upload)), td(size(app.download))]));
                 list.replaceChildren(
                     ...(apps.length ? [E('h4', '按应用汇总'), table(['应用分组', '上行', '下行'], apps)] : []),
-                    rows.length ? table(['域名', '目标 IP', '应用分组', '分类', '上行', '下行', '操作'], rows) : E('p', '没有匹配的访问记录。'),
+                    rows.length ? table(['域名', '目标 IP', '最后访问', '应用分组', '分类', '上行', '下行', '操作'], rows) : E('p', '没有匹配的访问记录。'),
                     pagination
                 );
             } catch (error) {
@@ -596,6 +602,7 @@ return view.extend({
     settingsForm(policy, live, enrolled, close) {
         const id = E('input', { class: 'cbi-input-text', value: policy.id, readonly: policy.id ? '' : null });
         const name = E('input', { class: 'cbi-input-text', value: policy.name, maxlength: 120 });
+        const note = E('input', { type: 'text', class: 'cbi-input-text', name: 'device-note', value: policy.note || '' });
         const disableEnforcement = !live.can_enforce && policy.mode !== 'enforce';
         const mode = E('select', { class: 'cbi-input-select', name: 'access-mode' }, [
             E('option', { value: 'record' }, '仅记录'),
@@ -634,6 +641,11 @@ return view.extend({
             E('summary', '分类规则'),
             E('p', { class: 'fa-muted' }, '白名单有选项时仅允许所选分类，黑名单优先。保存后可导出到 OpenClash。'),
             ...categoryFields.map(({ category, field }) => E('label', [category.name, field])),
+            E('p', { class: 'fa-muted' }, [
+                'OpenClash 的分类名单按来源 IP 匹配。按 MAC 纳管时，请先在「',
+                E('a', { href: L.url('admin', 'network', 'dhcp'), target: '_blank', rel: 'noopener noreferrer' }, '网络 → DHCP/DNS'),
+                ' → 静态租约」为该 MAC 保留固定 IP，再填入下方。'
+            ]),
             E('label', ['MAC 纳管设备的固定 IP（可用逗号分隔）', addresses])
         ]) : '';
         function showError(message) {
@@ -691,7 +703,7 @@ return view.extend({
                 }
             }
             const draft = {
-                id: id.value.trim(), name: name.value.trim(), mode: collecting ? 'record' : 'enforce',
+                id: id.value.trim(), name: name.value.trim(), note: note.value.trim(), mode: collecting ? 'record' : 'enforce',
                 paused: mode.value === 'pause', windows: draftWindows
             };
             if (categoryFields.length) {
@@ -719,6 +731,7 @@ return view.extend({
         } }, [
             !policy.id ? E('label', ['MAC 或固定 IP ', id]) : '',
             E('label', ['设备名称', name]),
+            E('label', ['设备备注（可选）', note]),
             E('label', ['上网方式', mode]),
             disableEnforcement ? E('p', { class: 'fa-muted' }, live.reason || '规则执行暂不可用。') : '',
             guidance, schedule, categorySettings, formError,

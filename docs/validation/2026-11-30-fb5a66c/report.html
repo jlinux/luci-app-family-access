@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.14-r1 应用规则库分类验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.14-r1 应用规则库分类验收</h1>
+<p>实际被测提交 <code>fb5a66c772ff53becff112a3d03827de063a0e6a</code>。隔离安装使用 OpenWrt 24.10.5 x86/64 文件系统和 Linux 宿主内核。<a href="environment.log">环境</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">包校验</a></p>
+<ul>
+<li>目录查询与分页接口返回现有分类。测试覆盖视频、游戏及平台、教育、应用商店与无分类规则，并按分类名称搜索。<a href="go.log">Go 测试</a></li>
+<li>LuCI 视图测试校验「分类」表头、Google Play 的「应用商店」和未分配分类的「—」。<a href="luci.log">LuCI 视图</a></li>
+<li>OpenWrt 容器完成安装、既有订阅与历史记录 RPC 回归和卸载。<a href="opkg.log">OpenWrt 测试</a></li>
+</ul>
+<p>路由器部署及实机浏览器验收待执行。测试证据使用合成数据。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

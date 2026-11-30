@@ -97,10 +97,42 @@ func TestCatalogSyncAndMatching(t *testing.T) {
 	rules, closeRules := p.activeRules()
 	defer closeRules()
 	page := paginateTargets(map[string]usage{"api.social.example|203.0.113.81": {Upload: 9},
-		"203.0.113.99": {Upload: 8}}, nil, 0, "", rules, nil)
+		"203.0.113.99": {Upload: 8}}, nil, nil, 0, "", rules, nil)
 	if len(page.Rows) != 2 || page.Rows[0].Group != "new-service" ||
 		page.Rows[1].Group != "" || page.Rows[1].AppHint != "new-service" {
 		t.Fatalf("unexpected device classifications: %+v", page.Rows)
+	}
+}
+
+func TestCatalogGroupCategories(t *testing.T) {
+	p := testPaths(t)
+	domain := bytesField(numField(nil, 1, 2), 2, []byte("service.example"))
+	var sites []byte
+	for _, id := range []string{"youtube", "category-games", "khanacademy", "google-play", "telegram"} {
+		sites = groupField(sites, id, domain)
+	}
+	ip := groupField(nil, "cn", bytesField(nil, 1, []byte{192, 0, 2, 0}))
+	if _, err := buildGeoCatalog(context.Background(), p.catalogPath(), sites, ip, geoCatalog{}); err != nil {
+		t.Fatal(err)
+	}
+
+	out, err := p.subscriptions(strings.NewReader("{\"query\":\"\"}"))
+	if err != nil || out.Total != 6 {
+		t.Fatalf("loading catalog: total %d, %v", out.Total, err)
+	}
+	want := map[string]string{
+		"youtube": "视频", "category-games": "游戏及平台", "khanacademy": "教育",
+		"google-play": "应用商店", "telegram": "", "cn": "",
+	}
+	for _, row := range out.Rows {
+		if got := strings.Join(row.Categories, "、"); got != want[row.ID] {
+			t.Errorf("%s categories = %q, want %q", row.ID, got, want[row.ID])
+		}
+	}
+
+	out, err = p.subscriptions(strings.NewReader("{\"query\":\"教育\"}"))
+	if err != nil || out.Total != 1 || len(out.Rows) != 1 || out.Rows[0].ID != "khanacademy" {
+		t.Fatalf("category search: %+v, %v", out, err)
 	}
 }
 
@@ -131,7 +163,7 @@ func TestPublicRuleSources(t *testing.T) {
 	}
 	matcher, close := p.activeRules()
 	defer close()
-	page := paginateTargets(map[string]usage{"192.0.2.10": {Download: 10}}, nil, 0, "", matcher,
+	page := paginateTargets(map[string]usage{"192.0.2.10": {Download: 10}}, nil, nil, 0, "", matcher,
 		map[string][]mappingRow{"192.0.2.10": {{Domain: "example.xn--ngstr-lra8j.com"}}})
 	if len(page.Rows) != 1 || !strings.Contains(page.Rows[0].AppHint, "google-play") ||
 		strings.Join(page.Rows[0].Categories, ",") != "应用商店" {

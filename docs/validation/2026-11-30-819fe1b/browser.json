@@ -1,0 +1,7 @@
+{
+  "authenticated_luci": true,
+  "managed_first": true,
+  "note_column": true,
+  "note_editor": true,
+  "browser": "156.0.8078.4"
+}

@@ -64,7 +64,7 @@ func TestCategoryMatchAndExport(t *testing.T) {
 		"192.0.2.10":                        {Download: 1},
 	}
 	history := map[string][]mappingRow{"198.51.100.4": {{Domain: "games.video.example"}, {Domain: "learn.store.example"}}}
-	page := paginateTargets(details, nil, 0, "", rules, history)
+	page := paginateTargets(details, nil, nil, 0, "", rules, history)
 	want := []string{"视频,游戏及平台", "视频,游戏及平台", "应用商店", "视频,游戏及平台,应用商店", "视频", ""}
 	if len(page.Rows) != len(want) {
 		t.Fatalf("unexpected rows: %+v", page.Rows)
@@ -81,7 +81,7 @@ func TestCategoryMatchAndExport(t *testing.T) {
 		page.Rows[5].AppHint != "GeoIP CN" {
 		t.Fatalf("candidate changed coverage, totals or region: %+v", page)
 	}
-	filtered := paginateTargets(details, nil, 0, "应用商店", rules, history)
+	filtered := paginateTargets(details, nil, nil, 0, "应用商店", rules, history)
 	if filtered.Total != 2 {
 		t.Fatalf("category candidate search = %+v", filtered.Rows)
 	}

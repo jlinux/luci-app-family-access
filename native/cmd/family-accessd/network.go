@@ -230,8 +230,8 @@ type counterSample struct {
 }
 
 type observedTraffic struct {
-	device, target string
-	bytes          usage
+	device, target, address string
+	bytes                   usage
 }
 
 func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefix, previous map[string]counterSample, previousOwners map[string]string, limit int, evidence domainEvidence) (map[string]counterSample, []observedTraffic, error) {
@@ -305,7 +305,8 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 			}
 		}
 		if delta != (usage{}) {
-			target := remote.String()
+			address := remote.String()
+			target := address
 			if host != "" {
 				target = host + "|" + target
 			} else if dns != "" {
@@ -314,7 +315,7 @@ func collect(reader io.Reader, managed map[string]string, prefixes []netip.Prefi
 				item.increment = len(increments)
 				candidates[endpoint] = item
 			}
-			increments = append(increments, observedTraffic{id, target, delta})
+			increments = append(increments, observedTraffic{id, target, address, delta})
 		}
 	}
 	if err := scanner.Err(); err != nil {

@@ -24,10 +24,11 @@ var catalogPatterns = []byte("patterns")
 var catalogMetadata = []byte("metadata")
 
 type geoGroup struct {
-	Name    string `json:"name,omitempty"`
-	ID      string `json:"id"`
-	Domains int    `json:"domains"`
-	IPs     int    `json:"ips"`
+	Name       string   `json:"name,omitempty"`
+	Categories []string `json:"categories,omitempty"`
+	ID         string   `json:"id"`
+	Domains    int      `json:"domains"`
+	IPs        int      `json:"ips"`
 }
 
 type geoCatalog struct {

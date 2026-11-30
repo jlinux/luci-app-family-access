@@ -1,0 +1,48 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "fb5a66c772ff53becff112a3d03827de063a0e6a"
+    }
+  ],
+  "environment": {
+    "router": "25.12-SNAPSHOT",
+    "package_manager": "opkg",
+    "previous_release": "0.1.13-r1",
+    "release": "0.1.14-r1"
+  },
+  "commands": [
+    "sha256sum -c SHA256SUMS",
+    "opkg --noaction install <two IPKs>",
+    "opkg install <two IPKs>",
+    "ubus call family-access status/subscriptions",
+    "compare package payload and LuCI asset, OpenClash and HTTPS probes"
+  ],
+  "run_mode": "使用原样归档的 IPK。静态资源校验接受路由器自签名证书。",
+  "passed": [
+    "rollback backup and dry run",
+    "opkg upgrade",
+    "live catalog categories and category search",
+    "unclassified rule group",
+    "installed and served asset integrity",
+    "plugin service, OpenClash and HTTPS checks"
+  ],
+  "failed": [],
+  "not_run": [
+    "production browser rendering",
+    "production rollback execution"
+  ],
+  "redaction": {
+    "staging_paths_replaced": 0,
+    "method": "只保留包版本、公开分组与分类和检查结果。实机地址、配置散列、进程标识、备份路径及认证信息未入档。"
+  },
+  "evidence": {
+    "catalog.json": "catalog.json",
+    "deploy.log": "deploy.log",
+    "preflight.log": "preflight.log",
+    "report.html": "report.html",
+    "runtime.log": "runtime.log",
+    "manifest.json": "manifest.json"
+  }
+}

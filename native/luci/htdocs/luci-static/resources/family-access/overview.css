@@ -85,7 +85,7 @@
 .family-access .fa-table-wrap { overflow: auto; }
 .family-access .fa-table { margin-bottom: 0; }
 .family-access .fa-table :is(th, td) { vertical-align: middle; }
-.family-access .fa-table td:first-child { overflow-wrap: anywhere; }
+.family-access :is(.fa-table td:first-child, .fa-device-note) { overflow-wrap: anywhere; }
 .family-access .fa-windows { list-style: none; margin: .75rem 0; padding: 0; }
 .family-access .fa-windows li,
 .family-access .fa-totals > div {

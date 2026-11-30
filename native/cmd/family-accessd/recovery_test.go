@@ -95,6 +95,49 @@ func TestSaveKeepsExistingEnforceAndAllowsConfigRepair(t *testing.T) {
 	}
 }
 
+func TestDeviceNoteRoundTripAndLegacyUpdates(t *testing.T) {
+	p := testPaths(t)
+	rule := map[string]any{"id": "02:00:00:00:00:99", "name": "fixture", "mode": "record"}
+	save := func() error {
+		data, _ := json.Marshal(rule)
+		request, _ := json.Marshal(map[string]any{"rule": string(data)})
+		_, err := p.applyCall("change", strings.NewReader(string(request)))
+		return err
+	}
+	expect := func(note string) {
+		t.Helper()
+		reply, err := p.applyCall("status", strings.NewReader(""))
+		if err != nil {
+			t.Fatal(err)
+		}
+		policies := reply.(map[string]any)["policies"].([]policy)
+		if len(policies) != 1 || policies[0].Note != note || policies[0].Mode != "record" {
+			t.Fatalf("unexpected saved policy: %+v", policies)
+		}
+	}
+	rule["note"] = "  测试设备 <笔记本>  "
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	expect("测试设备 <笔记本>")
+	delete(rule, "note")
+	rule["name"] = "renamed"
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	expect("测试设备 <笔记本>")
+	rule["note"] = strings.Repeat("注", 241)
+	if err := save(); err == nil {
+		t.Fatal("accepted an overlong note")
+	}
+	expect("测试设备 <笔记本>")
+	rule["note"] = ""
+	if err := save(); err != nil {
+		t.Fatal(err)
+	}
+	expect("")
+}
+
 func TestCorruptHistoryAndLegacyMigration(t *testing.T) {
 	p := testPaths(t)
 	s := sampler{}

@@ -32,6 +32,7 @@ function element(tag, attrs, children) {
 }
 const view = runInNewContext("(() => {" + source + "\n})()", {
     E: element,
+    L: { url: (...parts) => "/" + parts.join("/") },
     location: { pathname: "/family-access", search: "" },
     localStorage: { setItem(key, value) { preferences.set(key, value); } },
     view: { extend: spec => spec },
@@ -111,20 +112,35 @@ const names = ["online-managed", "online-unmanaged", "offline-managed"];
 const [online, other, offline] = ["02:00:00:00:00:01", "02:00:00:00:00:02", "02:00:00:00:00:03"];
 const overview = {
     ok: true,
-    state: { devices: [{id: online, name: names[0], online: true}, {id: other, name: names[1], online: true}] },
-    policies: [{id: online, name: names[0], mode: "record"}, {id: offline, name: names[2], mode: "record"}],
+    state: { devices: [{id: other, name: names[1], online: true}, {id: online, name: names[0], online: true}] },
+    policies: [{id: online, name: names[0], mode: "record", note: "测试设备 <笔记本>"}, {id: offline, name: names[2], mode: "record"}],
 };
 view.panel = element("div");
 view.show(overview);
 const hasName = name => Boolean(find(view.panel, node => node.tag === "td" && node.children.includes(name)));
 assert(names.every(hasName));
+const deviceRows = find(view.panel, node => node.tag === "tbody").children;
+assert.deepEqual(Array.from(deviceRows, row => row.children[0].children[0]), [names[0], names[2], names[1]]);
+assert.equal(deviceRows[0].children[1].children[0], "测试设备 <笔记本>");
+assert.equal(deviceRows[1].children[1].children[0], "—");
+assert(find(view.panel, node => node.tag === "th" && node.children.includes("备注")));
 const filter = view.panel.querySelector(".fa-managed-filter input");
 filter.checked = true;
 filter.change();
 assert(hasName(names[0]) && !hasName(names[1]) && hasName(names[2]));
 assert(view.panel.querySelector(".fa-managed-filter input").focused);
 assert.equal(preferences.get("family-access:managed-only"), "1");
-console.log("Managed device filter preserves enrolled devices that are not currently discovered");
+console.log("Managed rows come first, including offline devices, with optional notes");
+const noteForm = view.settingsForm(overview.policies[0], { can_enforce: true }, true, () => {});
+const note = find(noteForm, node => node.attrs.name === "device-note");
+assert.equal(note.value, "测试设备 <笔记本>");
+note.value = "  更新备注  ";
+await submit(noteForm);
+assert.equal(JSON.parse(calls.pop()[1]).note, "更新备注");
+note.value = "";
+await submit(noteForm);
+assert.equal(JSON.parse(calls.pop()[1]).note, "");
+console.log("Device note is editable and can be cleared");
 
 targetResponse = {
     ok: true, total: 2, page_size: 50, apps: [],
@@ -151,10 +167,12 @@ console.log("LuCI displays DNS candidates, restricts application grouping, and r
 
 targetResponse = {
     ok: true, total: 1, page_size: 50, apps: [],
-    rows: [{address: "203.0.113.10", upload: 10, download: 20, app_hint: "GeoIP CN", categories: ["视频", "游戏及平台"], history_total: 1,
+    rows: [{address: "203.0.113.10", upload: 10, download: 20, last_access: 1796020200, app_hint: "GeoIP CN", categories: ["视频", "游戏及平台"], history_total: 1,
         history: [{domain: "archived.example", last_seen: "2026-10-01", sources: 1}]}]
 };
 await view.showDevice(online);
+assert(find(view.panel, node => node.tag === "th" && node.children.includes("最后访问")));
+assert(find(view.panel, node => node.tag === "td" && node.children.includes(new Date(1796020200000).toLocaleString())));
 assert(find(view.panel, node => node.tag === "td" && node.children.includes("archived.example")));
 assert(find(view.panel, node => node.tag === "small" && node.children.includes("历史域名候选")));
 assert(find(view.panel, node => node.tag === "small" && node.children.includes("IP 地区")));
@@ -179,12 +197,19 @@ console.log("LuCI historical mappings show old domain, address, date and sources
 subscriptionResponse = {
     ok: true, enabled: true, source: "https://github.com/MetaCubeX/meta-rules-dat",
     version: { groups: 812, domains: 100000, ips: 900000 }, sync: { error: "连接或下载超时" },
-    rows: [{ id: "telegram", name: "Telegram", domains: 21, ips: 12 }], page_size: 50, total: 1
+    rows: [
+        { id: "telegram", name: "Telegram", domains: 21, ips: 12 },
+        { id: "google-play", name: "google-play", categories: ["应用商店"], domains: 42, ips: 0 }
+    ], page_size: 50, total: 2
 };
 view.show(overview);
 assert(find(view.panel, node => node.tag === "a" && node.attrs.href === "#view=subscriptions"));
 await view.showSubscriptions();
-assert(find(view.panel, node => node.tag === "td" && node.children.includes("Telegram · telegram")));
+const telegramRow = find(view.panel, node => node.tag === "tr" && node.children[0]?.children.includes("Telegram · telegram"));
+const playRow = find(view.panel, node => node.tag === "tr" && node.children[0]?.children.includes("google-play"));
+assert(find(view.panel, node => node.tag === "th" && node.children.includes("分类")));
+assert.equal(telegramRow.children[1].children[0], "—");
+assert.equal(playRow.children[1].children[0], "应用商店");
 assert(find(view.panel, node => node.tag === "p" && node.children.includes("连接或下载超时")));
 const sync = find(view.panel, node => node.tag === "button" && node.children.includes("立即同步"));
 await sync.attrs.click({currentTarget: sync});
@@ -195,6 +220,8 @@ view.overview = { ...overview, categories: [{ id: "video", name: "视频" }, { i
 const categoryForm = view.settingsForm({ ...existing, mode: "record", categories: {
     allow: ["education"], deny: [], addresses: ["192.0.2.15"]
 }}, { can_enforce: true }, true, () => {});
+assert(find(categoryForm, node => node.tag === "a" && node.attrs.href === "/admin/network/dhcp"));
+assert(find(categoryForm, node => node.tag === "p" && node.children.some(text => typeof text === "string" && text.includes("静态租约"))));
 const video = find(categoryForm, node => node.attrs.name === "category-video");
 video.value = "deny";
 await submit(categoryForm);

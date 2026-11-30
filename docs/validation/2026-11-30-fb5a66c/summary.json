@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-30",
+  "repositories": [
+    {
+      "name": "luci-app-family-access",
+      "tested_sha": "fb5a66c772ff53becff112a3d03827de063a0e6a"
+    }
+  ],
+  "environment": {
+    "fixture": "OpenWrt 24.10.5 x86/64 rootfs on Docker",
+    "versions": "environment.log"
+  },
+  "commands": [
+    "go -C native test -race -count=1 -v ./... && go -C native vet ./...",
+    "node --check <LuCI view> && node lab/check_luci_settings.mjs",
+    "./native/build.sh <output> && sha256sum -c SHA256SUMS",
+    "lab/test_openwrt_packages.sh <fixture> <output>"
+  ],
+  "run_mode": "从被测提交原样导出和构建，目录数据使用合成夹具。",
+  "passed": [
+    "catalog row categories and search",
+    "LuCI category column",
+    "Go race and vet",
+    "OpenWrt package lifecycle and RPC regression"
+  ],
+  "failed": [],
+  "not_run": [
+    "production router deployment",
+    "production browser rendering"
+  ],
+  "redaction": {
+    "removed_fields": 0,
+    "method": "记录合成规则和测试结果，实机记录与认证信息未纳入。"
+  },
+  "evidence": {
+    "build.log": "build.log",
+    "environment.log": "environment.log",
+    "go.log": "go.log",
+    "luci.log": "luci.log",
+    "opkg.log": "opkg.log",
+    "package.sha256.log": "package.sha256.log",
+    "report.html": "report.html",
+    "manifest.json": "manifest.json"
+  }
+}

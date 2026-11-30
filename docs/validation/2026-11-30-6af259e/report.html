@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.16-r1 设备排序与备注验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif}code{overflow-wrap:anywhere}a{color:#3153be}</style>
+</head><body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.16-r1 设备排序与备注验收</h1>
+<p>实际被测提交 <code>6af259e734c166a967a5f36b788e216cc8652e55</code>。隔离环境使用 OpenWrt 24.10.5 x86/64 文件系统与 Linux 宿主内核。实机使用 OpenWrt 25.12-SNAPSHOT，从 0.1.15-r1 升级。<a href="environment.log">环境</a> · <a href="build.log">包哈希</a> · <a href="package.sha256.log">校验</a></p>
+<p>实机浏览器发现备注单元格已渲染，表头缺失。下一轮修正了原生 LuCI 创建表头的方式。<a href="browser.json">浏览器结果</a> · <a href="../2026-11-30-819fe1b/report.html">修复后的验收</a></p>
+<p>Go、LuCI 视图和 OpenWrt 安装回归通过。实机核对后端和前端文件、原配置、OpenClash 进程及国内外 HTTPS。升级前已备份旧包和插件数据。<a href="go.log">Go</a> · <a href="luci.log">LuCI</a> · <a href="opkg.log">安装测试</a> · <a href="preflight.log">预演</a> · <a href="deploy.log">部署</a> · <a href="runtime.log">实机状态</a></p>
+<p><a href="summary.json">摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

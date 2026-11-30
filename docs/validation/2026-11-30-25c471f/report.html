@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.15-r1 最后访问时间与静态租约提示验收</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a></nav><main>
+<h1>0.1.15-r1 最后访问时间与静态租约提示验收</h1>
+<p>实际被测提交 <code>25c471f0b240ade22a0af695560dedb70bffb40a</code>。隔离安装使用 OpenWrt 24.10.5 x86/64 文件系统和 Linux 宿主内核。<a href="environment.log">环境</a> · <a href="build.log">安装包哈希</a> · <a href="package.sha256.log">包校验</a></p>
+<ul>
+<li>模拟连接字节增长、空闲及服务重启，验证同一设备当天访问同一 IP 的多条明细共用最后访问时间。近期小流量优先于较早的大流量。没有访问时间的历史记录排在有时间的记录之后。<a href="go.log">Go 测试</a></li>
+<li>LuCI 视图验证最后访问时间列与分类规则内的 DHCP 静态租约提示及入口。<a href="luci.log">LuCI 视图</a></li>
+<li>OpenWrt 容器完成安装、订阅与历史记录 RPC 回归和卸载。<a href="opkg.log">OpenWrt 测试</a></li>
+</ul>
+<p>实机部署和浏览器验收待执行。本轮证据使用合成数据。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

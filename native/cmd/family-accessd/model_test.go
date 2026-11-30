@@ -41,8 +41,8 @@ func TestBidirectionalDeltas(t *testing.T) {
 	later := strings.NewReplacer("bytes=500", "bytes=650", "bytes=1900", "bytes=2100", "bytes=300", "bytes=390", "bytes=70", "bytes=100").Replace(input)
 	_, increment, err = collect(strings.NewReader(later), owners, prefixes, baseline, owners, 50, domainEvidence{})
 	if err != nil || len(increment) != 2 ||
-		increment[0] != (observedTraffic{"child", "198.18.0.2", usage{150, 200}}) ||
-		increment[1] != (observedTraffic{"child", "2001:db8:10::2", usage{30, 90}}) {
+		increment[0] != (observedTraffic{"child", "198.18.0.2", "198.18.0.2", usage{150, 200}}) ||
+		increment[1] != (observedTraffic{"child", "2001:db8:10::2", "2001:db8:10::2", usage{30, 90}}) {
 		t.Fatalf("increments: %v %v", increment, err)
 	}
 }

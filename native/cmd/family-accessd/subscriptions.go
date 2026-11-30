@@ -226,7 +226,10 @@ func (p paths) subscriptions(input io.Reader) (catalogPage, error) {
 		}
 		return tx.Bucket(catalogGroups).ForEach(func(key, raw []byte) error {
 			id := string(key)
-			if !strings.Contains(id, query) && !strings.Contains(strings.ToLower(geoDisplay(id)), query) {
+			name := geoDisplay(id)
+			categories := categoryNames([]string{id})
+			if !strings.Contains(id, query) && !strings.Contains(strings.ToLower(name), query) &&
+				!slices.ContainsFunc(categories, func(category string) bool { return strings.Contains(category, query) }) {
 				return nil
 			}
 			out.Total++
@@ -237,7 +240,8 @@ func (p paths) subscriptions(input io.Reader) (catalogPage, error) {
 			if err := json.Unmarshal(raw, &group); err != nil {
 				return err
 			}
-			group.Name = geoDisplay(id)
+			group.Name = name
+			group.Categories = categories
 			out.Rows = append(out.Rows, group)
 			return nil
 		})

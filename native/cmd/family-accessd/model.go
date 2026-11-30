@@ -29,6 +29,7 @@ type window struct {
 type policy struct {
 	ID         string          `json:"id"`
 	Name       string          `json:"name"`
+	Note       string          `json:"note,omitempty"`
 	Mode       string          `json:"mode"`
 	Paused     bool            `json:"paused"`
 	Windows    []window        `json:"windows"`
@@ -53,9 +54,10 @@ type usage struct {
 }
 
 type day struct {
-	Date    string                      `json:"date"`
-	Devices map[string]usage            `json:"devices"`
-	Targets map[string]map[string]usage `json:"targets,omitempty"`
+	Date       string                      `json:"date"`
+	Devices    map[string]usage            `json:"devices"`
+	Targets    map[string]map[string]usage `json:"targets,omitempty"`
+	LastAccess map[string]map[string]int64 `json:"last_access,omitempty"`
 }
 
 type health struct {
@@ -196,6 +198,10 @@ func (rule *policy) validate() error {
 	}
 	if utf8.RuneCountInString(rule.Name) > 120 {
 		return fmt.Errorf("设备名称最多 120 个字符")
+	}
+	rule.Note = strings.TrimSpace(rule.Note)
+	if utf8.RuneCountInString(rule.Note) > 240 {
+		return fmt.Errorf("设备备注最多 240 个字符")
 	}
 	if rule.Mode != "record" && rule.Mode != "enforce" {
 		return fmt.Errorf("纳管模式无效")

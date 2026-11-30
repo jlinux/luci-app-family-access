@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0.1.15-r1 最后访问时间实机部署</title>
+<style>body{max-width:52rem;margin:2rem auto;padding:0 1rem;font:16px/1.7 system-ui,sans-serif;color:#202940}code{overflow-wrap:anywhere}a{color:#3153be}li{margin-block:.5rem}</style>
+</head><body><nav><a href="../index.html">验证记录</a> · <a href="../2026-11-30-25c471f/report.html">构建与隔离测试</a></nav><main>
+<h1>0.1.15-r1 最后访问时间实机部署</h1>
+<p>实际安装包来自被测提交 <code>25c471f0b240ade22a0af695560dedb70bffb40a</code>。OpenWrt 25.12-SNAPSHOT 的后端及 LuCI 包均从 0.1.14-r1 更新至 0.1.15-r1。升级前校验了旧包、插件设置和历史备份。<a href="preflight.log">预演</a> · <a href="deploy.log">部署</a></p>
+<ul>
+<li>已安装后端和提供的 LuCI 脚本与包内文件一致。脚本包含最后访问列和 DHCP 静态租约提示。插件服务、DNS 监听和 OpenClash 接口可用。OpenClash 进程及配置通过比对，国内外 HTTPS 探测返回 200。<a href="runtime.log">运行检查</a></li>
+<li>实机接口成功读取 50 条旧明细。验收期间未观测到已纳管设备的新采样，实机时间写入和多时间值排序有待实际流量验证。隔离测试已验证时间持久化、按最近流量时间降序以及旧明细兼容。<a href="targets.json">实机明细检查</a> · <a href="../2026-11-30-25c471f/report.html">隔离测试</a></li>
+</ul>
+<p>浏览器显示由前一轮 LuCI 视图测试覆盖，实机核对了提供的前端代码。归档使用汇总值和布尔检查结果。</p>
+<p><a href="summary.json">机器可读摘要</a> · <a href="manifest.json">文件清单</a></p></main></body></html>

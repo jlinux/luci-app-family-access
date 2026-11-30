@@ -1,0 +1,35 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "path": "catalog.json",
+      "bytes": 240,
+      "sha256": "410e933e6ce34422baae887b0f4bc0042c2e43b37440ae5a67750c3c4ddfef27"
+    },
+    {
+      "path": "deploy.log",
+      "bytes": 200,
+      "sha256": "49384f4917c9b9b208d203dbfde4a4d2b1b2286db7f1ae84a7aebf58671baa5f"
+    },
+    {
+      "path": "preflight.log",
+      "bytes": 370,
+      "sha256": "33b48e2b350319fc4d89501e22764c195c1c7a5eae917f6f15e13f55e218f29e"
+    },
+    {
+      "path": "report.html",
+      "bytes": 1613,
+      "sha256": "591ee193062de1aaa4e663ecbf4b2a6d096b1330ea7f6caea0358c62b4f6c57e"
+    },
+    {
+      "path": "runtime.log",
+      "bytes": 318,
+      "sha256": "bb8b8a0baa83ca72102c57d367de83853d504c173d0cf9dab258c53ab57f8b6d"
+    },
+    {
+      "path": "summary.json",
+      "bytes": 1470,
+      "sha256": "9ac016f7b5f13cd63450fa02c7e2ac55dfbc7bcb6d42032ce2c3a90afb760c35"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "rows_checked": 50,
+  "rows_with_new_timestamps": 0,
+  "distinct_new_timestamps_per_page": 0,
+  "runtime_timestamps": 0,
+  "legacy_target_rpc_passed": true,
+  "descending_order_with_multiple_timestamps_observed": false
+}
